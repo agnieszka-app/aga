@@ -1,0 +1,8 @@
+{
+  "schema": "zus-status/v1",
+  "from": "2027-01",
+  "type": "small_plus",
+  "small_plus": {
+    "income_year": 2026
+  }
+}

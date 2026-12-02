@@ -1,0 +1,76 @@
+{
+  "schema": "fx-rates/v1",
+  "source": "nbp",
+  "currency": "EUR",
+  "covered": {
+    "from": "2026-07-15",
+    "to": "2026-07-31"
+  },
+  "rates": [
+    {
+      "table": "196/A/NBP/2026",
+      "effective_date": "2026-07-15",
+      "rate": "4.2015"
+    },
+    {
+      "table": "197/A/NBP/2026",
+      "effective_date": "2026-07-16",
+      "rate": "4.2016"
+    },
+    {
+      "table": "198/A/NBP/2026",
+      "effective_date": "2026-07-17",
+      "rate": "4.2017"
+    },
+    {
+      "table": "201/A/NBP/2026",
+      "effective_date": "2026-07-20",
+      "rate": "4.2020"
+    },
+    {
+      "table": "202/A/NBP/2026",
+      "effective_date": "2026-07-21",
+      "rate": "4.2021"
+    },
+    {
+      "table": "203/A/NBP/2026",
+      "effective_date": "2026-07-22",
+      "rate": "4.2022"
+    },
+    {
+      "table": "204/A/NBP/2026",
+      "effective_date": "2026-07-23",
+      "rate": "4.2023"
+    },
+    {
+      "table": "205/A/NBP/2026",
+      "effective_date": "2026-07-24",
+      "rate": "4.2024"
+    },
+    {
+      "table": "208/A/NBP/2026",
+      "effective_date": "2026-07-27",
+      "rate": "4.2027"
+    },
+    {
+      "table": "209/A/NBP/2026",
+      "effective_date": "2026-07-28",
+      "rate": "4.2028"
+    },
+    {
+      "table": "210/A/NBP/2026",
+      "effective_date": "2026-07-29",
+      "rate": "4.2029"
+    },
+    {
+      "table": "211/A/NBP/2026",
+      "effective_date": "2026-07-30",
+      "rate": "4.2030"
+    },
+    {
+      "table": "212/A/NBP/2026",
+      "effective_date": "2026-07-31",
+      "rate": "4.2031"
+    }
+  ]
+}

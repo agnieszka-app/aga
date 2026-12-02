@@ -1,0 +1,35 @@
+{
+  "schema": "purchase-invoice/v1",
+  "number": "INV-2026-0912",
+  "issue_date": "2026-09-03",
+  "service_period": {
+    "from": "2026-09-03",
+    "to": "2027-09-02"
+  },
+  "currency": "USD",
+  "supplier": {
+    "name": "Acme Software Inc.",
+    "country": "US",
+    "vat_id": ""
+  },
+  "items": [
+    {
+      "name": "Pro plan, annual",
+      "quantity": "1",
+      "unit": "service",
+      "net_price": "199.00"
+    }
+  ],
+  "net_total": "199.00",
+  "vat_treatment": "reverse_charge",
+  "payments": [
+    {
+      "date": "2026-09-03",
+      "amount": "199.00"
+    }
+  ],
+  "source": {
+    "file": "Acme-receipt-0912.pdf",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

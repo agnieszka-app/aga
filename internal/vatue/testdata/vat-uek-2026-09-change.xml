@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Deklaracja xmlns="http://crd.gov.pl/wzor/2021/01/26/10316/" xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2020/03/11/eD/DefinicjeTypy/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="VATUEK (5)" wersjaSchemy="2-1E">VAT-UEK</KodFormularza>
+    <WariantFormularza>5</WariantFormularza>
+    <Rok>2026</Rok>
+    <Miesiac>9</Miesiac>
+    <CelZlozenia>1</CelZlozenia>
+    <KodUrzedu>1471</KodUrzedu>
+  </Naglowek>
+  <Podmiot1 rola="Podatnik">
+    <etd:OsobaFizyczna>
+      <etd:NIP>5555555555</etd:NIP>
+      <etd:ImiePierwsze>Jan</etd:ImiePierwsze>
+      <etd:Nazwisko>Kowalski</etd:Nazwisko>
+      <etd:DataUrodzenia>1985-04-12</etd:DataUrodzenia>
+    </etd:OsobaFizyczna>
+  </Podmiot1>
+  <PozycjeSzczegolowe>
+    <Grupa3>
+      <P_UBa>LT</P_UBa>
+      <P_UBb>100017725117</P_UBb>
+      <P_UBc>31777</P_UBc>
+      <P_UJa>LT</P_UJa>
+      <P_UJb>100017725117</P_UJb>
+      <P_UJc>30516</P_UJc>
+    </Grupa3>
+    <Grupa3>
+      <P_UBa>LT</P_UBa>
+      <P_UBb>123456789</P_UBb>
+      <P_UBc>4203</P_UBc>
+    </Grupa3>
+    <Grupa3>
+      <P_UJa>LT</P_UJa>
+      <P_UJb>999999999</P_UJb>
+      <P_UJc>4203</P_UJc>
+    </Grupa3>
+  </PozycjeSzczegolowe>
+  <Pouczenie>1</Pouczenie>
+</Deklaracja>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Deklaracja xmlns="http://crd.gov.pl/wzor/2021/01/12/10293/" xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2020/03/11/eD/DefinicjeTypy/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="VAT-UE (5)" wersjaSchemy="2-0E">VAT-UE</KodFormularza>
+    <WariantFormularza>5</WariantFormularza>
+    <Rok>2026</Rok>
+    <Miesiac>9</Miesiac>
+    <CelZlozenia>1</CelZlozenia>
+    <KodUrzedu>1471</KodUrzedu>
+  </Naglowek>
+  <Podmiot1 rola="Podatnik">
+    <etd:OsobaFizyczna>
+      <etd:NIP>5555555555</etd:NIP>
+      <etd:ImiePierwsze>Jan</etd:ImiePierwsze>
+      <etd:Nazwisko>Kowalski</etd:Nazwisko>
+      <etd:DataUrodzenia>1985-04-12</etd:DataUrodzenia>
+    </etd:OsobaFizyczna>
+  </Podmiot1>
+  <PozycjeSzczegolowe>
+    <Grupa3>
+      <P_Ua>EL</P_Ua>
+      <P_Ub>094014201</P_Ub>
+      <P_Uc>8406</P_Uc>
+    </Grupa3>
+    <Grupa3>
+      <P_Ua>LT</P_Ua>
+      <P_Ub>100017725117</P_Ub>
+      <P_Uc>-1261</P_Uc>
+    </Grupa3>
+  </PozycjeSzczegolowe>
+  <Pouczenie>1</Pouczenie>
+</Deklaracja>

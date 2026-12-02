@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/invoice-profile.v1.json",
+  "title": "invoice-profile/v1",
+  "description": "The seller's side of every invoice aga issues, kept in the books as invoices/profile.json (`aga invoice setup`, `invoice profile set`). The NIP is the books' own, from settings.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "seller", "payment", "numbering"],
+  "properties": {
+    "schema": { "const": "invoice-profile/v1" },
+    "seller": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "address"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "address": { "$ref": "#/$defs/address" },
+        "contact": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "FA(3) DaneKontaktowe: an e-mail address, a phone number or both",
+          "minProperties": 1,
+          "properties": {
+            "email": { "type": "string", "minLength": 3, "maxLength": 255, "pattern": "^.+@.+$" },
+            "phone": { "type": "string", "minLength": 1, "maxLength": 16 }
+          }
+        }
+      }
+    },
+    "issuer": { "type": "string", "description": "The name under the issuer's signature on the printed copy; absent: the name in the jpk block of settings.json, else the seller name" },
+    "payment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bank_account": { "type": "string", "pattern": "^[A-Z0-9]{10,34}$", "description": "the account for EUR invoices: IBAN or NRB without spaces; may be absent when accounts holds another currency's" },
+        "swift": { "type": "string", "pattern": "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$" },
+        "bank_name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "term_days": { "type": "integer", "minimum": 0, "description": "Days from the issue date to the due date, unless the client has its own; absent or 0: due on the issue date" },
+        "accounts": {
+          "type": "object",
+          "description": "the account of each currency other than EUR, by its code; bank_account, swift and bank_name above are the account for EUR invoices. An invoice takes the account of its own currency, never another's",
+          "propertyNames": { "pattern": "^[A-Z]{3}$", "not": { "const": "EUR" } },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["bank_account"],
+            "properties": {
+              "bank_account": { "type": "string", "pattern": "^[A-Z0-9]{10,34}$", "description": "IBAN or NRB without spaces" },
+              "swift": { "type": "string", "pattern": "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$" },
+              "bank_name": { "type": "string", "minLength": 1, "maxLength": 256 }
+            }
+          }
+        }
+      }
+    },
+    "numbering": { "type": "string", "minLength": 1, "description": "The pattern of new invoice numbers: tokens of the issue date {yyyy} {yy} {mm} {m} {dd} {d}, of the month of the services {yyyy:service} {yy:service} {mm:service} {m:service}, and an optional counter {n…} (the count of n being the zero-padded width; {n…:month} or {n…:year} restarts it per month or per year), e.g. FV/{yyyy}/{mm}/{nnn}; a client may have a pattern of its own" },
+    "correction_numbering": { "type": "string", "minLength": 1, "description": "The pattern of correction invoice numbers, with the tokens of numbering; absent means KOR/{yyyy}/{mm}/{nnn}" },
+    "cash_accounting": { "type": "boolean", "description": "true marks new invoices to EU businesses \"metoda kasowa\" (FA(3) P_16); absent or false otherwise, see fa draft. A domestic invoice takes it from the books' settings, never from here" }
+  },
+  "$defs": {
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line1"],
+      "properties": {
+        "line1": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "line2": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    }
+  }
+}

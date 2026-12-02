@@ -1,0 +1,28 @@
+/.dev/
+
+/aga
+
+*.out
+
+.vscode/
+.idea/
+
+.DS_Store
+
+dist/
+build/
+bin/
+# the completion scripts GoReleaser writes for the archives
+/completions/
+
+# compiled test binaries and editor backups
+*.test
+*.bak*
+
+/raw/
+.venv/
+/dev/
+.inline-review-notes/
+
+# wrangler cache, if it is ever run inside the repository
+.wrangler/

@@ -1,0 +1,64 @@
+# vet, test and govulncheck; the release workflow calls it on a v* tag before
+# it builds anything. With the repository variable FULL_CI set to true it runs
+# on every push to main, on every system aga ships for; without it it runs by
+# hand only, as one Linux job, and macOS and Windows are tested locally
+name: test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name != 'push' || vars.FULL_CI == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        # the one job runs on arm64, which costs less per minute than x64 at the
+        # same size; nothing here is arch specific
+        os: ${{ fromJSON(vars.FULL_CI == 'true' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-24.04-arm"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # macOS ships xmllint; without it the schema tests skip
+      - name: Install xmllint
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+
+      # the runner comes with MSYS2; its libxml2 is the xmllint PREREQUISITES.md
+      # names for Windows
+      - name: Install xmllint
+        if: runner.os == 'Windows'
+        run: |
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-libxml2"
+          "C:\msys64\ucrt64\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      # vet type-checks the tests too, so a GOOS that does not compile shows here;
+      # bash, because the Windows default is PowerShell
+      - name: Vet
+        shell: bash
+        run: |
+          go vet ./...
+          GOOS=darwin go vet ./...
+          GOOS=windows go vet ./...
+
+      # the cmd tests start git hundreds of times, and a Windows runner starts
+      # processes slowly: there the package needs more than the default 10m,
+      # and the step took 29m on github's windows runner on 2026-12-02
+      - name: Test
+        run: go test -timeout 40m ./...
+
+      # a new advisory blocks a release until it is fixed, a Go one by moving
+      # the toolchain line in go.mod
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

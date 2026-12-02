@@ -1,0 +1,32 @@
+{
+  "schema": "domestic-purchase/v1",
+  "number": "E/2026/09/77",
+  "issue_date": "2026-09-20",
+  "currency": "PLN",
+  "supplier": {
+    "name": "Prąd S.A.",
+    "nip": "3333333333"
+  },
+  "cash_method": true,
+  "lines": [
+    {
+      "name": "Electricity, office",
+      "net": "1000.00",
+      "vat_rate": "23",
+      "vat": "230.00"
+    }
+  ],
+  "net_total": "1000.00",
+  "vat_total": "230.00",
+  "gross_total": "1230.00",
+  "payments": [
+    {
+      "date": "2026-10-05",
+      "amount": "1230.00"
+    }
+  ],
+  "source": {
+    "file": "E-2026-09-77.pdf",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+}

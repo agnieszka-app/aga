@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JPK xmlns="http://crd.gov.pl/wzor/2025/12/19/14089/" xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/09/13/eD/DefinicjeTypy/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="JPK_V7K (3)" wersjaSchemy="1-0E">JPK_VAT</KodFormularza>
+    <WariantFormularza>3</WariantFormularza>
+    <DataWytworzeniaJPK>2026-11-20T09:30:47Z</DataWytworzeniaJPK>
+    <CelZlozenia poz="P_7">1</CelZlozenia>
+    <KodUrzedu>1471</KodUrzedu>
+    <Rok>2026</Rok>
+    <Miesiac>12</Miesiac>
+  </Naglowek>
+  <Podmiot1 rola="Podatnik">
+    <OsobaFizyczna>
+      <etd:NIP>5555555555</etd:NIP>
+      <etd:ImiePierwsze>Jan</etd:ImiePierwsze>
+      <etd:Nazwisko>Kowalski</etd:Nazwisko>
+      <etd:DataUrodzenia>1985-04-12</etd:DataUrodzenia>
+      <Email>jan@example.com</Email>
+    </OsobaFizyczna>
+  </Podmiot1>
+  <Deklaracja>
+    <Naglowek>
+      <KodFormularzaDekl kodSystemowy="VAT-7K (17)" kodPodatku="VAT" rodzajZobowiazania="Z" wersjaSchemy="1-0E">VAT-7K</KodFormularzaDekl>
+      <WariantFormularzaDekl>17</WariantFormularzaDekl>
+      <Kwartal>4</Kwartal>
+    </Naglowek>
+    <PozycjeSzczegolowe>
+      <P_11>21240</P_11>
+      <P_12>21240</P_12>
+      <P_27>756</P_27>
+      <P_28>174</P_28>
+      <P_29>84</P_29>
+      <P_30>19</P_30>
+      <P_37>22080</P_37>
+      <P_38>193</P_38>
+      <P_39>500</P_39>
+      <P_40>12000</P_40>
+      <P_41>2760</P_41>
+      <P_42>509</P_42>
+      <P_43>117</P_43>
+      <P_48>3377</P_48>
+      <P_51>0</P_51>
+      <P_53>3184</P_53>
+      <P_54>1000</P_54>
+      <P_560>1</P_560>
+      <P_62>2184</P_62>
+    </PozycjeSzczegolowe>
+    <Pouczenia>1</Pouczenia>
+  </Deklaracja>
+  <Ewidencja>
+    <SprzedazWiersz>
+      <LpSprzedazy>1</LpSprzedazy>
+      <KodKrajuNadaniaTIN>IE</KodKrajuNadaniaTIN>
+      <NrKontrahenta>9876543W</NrKontrahenta>
+      <NazwaKontrahenta>Example Ltd</NazwaKontrahenta>
+      <DowodSprzedazy>FV/2026/11/001</DowodSprzedazy>
+      <DataWystawienia>2026-11-30</DataWystawienia>
+      <NrKSeF>5555555555-20261130-0A1B2C3D4E5F-03</NrKSeF>
+      <K_11>21240.00</K_11>
+      <K_12>21240.00</K_12>
+    </SprzedazWiersz>
+    <SprzedazWiersz>
+      <LpSprzedazy>2</LpSprzedazy>
+      <NrKontrahenta>BRAK</NrKontrahenta>
+      <NazwaKontrahenta>Acme Software Inc</NazwaKontrahenta>
+      <DowodSprzedazy>INV-2026-1103</DowodSprzedazy>
+      <DataWystawienia>2026-11-03</DataWystawienia>
+      <BFK>1</BFK>
+      <K_27>756.24</K_27>
+      <K_28>173.94</K_28>
+    </SprzedazWiersz>
+    <SprzedazWiersz>
+      <LpSprzedazy>3</LpSprzedazy>
+      <KodKrajuNadaniaTIN>IE</KodKrajuNadaniaTIN>
+      <NrKontrahenta>1234567T</NrKontrahenta>
+      <NazwaKontrahenta>Cloud Ireland Ltd</NazwaKontrahenta>
+      <DowodSprzedazy>IE-77</DowodSprzedazy>
+      <DataWystawienia>2026-11-20</DataWystawienia>
+      <DataSprzedazy>2026-11-30</DataSprzedazy>
+      <BFK>1</BFK>
+      <K_29>84.06</K_29>
+      <K_30>19.33</K_30>
+    </SprzedazWiersz>
+    <SprzedazCtrl>
+      <LiczbaWierszySprzedazy>3</LiczbaWierszySprzedazy>
+      <PodatekNalezny>193.27</PodatekNalezny>
+    </SprzedazCtrl>
+    <ZakupWiersz>
+      <LpZakupu>1</LpZakupu>
+      <KodKrajuNadaniaTIN>IE</KodKrajuNadaniaTIN>
+      <NrDostawcy>1234567T</NrDostawcy>
+      <NazwaDostawcy>Cloud Ireland Ltd</NazwaDostawcy>
+      <DowodZakupu>IE-77</DowodZakupu>
+      <DataZakupu>2026-11-20</DataZakupu>
+      <DataWplywu>2026-11-21</DataWplywu>
+      <BFK>1</BFK>
+      <K_42>84.06</K_42>
+      <K_43>19.33</K_43>
+    </ZakupWiersz>
+    <ZakupWiersz>
+      <LpZakupu>2</LpZakupu>
+      <KodKrajuNadaniaTIN>PL</KodKrajuNadaniaTIN>
+      <NrDostawcy>1234563218</NrDostawcy>
+      <NazwaDostawcy>Sklep Komputerowy sp. z o.o.</NazwaDostawcy>
+      <DowodZakupu>FV 1/10/2026</DowodZakupu>
+      <DataZakupu>2026-11-04</DataZakupu>
+      <DataWplywu>2026-11-04</DataWplywu>
+      <NrKSeF>1234563218-20261104-ABCDEF123456-01</NrKSeF>
+      <K_40>12000.00</K_40>
+      <K_41>2760.00</K_41>
+    </ZakupWiersz>
+    <ZakupWiersz>
+      <LpZakupu>3</LpZakupu>
+      <KodKrajuNadaniaTIN>PL</KodKrajuNadaniaTIN>
+      <NrDostawcy>7251801126</NrDostawcy>
+      <NazwaDostawcy>Biuro Rachunkowe Anna Nowak</NazwaDostawcy>
+      <DowodZakupu>12/11/2026</DowodZakupu>
+      <DataZakupu>2026-11-10</DataZakupu>
+      <DataWplywu>2026-11-12</DataWplywu>
+      <BFK>1</BFK>
+      <DokumentZakupu>MK</DokumentZakupu>
+      <K_42>425.12</K_42>
+      <K_43>97.78</K_43>
+    </ZakupWiersz>
+    <ZakupCtrl>
+      <LiczbaWierszyZakupow>3</LiczbaWierszyZakupow>
+      <PodatekNaliczony>2877.11</PodatekNaliczony>
+    </ZakupCtrl>
+  </Ewidencja>
+</JPK>

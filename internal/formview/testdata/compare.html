@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>full.xml</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e9e9; color: #111; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 8pt; }
+.frame { width: 210mm; margin: 6mm auto 0; padding: 3mm 4mm; background: #fff; border: 1px solid #bbb; }
+.frame table { border-collapse: collapse; }
+.frame td { padding: 0.4mm 3mm 0.4mm 0; vertical-align: top; }
+.frame td.k { color: #555; }
+.banner { margin: 2mm 0 0; padding: 2mm 3mm; background: #fff4d6; border: 1px solid #e0b84d; }
+.banner div { margin: 0.5mm 0; }
+.page { width: 210mm; min-height: 297mm; margin: 6mm auto; padding: 5mm 8mm; background: #fff; border: 1px solid #bbb; }
+.caption { display: flex; justify-content: space-between; font-size: 6.5pt; color: #444; margin-bottom: 1mm; }
+.form-title { font-size: 13pt; font-weight: 700; margin-bottom: 3mm; }
+.formhead { display: grid; grid-template-columns: 22mm auto 16mm 1fr; border: 1.5px solid #000; margin-bottom: 1.5mm; align-items: stretch; }
+.formhead div { padding: 0.6mm 1.5mm; border-right: 1px solid #000; }
+.formhead div:last-child { border-right: none; }
+.formhead .org { font-size: 5.5pt; line-height: 1.2; }
+.formhead .sym { font-size: 12pt; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; align-self: center; }
+.formhead .pg { font-size: 7pt; align-self: center; }
+.formhead .nm { font-size: 9pt; font-weight: 700; text-align: center; align-self: center; letter-spacing: 0.06em; }
+.formhead .nm small { display: block; font-size: 5.5pt; letter-spacing: 0.02em; }
+.grid td .label { font-size: 5.5pt; color: #333; }
+.block { margin-bottom: 1.2mm; }
+.bar { background: #d9d9d9; border: 1px solid #000; padding: 0.4mm 1.5mm; font-weight: 700; font-size: 6.5pt; text-transform: uppercase; }
+.sub { font-weight: 700; font-size: 6.5pt; padding: 0.5mm 1.5mm 0.3mm; }
+.row { display: grid; grid-template-columns: repeat(12, 1fr); border-left: 1px solid #000; border-top: 1px solid #000; margin-top: -1px; }
+.box { border-right: 1px solid #000; border-bottom: 1px solid #000; min-height: 7mm; padding: 0.3mm 1mm; position: relative; }
+.box .no { font-size: 5.5pt; font-weight: 700; margin-right: 1mm; }
+.box .label { font-size: 5.5pt; color: #333; line-height: 1.15; }
+.box .val { display: block; font-family: Menlo, Consolas, "Courier New", monospace; font-size: 8pt; text-transform: uppercase; padding-top: 0.3mm; white-space: pre-wrap; }
+.s1 { grid-column: span 1; } .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; }
+.s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; }
+.s9 { grid-column: span 9; } .s10 { grid-column: span 10; } .s11 { grid-column: span 11; } .s12 { grid-column: span 12; }
+table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.grid th { font-size: 5.5pt; font-weight: 700; border: 1px solid #000; padding: 0.4mm; background: #f0f0f0; vertical-align: bottom; }
+.grid td { border: 1px solid #000; padding: 0.2mm 1mm; vertical-align: top; height: 6.5mm; }
+.grid td.rl { font-size: 5.5pt; }
+.grid td .no { font-size: 5.5pt; font-weight: 700; }
+.grid td .val { display: block; text-align: right; font-family: Menlo, Consolas, "Courier New", monospace; font-size: 8pt; }
+.other { border: 1px dashed #777; border-top: none; padding: 1mm 1.5mm; font-size: 7pt; }
+.other .t { font-weight: 700; }
+.other code, .raw code { font-family: Menlo, Consolas, monospace; }
+.raw table { width: 100%; border-collapse: collapse; }
+.raw td { border: 1px solid #000; padding: 0.6mm 1mm; font-family: Menlo, Consolas, monospace; }
+.metas { display: flex; gap: 10mm; }
+.metas table.b { border-left: 1px solid #bbb; padding-left: 4mm; }
+.legend { margin-top: 2mm; }
+.box-key { display: inline-block; padding: 0.4mm 2mm; margin-right: 2mm; }
+.summary { margin: 2mm 0 0; padding-left: 5mm; }
+.summary li.d a { color: #b00; font-weight: 700; }
+.summary a { color: #111; }
+.note { width: 210mm; margin: 6mm auto 0; padding: 2mm 3mm; background: #fde8e8; border: 1px solid #d33; font-weight: 700; }
+.differs { background: #fde2e2; outline: 2px solid #d33; outline-offset: -2px; }
+.written { background: #eef2f6; }
+.theirs { display: block; font-family: Menlo, Consolas, monospace; font-size: 7pt; color: #b00; text-align: left; }
+.written .theirs, .written .was { color: #778; font-size: 6pt; }
+.was { color: #b00; }
+@media print {
+  body { background: #fff; }
+  .frame { border: none; margin: 0 auto; }
+  .page { border: none; margin: 0 auto; min-height: auto; break-before: page; }
+  .bar, .grid th, .banner, .differs, .written, .note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4; margin: 0; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+<div class="metas">
+<table>
+<tr><td class="k">file</td><td>full.xml</td></tr>
+<tr><td class="k">program</td><td>Agnieszka (aga) aga dev</td></tr>
+<tr><td class="k">namespace</td><td>http://www.zus.pl/2026/KEDU_5_7</td></tr>
+<tr><td class="k">shown by</td><td>aga test</td></tr>
+</table>
+<table class="b">
+<tr><td class="k">file</td><td>eplatnik-style.xml</td></tr>
+<tr><td class="k">program</td><td>Przykladowy producent ePłatnik 1.10</td></tr>
+<tr><td class="k">namespace</td><td>http://www.zus.pl/2026/KEDU_5_7</td></tr>
+</table>
+</div>
+<div class="legend"><span class="box-key differs">differs</span> <span class="box-key written">written differently, the same value</span></div>
+<ul class="summary">
+<li class="d"><a href="#doc-1">ZUSDRA 05 2026: 2 field(s) differ, 38 written differently</a></li>
+</ul>
+</div>
+<section class="doc" id="doc-1">
+<div class="page">
+<div class="caption"><span>ZUS DRA DEKLARACJA ROZLICZENIOWA, page 1 of 4</span></div>
+<div class="formhead"><div class="org">ZAKŁAD UBEZPIECZEŃ SPOŁECZNYCH</div><div class="sym">ZUS DRA</div><div class="pg">strona: 1</div><div class="nm">DEKLARACJA ROZLICZENIOWA</div></div>
+<div class="block">
+<div class="bar">I. DANE ORGANIZACYJNE</div>
+<div class="row">
+<div class="box s3"><span class="no">01.</span><span class="label">Termin przysyłania deklaracji i raportów</span><span class="val">6</span></div>
+<div class="box s5"><span class="no">02.</span><span class="label">Identyfikator deklaracji (numer / mm / rrrr)</span><span class="val">01 05 2026</span></div>
+<div class="box s4"><span class="no">05.</span><span class="label">Znak i numer decyzji pokontrolnej</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s4"><span class="no">03.</span><span class="label">Data nadania (dd / mm / rrrr)</span><span class="val"></span></div>
+<div class="box s8"><span class="no">04.</span><span class="label">Nalepka „R”</span><span class="val"></span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">II. DANE IDENTYFIKACYJNE PŁATNIKA SKŁADEK</div>
+<div class="row">
+<div class="box s6"><span class="no">01.</span><span class="label">Numer NIP (wpisać bez kresek)</span><span class="val">5555555555</span></div>
+<div class="box s6"><span class="no">02.</span><span class="label">Numer REGON</span><span class="val">123456785</span></div>
+</div>
+<div class="row">
+<div class="box s4"><span class="no">03.</span><span class="label">Numer PESEL</span><span class="val">90010112349</span></div>
+<div class="box s4"><span class="no">04.</span><span class="label">Rodzaj dokumentu: jeśli dowód osobisty, wpisać 1, jeśli paszport - 2</span><span class="val"></span></div>
+<div class="box s4"><span class="no">05.</span><span class="label">Seria i numer dokumentu</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">06.</span><span class="label">Nazwa skrócona</span><span class="val">KOWALSKI USLUGI IT</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">07.</span><span class="label">Nazwisko</span><span class="val">KOWALSKI</span></div>
+</div>
+<div class="row">
+<div class="box s8"><span class="no">08.</span><span class="label">Imię pierwsze</span><span class="val">JAN</span></div>
+<div class="box s4"><span class="no">09.</span><span class="label">Data urodzenia (dd / mm / rrrr)</span><span class="val">01-01-1990</span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">III. INNE INFORMACJE</div>
+<div class="row">
+<div class="box s4"><span class="no">01.</span><span class="label">Liczba ubezpieczonych</span><span class="val">1</span></div>
+<div class="box s4"><span class="no">02.</span><span class="label">Wniosek pracodawcy o dofinansowanie składek za osoby niepełnosprawne ze środków PFRON i budżetu państwa</span><span class="val"></span></div>
+<div class="box s4"><span class="no">03.</span><span class="label">Stopa procentowa składek na ubezpieczenie wypadkowe (%)</span><span class="val">1,67</span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">IV. ZESTAWIENIE NALEŻNYCH SKŁADEK NA UBEZPIECZENIA SPOŁECZNE ORAZ ŹRÓDEŁ FINANSOWANIA</div>
+<table class="grid">
+<tr><th></th><th>Kwota składek na ubezpieczenie emerytalne</th><th>Kwota składek na ubezpieczenia rentowe</th><th>Suma kwot składek na ubezpieczenia emerytalne i rentowe</th></tr>
+<tr><td class="rl">Sumy składek</td><td><span class="no">01.</span> <span class="label"></span><span class="val">1 103,27</span></td><td><span class="no">02.</span> <span class="label"></span><span class="val">452,16</span></td><td><span class="no">03.</span> <span class="label">(p. 01 &#43; p. 02)</span><span class="val">1 555,43</span></td></tr>
+<tr><td class="rl">Składki finansowane przez:</td><td><span class="no">04.</span> <span class="label">ubezpieczonych</span><span class="val">1 103,27</span></td><td><span class="no">05.</span> <span class="label">ubezpieczonych</span><span class="val">452,16</span></td><td><span class="no">06.</span> <span class="label">(p. 04 &#43; p. 05)</span><span class="val">1 555,43</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">07.</span> <span class="label">płatnika składek</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">08.</span> <span class="label">płatnika składek</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">09.</span> <span class="label">(p. 07 &#43; p. 08)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">10.</span> <span class="label">budżet państwa</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">11.</span> <span class="label">budżet państwa</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">12.</span> <span class="label">(p. 10 &#43; p. 11)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">13.</span> <span class="label">PFRON</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">14.</span> <span class="label">PFRON</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">15.</span> <span class="label">(p. 13 &#43; p. 14)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">16.</span> <span class="label">Fundusz Kościelny</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">17.</span> <span class="label">Fundusz Kościelny</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">18.</span> <span class="label">(p. 16 &#43; p. 17)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+</table>
+<table class="grid">
+<tr><th></th><th>Kwota składek na ubezpieczenie chorobowe</th><th>Kwota składek na ubezpieczenie wypadkowe</th><th>Suma kwot składek na ubezpieczenia chorobowe i wypadkowe</th></tr>
+<tr><td class="rl">Sumy składek</td><td><span class="no">19.</span> <span class="label"></span><span class="val">138,47</span></td><td><span class="no">20.</span> <span class="label"></span><span class="val">94,39</span></td><td><span class="no">21.</span> <span class="label">(p. 19 &#43; p. 20)</span><span class="val">232,86</span></td></tr>
+<tr><td class="rl">Składki finansowane przez:</td><td><span class="no">22.</span> <span class="label">ubezpieczonych</span><span class="val">138,47</span></td><td><span class="no">23.</span> <span class="label">ubezpieczonych</span><span class="val">94,39</span></td><td><span class="no">24.</span> <span class="label">(p. 22 &#43; p. 23)</span><span class="val">232,86</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">25.</span> <span class="label">płatnika składek</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">26.</span> <span class="label">płatnika składek</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">27.</span> <span class="label">(p. 25 &#43; p. 26)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">28.</span> <span class="label">budżet państwa</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">29.</span> <span class="label">budżet państwa</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">30.</span> <span class="label">(p. 28 &#43; p. 29)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">31.</span> <span class="label">PFRON</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">32.</span> <span class="label">PFRON</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">33.</span> <span class="label">(p. 31 &#43; p. 32)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+<tr><td class="rl"></td><td class="written"><span class="no">34.</span> <span class="label">Fundusz Kościelny</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">35.</span> <span class="label">Fundusz Kościelny</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td><td class="written"><span class="no">36.</span> <span class="label">(p. 34 &#43; p. 35)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></td></tr>
+</table>
+<div class="row">
+<div class="box s12"><span class="no">37.</span><span class="label">Kwota składek na ubezpieczenia społeczne, które powinien przekazać płatnik składek (p. 06 &#43; p. 09 &#43; p. 24 &#43; p. 27)</span><span class="val">1 788,29</span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">V. ZESTAWIENIE WYPŁACONYCH ŚWIADCZEŃ PODLEGAJĄCYCH ROZLICZENIU W CIĘŻAR SKŁADEK NA UBEZPIECZENIA SPOŁECZNE</div>
+<div class="row">
+<div class="box s6 written"><span class="no">01.</span><span class="label">Kwota wypłaconych świadczeń z ubezpieczenia chorobowego</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+<div class="box s6 written"><span class="no">03.</span><span class="label">Kwota wypłaconych świadczeń z ubezpieczenia wypadkowego</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">02.</span><span class="label">Kwota wynagrodzenia należnego płatnikowi składek od wypłaconych świadczeń z ubezpieczenia chorobowego</span><span class="val"></span></div>
+<div class="box s6 written"><span class="no">04.</span><span class="label">Kwota wypłaconych świadczeń finansowanych z FUS</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+<div class="row">
+<div class="box s12 written"><span class="no">05.</span><span class="label">Łączna kwota do potrącenia (p. 01 &#43; p. 02 &#43; p. 03 &#43; p. 04)</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+</div>
+</div>
+<div class="page">
+<div class="caption"><span>ZUS DRA DEKLARACJA ROZLICZENIOWA, page 2 of 4</span></div>
+<div class="formhead"><div class="org">ZAKŁAD UBEZPIECZEŃ SPOŁECZNYCH</div><div class="sym">ZUS DRA</div><div class="pg">strona: 2</div><div class="nm">DEKLARACJA ROZLICZENIOWA</div></div>
+<div class="block">
+<div class="bar">VI. ZESTAWIENIE NALEŻNYCH SKŁADEK NA UBEZPIECZENIE ZDROWOTNE</div>
+<div class="row">
+<div class="box s12 written"><span class="no">01.</span><span class="label">Kwota należnych składek finansowana przez płatnika składek</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">02.</span><span class="label">Kwota należnych składek finansowana przez ubezpieczonych</span><span class="val">498,35</span></div>
+</div>
+<div class="row">
+<div class="box s12 written"><span class="no">03.</span><span class="label">Kwota należnych składek finansowana przez Fundusz Kościelny</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+<div class="row">
+<div class="box s12 written"><span class="no">04.</span><span class="label">Kwota należnych składek finansowana z budżetu państwa bezpośrednio do ZUS</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">05.</span><span class="label">Kwota należnych składek do przekazania przez płatnika składek (p. 01 &#43; p. 02)</span><span class="val">498,35</span></div>
+</div>
+<div class="row">
+<div class="box s12 written"><span class="no">06.</span><span class="label">Kwota należnego wynagrodzenia dla płatnika składek</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">07.</span><span class="label">Kwota do zapłaty (p. 05 – p. 06)</span><span class="val">498,35</span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">VII. ZESTAWIENIE NALEŻNYCH SKŁADEK NA FP I FS ORAZ FGŚP</div>
+<div class="row">
+<div class="box s6"><span class="no">01.</span><span class="label">Kwota należnych składek na Fundusz Pracy i Fundusz Solidarnościowy</span><span class="val">138,47</span></div>
+<div class="box s6 written"><span class="no">02.</span><span class="label">Kwota należnych składek na Fundusz Gwarantowanych Świadczeń Pracowniczych</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">03.</span><span class="label">Kwota do zapłaty (p. 01 &#43; p. 02)</span><span class="val">138,47</span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">VIII. ZESTAWIENIE NALEŻNYCH SKŁADEK NA FUNDUSZ EMERYTUR POMOSTOWYCH</div>
+<div class="row">
+<div class="box s4 written"><span class="no">01.</span><span class="label">Liczba pracowników, za których jest opłacana składka na Fundusz Emerytur Pomostowych</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0</span></div>
+<div class="box s4 written"><span class="no">02.</span><span class="label">Liczba stanowisk pracy w szczególnych warunkach lub o szczególnym charakterze</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0</span></div>
+<div class="box s4 written"><span class="no">03.</span><span class="label">Suma należnych składek na Fundusz Emerytur Pomostowych</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">IX. ZESTAWIENIE NALEŻNYCH SKŁADEK DO ZWROTU/ZAPŁATY (p. IV.37 &#43; p. VI.07 &#43; p. VII.03 &#43; p. VIII.03 – p. V.05)</div>
+<div class="row">
+<div class="box s6 written"><span class="no">01.</span><span class="label">Kwota do zwrotu przez ZUS</span><span class="val"></span><span class="theirs">eplatnik-style.xml: 0,00</span></div>
+<div class="box s6"><span class="no">02.</span><span class="label">Kwota do zapłaty</span><span class="val">2 425,11</span></div>
+</div>
+<div class="other"><span class="t">other fields:</span> <span class="differs"><code>IX/p9</code>  <span class="was">(eplatnik-style.xml: 7.00)</span>;</span></div>
+</div>
+<div class="block">
+<div class="bar">X. DEKLARACJA DOCHODU (wypełniają osoby, które opłacają składki wyłącznie za siebie)</div>
+<div class="row">
+<div class="box s12"><span class="no">01.</span><span class="label">Kod tytułu ubezpieczenia</span><span class="val">0510 0 0</span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">02.</span><span class="label">Podstawa wymiaru składek na ubezpieczenia emerytalne i rentowe</span><span class="val">5 652,00</span></div>
+<div class="box s6"><span class="no">03.</span><span class="label">Podstawa wymiaru składek na ubezpieczenie chorobowe</span><span class="val">5 652,00</span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">04.</span><span class="label">Podstawa wymiaru składek na ubezpieczenie wypadkowe</span><span class="val">5 652,00</span></div>
+<div class="box s6"><span class="no">05.</span><span class="label">Podstawa wymiaru składek na ubezpieczenie zdrowotne</span><span class="val">5 537,18</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">06.</span><span class="label">Informacja o przekroczeniu rocznej podstawy wymiaru składek na ubezpieczenia emerytalne i rentowe</span><span class="val"></span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">XI. FORMA OPODATKOWANIA OBOWIĄZUJĄCA W DANYM MIESIĄCU ORAZ PRZYCHÓD I DOCHÓD Z DZIAŁALNOŚCI GOSPODARCZEJ DLA CELÓW WYLICZENIA SKŁADKI MIESIĘCZNEJ NA UBEZPIECZENIE ZDROWOTNE</div>
+<div class="row">
+<div class="box s12"><span class="no">01.</span><span class="label">Forma opodatkowania: zasady ogólne – podatek według skali</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s4"><span class="no">02.</span><span class="label">Kwota dochodu uzyskanego w miesiącu bezpośrednio poprzedzającym miesiąc, za który dokonywane jest rozliczenie</span><span class="val"></span></div>
+<div class="box s4"><span class="no">03.</span><span class="label">Podstawa wymiaru składki na ubezpieczenie zdrowotne</span><span class="val"></span></div>
+<div class="box s4"><span class="no">04.</span><span class="label">Kwota należnej składki</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">05.</span><span class="label">Forma opodatkowania: zasady ogólne – podatek liniowy</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s4"><span class="no">06.</span><span class="label">Kwota dochodu uzyskanego w miesiącu bezpośrednio poprzedzającym miesiąc, za który dokonywane jest rozliczenie</span><span class="val"></span></div>
+<div class="box s4"><span class="no">07.</span><span class="label">Podstawa wymiaru składki na ubezpieczenie zdrowotne</span><span class="val"></span></div>
+<div class="box s4"><span class="no">08.</span><span class="label">Kwota należnej składki</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">09.</span><span class="label">Forma opodatkowania: karta podatkowa</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">10.</span><span class="label">Podstawa wymiaru składki na ubezpieczenie zdrowotne</span><span class="val"></span></div>
+<div class="box s6"><span class="no">11.</span><span class="label">Kwota należnej składki</span><span class="val"></span></div>
+</div>
+</div>
+</div>
+<div class="page">
+<div class="caption"><span>ZUS DRA DEKLARACJA ROZLICZENIOWA, page 3 of 4</span></div>
+<div class="formhead"><div class="org">ZAKŁAD UBEZPIECZEŃ SPOŁECZNYCH</div><div class="sym">ZUS DRA</div><div class="pg">strona: 3</div><div class="nm">DEKLARACJA ROZLICZENIOWA</div></div>
+<div class="block">
+<div class="bar">XI. FORMA OPODATKOWANIA OBOWIĄZUJĄCA W DANYM MIESIĄCU ORAZ PRZYCHÓD I DOCHÓD Z DZIAŁALNOŚCI GOSPODARCZEJ DLA CELÓW WYLICZENIA SKŁADKI MIESIĘCZNEJ NA UBEZPIECZENIE ZDROWOTNE (continued)</div>
+<div class="row">
+<div class="box s12 written"><span class="no">12.</span><span class="label">Forma opodatkowania: ryczałt od przychodów ewidencjonowanych</span><span class="val">X</span><span class="theirs">eplatnik-style.xml: X</span></div>
+</div>
+<div class="row">
+<div class="box s12 differs"><span class="no">13.</span><span class="label">Suma przychodów w bieżącym roku kalendarzowym</span><span class="val">41 250,00</span><span class="theirs">eplatnik-style.xml: 41 200,00</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">14.</span><span class="label">Deklaracja opłacania składek na podstawie przychodów uzyskanych w poprzednim roku kalendarzowym (zaznacz X, jeśli chcesz ustalać składkę na ubezpieczenie zdrowotne na podstawie przychodów uzyskanych w poprzednim roku kalendarzowym)</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s4"><span class="no">15.</span><span class="label">Kwota przychodów z działalności gospodarczej uzyskanych w ubiegłym roku kalendarzowym (podaj w przypadku zaznaczenia p. 14)</span><span class="val"></span></div>
+<div class="box s4"><span class="no">16.</span><span class="label">Podstawa wymiaru składki na ubezpieczenie zdrowotne</span><span class="val">5 537,18</span></div>
+<div class="box s4"><span class="no">17.</span><span class="label">Kwota należnej składki</span><span class="val">498,35</span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">18.</span><span class="label">Bez formy opodatkowania</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">19.</span><span class="label">Podstawa wymiaru składki na ubezpieczenie zdrowotne</span><span class="val"></span></div>
+<div class="box s6"><span class="no">20.</span><span class="label">Kwota należnej składki</span><span class="val"></span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">XII. ROCZNE ROZLICZENIE SKŁADKI NA UBEZPIECZENIE ZDROWOTNE</div>
+<div class="row">
+<div class="box s4"><span class="no">01.</span><span class="label">Rozliczenie składki zdrowotnej za rok</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">02.</span><span class="label">Zmiana formy opodatkowania od stycznia 2022 roku</span><span class="val"></span></div>
+<div class="box s6"><span class="no">03.</span><span class="label">Zmiana formy opodatkowania od lipca 2022 roku</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">04.</span><span class="label">Forma opodatkowania: zasady ogólne – podatek według skali</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">05.</span><span class="label">Kwota dochodu osiągniętego z działalności gospodarczej w roku, którego dotyczy roczne rozliczenie</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">06.</span><span class="label">Przy ustalaniu rocznej podstawy wymiaru składki zostały uwzględnione przychody i koszty uzyskania tych przychodów związane z odpłatnym zbyciem składników majątku (środki trwałe i wartości niematerialne i prawne)</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">07.</span><span class="label">Kwota należnego podatku za rok, za który dokonywane jest roczne rozliczenie</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">08.</span><span class="label">Roczna podstawa wymiaru składki</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">09.</span><span class="label">Roczna składka</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">10.</span><span class="label">Suma miesięcznych należnych składek wynikająca ze złożonych dokumentów za rok, którego dotyczy roczne rozliczenie</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">11.</span><span class="label">Kwota do dopłaty (p. 09 – p. 10)</span><span class="val"></span></div>
+<div class="box s6"><span class="no">12.</span><span class="label">Kwota do zwrotu (p. 10 – p. 09)</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">13.</span><span class="label">Forma opodatkowania: zasady ogólne – podatek liniowy</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">14.</span><span class="label">Kwota dochodu osiągniętego z działalności gospodarczej w roku, którego dotyczy roczne rozliczenie</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">15.</span><span class="label">Przy ustalaniu rocznej podstawy wymiaru składki zostały uwzględnione przychody i koszty uzyskania tych przychodów związane z odpłatnym zbyciem składników majątku (środki trwałe i wartości niematerialne i prawne)</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">16.</span><span class="label">Roczna podstawa wymiaru składki</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">17.</span><span class="label">Roczna składka</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">18.</span><span class="label">Suma miesięcznych należnych składek wynikająca ze złożonych dokumentów za rok, którego dotyczy roczne rozliczenie</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">19.</span><span class="label">Kwota do dopłaty (p. 17 – p. 18)</span><span class="val"></span></div>
+<div class="box s6"><span class="no">20.</span><span class="label">Kwota do zwrotu (p. 18 – p. 17)</span><span class="val"></span></div>
+</div>
+</div>
+</div>
+<div class="page">
+<div class="caption"><span>ZUS DRA DEKLARACJA ROZLICZENIOWA, page 4 of 4</span></div>
+<div class="formhead"><div class="org">ZAKŁAD UBEZPIECZEŃ SPOŁECZNYCH</div><div class="sym">ZUS DRA</div><div class="pg">strona: 4</div><div class="nm">DEKLARACJA ROZLICZENIOWA</div></div>
+<div class="block">
+<div class="bar">XII. ROCZNE ROZLICZENIE SKŁADKI NA UBEZPIECZENIE ZDROWOTNE (continued)</div>
+<div class="row">
+<div class="box s12"><span class="no">21.</span><span class="label">Forma opodatkowania: ryczałt od przychodów ewidencjonowanych</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">22.</span><span class="label">Kwota przychodów osiągniętych z działalności gospodarczej w roku, którego dotyczy roczne rozliczenie</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">23.</span><span class="label">Roczna podstawa wymiaru składki</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">24.</span><span class="label">Roczna składka</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s12"><span class="no">25.</span><span class="label">Suma miesięcznych należnych składek wynikająca ze złożonych dokumentów za rok, którego dotyczy roczne rozliczenie</span><span class="val"></span></div>
+</div>
+<div class="row">
+<div class="box s6"><span class="no">26.</span><span class="label">Kwota do dopłaty (p. 24 – p. 25)</span><span class="val"></span></div>
+<div class="box s6"><span class="no">27.</span><span class="label">Kwota do zwrotu (p. 25 – p. 24)</span><span class="val"></span></div>
+</div>
+<div class="sub">ŁĄCZNA KWOTA DO DOPŁATY ALBO DO ZWROTU Z ROZLICZENIA ROCZNEGO</div>
+<div class="row">
+<div class="box s6"><span class="no">28.</span><span class="label">Łączna kwota do dopłaty</span><span class="val"></span></div>
+<div class="box s6"><span class="no">29.</span><span class="label">Łączna kwota do zwrotu</span><span class="val"></span></div>
+</div>
+</div>
+<div class="block">
+<div class="bar">XIII. OŚWIADCZENIE PŁATNIKA SKŁADEK</div>
+<div class="row">
+<div class="box s4"><span class="no">01.</span><span class="label">Data wypełnienia (dd / mm / rrrr)</span><span class="val">06-11-2026</span></div>
+<div class="box s4"><span class="no">02.</span><span class="label">Podpis płatnika składek lub osoby upoważnionej</span><span class="val"></span></div>
+<div class="box s4"><span class="no">03.</span><span class="label">Pieczątka płatnika składek</span><span class="val"></span></div>
+</div>
+</div>
+</div>
+</section>
+</body>
+</html>

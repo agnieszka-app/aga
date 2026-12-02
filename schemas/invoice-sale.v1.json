@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/invoice-sale.v1.json",
+  "title": "invoice-sale/v1",
+  "description": "An invoice aga issues, kept in the books as invoices/sales/<year the service ends>/<number>.json (`aga invoice new`). It holds the draft and the booking choices; whether it was sent, accepted or booked is in its documents (documents/sales/) and the books.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "draft"],
+  "properties": {
+    "schema": { "const": "invoice-sale/v1" },
+    "client": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The client the draft was made for; absent for a one-off draft" },
+    "draft": { "$ref": "invoice-draft.v1.json" },
+    "booking": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What books import takes as flags; anything absent is resolved when the invoice is booked, from the settings",
+      "properties": {
+        "rate": { "type": "string", "description": "Ryczałt rate of every item in percent, as --rate takes it" },
+        "item_rates": {
+          "type": "object",
+          "description": "Ryczałt rates of single items in percent, by item number from 1, as --item-rate takes them",
+          "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+          "additionalProperties": { "type": "string" }
+        },
+        "pit": { "enum": ["accrual", "cash"], "description": "The invoice's PIT method, as --pit takes it" }
+      }
+    },
+    "followed_by": { "type": "string", "minLength": 1, "description": "A correction to zero for a wrong service month or buyer VAT ID: the new invoice made with it, which invoice issue sends once KSeF accepted the correction" },
+    "white_list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buyer"],
+      "description": "What the MF white list (wykaz podatników VAT) said when aga invoice issue sent a domestic invoice; absent on any other. A lookup the register did not answer is stored as not_checked and never stopped the send",
+      "properties": {
+        "buyer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nip", "for_date", "asked_on", "status"],
+          "description": "The buyer's VAT status for the day its services end, or for the issue day when they end later; a status for the service end is written to the books as buyer-status/v1 when the invoice is booked",
+          "properties": {
+            "nip": { "type": "string", "pattern": "^[0-9]{10}$" },
+            "for_date": { "type": "string", "format": "date", "description": "The day asked about" },
+            "asked_on": { "type": "string", "format": "date", "description": "The day the register answered, or was asked when it did not" },
+            "status": { "enum": ["active", "exempt", "not_registered", "not_found", "not_checked"] },
+            "request_id": { "type": "string", "description": "The register's id of its answer, which proves it (absent when not checked)" },
+            "reason": { "type": "string", "description": "Why it was not checked: what the lookup said" }
+          }
+        },
+        "account": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["account", "for_date", "asked_on", "assigned"],
+          "description": "Whether the invoice's account is on the seller's entry, which a Polish buyer checks before paying more than 15,000 PLN",
+          "properties": {
+            "account": { "type": "string" },
+            "for_date": { "type": "string", "format": "date", "description": "The day asked about" },
+            "asked_on": { "type": "string", "format": "date", "description": "The day the register answered, or was asked when it did not" },
+            "assigned": { "enum": ["yes", "no", "not_checked"] },
+            "request_id": { "type": "string", "description": "The register's id of its answer, which proves it (absent when not checked)" },
+            "reason": { "type": "string", "description": "Why it was not checked: what the lookup said" }
+          }
+        },
+        "vat_account": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["account", "for_date", "asked_on", "assigned"],
+          "description": "Whether the PLN account a Polish invoice in another currency prints for its VAT is on the seller's entry",
+          "properties": {
+            "account": { "type": "string" },
+            "for_date": { "type": "string", "format": "date", "description": "The day asked about" },
+            "asked_on": { "type": "string", "format": "date", "description": "The day the register answered, or was asked when it did not" },
+            "assigned": { "enum": ["yes", "no", "not_checked"] },
+            "request_id": { "type": "string", "description": "The register's id of its answer, which proves it (absent when not checked)" },
+            "reason": { "type": "string", "description": "Why it was not checked: what the lookup said" }
+          }
+        }
+      }
+    }
+  }
+}

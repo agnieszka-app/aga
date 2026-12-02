@@ -1,0 +1,369 @@
+{
+  "schema": "period/v1",
+  "period": "2026-01",
+  "status": "open",
+  "inputs_hash": "1b8e65e7520016323020c631917a0c903deb6914297c26abf39b2d5ffaa6080d",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2026-01",
+    "zus_type": "full",
+    "sickness_insurance": true,
+    "vat_method": "cash",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [
+    {
+      "currency": "EUR",
+      "table": "13/A/NBP/2026",
+      "effective_date": "2026-01-13",
+      "rate": "4.2013",
+      "used_for": [
+        "fx_difference"
+      ]
+    },
+    {
+      "currency": "EUR",
+      "table": "30/A/NBP/2026",
+      "effective_date": "2026-01-30",
+      "rate": "4.2030",
+      "used_for": [
+        "pit",
+        "vat"
+      ]
+    }
+  ],
+  "sales": [
+    {
+      "invoice": {
+        "schema": "sale-invoice/v1",
+        "number": "FV/2025/12/001",
+        "issue_date": "2026-01-05",
+        "service_period": {
+          "from": "2025-12-01",
+          "to": "2025-12-31"
+        },
+        "currency": "EUR",
+        "seller": {
+          "name": "Jan Kowalski",
+          "nip": "5555555555"
+        },
+        "buyer": {
+          "name": "UAB Example",
+          "country": "LT",
+          "vat_id": "LT123456789"
+        },
+        "items": [
+          {
+            "name": "Software development services",
+            "quantity": "1",
+            "unit": "service",
+            "net_price": "5000.00"
+          }
+        ],
+        "net_total": "5000.00",
+        "vat_treatment": "reverse_charge",
+        "source": {
+          "file": "FV-2025-12-001.pdf",
+          "sha256": "8b5930730bd873bd3d730983561035f31dba7ad9f8149459e3ea91a60a887027"
+        }
+      },
+      "meta": {
+        "schema": "import-meta/v1",
+        "invoice": "FV/2025/12/001",
+        "imported_on": "2026-01-05",
+        "source_file": "FV-2025-12-001.pdf"
+      },
+      "rates": [
+        {
+          "item": 1,
+          "name": "Software development services",
+          "quantity": "1",
+          "net_price": "5000.00",
+          "rate": "0.12",
+          "source": "default"
+        }
+      ],
+      "payments": [
+        {
+          "schema": "payment/v1",
+          "invoice": "FV/2025/12/001",
+          "date": "2026-01-14",
+          "amount": "5000.00",
+          "currency": "EUR",
+          "seq": 1,
+          "fx_difference": {
+            "rate": {
+              "table": "13/A/NBP/2026",
+              "effective_date": "2026-01-13",
+              "rate": "4.2013"
+            },
+            "pln": "21006.50",
+            "difference": "-8.50",
+            "set_by": "app"
+          }
+        }
+      ],
+      "paid": "5000.00",
+      "pit_period": "2025-12",
+      "pit": {
+        "amount": "5000.00",
+        "rate": {
+          "table": "364/A/NBP/2025",
+          "effective_date": "2025-12-30",
+          "rate": "4.2030"
+        },
+        "pln": "21015.00"
+      },
+      "pit_by_rate": [
+        {
+          "rate": "0.12",
+          "amount": "21015.00"
+        }
+      ],
+      "vat": [
+        {
+          "tax_point": "2025-12-31",
+          "period": "2025-12",
+          "cause": "completion",
+          "amount": "5000.00"
+        }
+      ],
+      "fx_differences": [
+        {
+          "payment_date": "2026-01-14",
+          "amount": "5000.00",
+          "rate": {
+            "table": "13/A/NBP/2026",
+            "effective_date": "2026-01-13",
+            "rate": "4.2013"
+          },
+          "pln": "21006.50",
+          "difference": "-8.50",
+          "by_rate": [
+            {
+              "rate": "0.12",
+              "amount": "-8.50"
+            }
+          ],
+          "set_by": "app"
+        }
+      ]
+    },
+    {
+      "invoice": {
+        "schema": "sale-invoice/v1",
+        "number": "FV/2026/01/001",
+        "issue_date": "2026-02-04",
+        "service_period": {
+          "from": "2026-01-01",
+          "to": "2026-01-31"
+        },
+        "currency": "EUR",
+        "seller": {
+          "name": "Jan Kowalski",
+          "nip": "5555555555"
+        },
+        "buyer": {
+          "name": "UAB Example",
+          "country": "LT",
+          "vat_id": "LT123456789"
+        },
+        "items": [
+          {
+            "name": "Software development services",
+            "quantity": "1",
+            "unit": "service",
+            "net_price": "5000.00"
+          }
+        ],
+        "net_total": "5000.00",
+        "vat_treatment": "reverse_charge",
+        "source": {
+          "file": "FV-2026-01-001.pdf",
+          "sha256": "756330a48baa00a3b7f115e4e3441a86d278ddaccffacd0f34f7454750b78af3"
+        }
+      },
+      "meta": {
+        "schema": "import-meta/v1",
+        "invoice": "FV/2026/01/001",
+        "imported_on": "2026-02-04",
+        "source_file": "FV-2026-01-001.pdf"
+      },
+      "ksef_number": "5555555555-20260204-0A1B2C3D4E5F-01",
+      "rates": [
+        {
+          "item": 1,
+          "name": "Software development services",
+          "quantity": "1",
+          "net_price": "5000.00",
+          "rate": "0.12",
+          "source": "default"
+        }
+      ],
+      "payments": null,
+      "paid": "0.00",
+      "pit_period": "2026-01",
+      "pit": {
+        "amount": "5000.00",
+        "rate": {
+          "table": "30/A/NBP/2026",
+          "effective_date": "2026-01-30",
+          "rate": "4.2030"
+        },
+        "pln": "21015.00"
+      },
+      "pit_by_rate": [
+        {
+          "rate": "0.12",
+          "amount": "21015.00"
+        }
+      ],
+      "vat": [
+        {
+          "tax_point": "2026-01-31",
+          "period": "2026-01",
+          "cause": "completion",
+          "amount": "5000.00",
+          "rate": {
+            "table": "30/A/NBP/2026",
+            "effective_date": "2026-01-30",
+            "rate": "4.2030"
+          },
+          "pln": "21015.00"
+        }
+      ],
+      "fx_differences": []
+    }
+  ],
+  "register": [
+    {
+      "lp": 1,
+      "entry_date": "2026-01-14",
+      "revenue_date": "2026-01-14",
+      "document": "DW/RK/P/FV/2025/12/001",
+      "rate": "0.12",
+      "amount": "-8.50",
+      "notes": "różnice kursowe FV/2025/12/001 (wpłata 2026-01-14)",
+      "invoice": "FV/2025/12/001"
+    },
+    {
+      "lp": 2,
+      "entry_date": "2026-02-04",
+      "revenue_date": "2026-01-31",
+      "document": "FV/2026/01/001",
+      "rate": "0.12",
+      "amount": "21015.00"
+    }
+  ],
+  "pit": {
+    "period": "2026-01",
+    "status": "ok",
+    "rate": "0.12",
+    "revenue": "21006.50",
+    "social_paid": "1788.29",
+    "health_paid": "483.95",
+    "health_paid_half": "241.98",
+    "carry_in": "0.00",
+    "base": "18976",
+    "tax": "2277",
+    "carry_out": "0.00",
+    "due": "2026-02-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "21006.50",
+        "carry_in": "0.00",
+        "social": "1788.29",
+        "health": "241.98",
+        "base": "18976",
+        "tax": "2277.12"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2026-01",
+    "zus_type": "full",
+    "social_base": "5652.00",
+    "expected": {
+      "pension": "1103.27",
+      "disability": "452.16",
+      "sickness": "138.47",
+      "accident": "94.39",
+      "social_total": "1788.29",
+      "labour_fund": "138.47",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "19218.21",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "0.00",
+      "labour_fund": "0.00",
+      "health": "0.00"
+    },
+    "difference": {
+      "social": "-1788.29",
+      "labour_fund": "-138.47",
+      "health": "-483.95"
+    },
+    "due": "2026-02-20"
+  },
+  "vat": {
+    "rows": [
+      {
+        "invoice": "FV/2026/01/001",
+        "ksef_number": "5555555555-20260204-0A1B2C3D4E5F-01",
+        "buyer_country": "LT",
+        "buyer_vat_id": "123456789",
+        "buyer_name": "UAB Example",
+        "issue_date": "2026-02-04",
+        "sale_date": "2026-01-31",
+        "tax_point": "2026-01-31",
+        "cause": "completion",
+        "k_11": "21015.00",
+        "k_12": "21015.00"
+      }
+    ],
+    "p_11": "21015",
+    "p_12": "21015",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2026-02-25"
+  },
+  "vat_ue": {
+    "services": [
+      {
+        "country": "LT",
+        "vat_id": "123456789",
+        "amount": "21015"
+      }
+    ],
+    "due": "2026-02-25"
+  },
+  "korekta_needed": [],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2026-02-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2026-02-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2026-02-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2026-02-25",
+      "nominal": true
+    }
+  ],
+  "problems": []
+}

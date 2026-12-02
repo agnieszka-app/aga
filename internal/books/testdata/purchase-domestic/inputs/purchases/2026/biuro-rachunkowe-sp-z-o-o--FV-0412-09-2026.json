@@ -1,0 +1,42 @@
+{
+  "schema": "domestic-purchase/v1",
+  "number": "FV/0412/09/2026",
+  "issue_date": "2026-09-25",
+  "ksef_number": "1234563218-20260925-ABCDEF123456-01",
+  "currency": "PLN",
+  "supplier": {
+    "name": "Biuro Rachunkowe Sp. z o.o.",
+    "nip": "1234563218"
+  },
+  "lines": [
+    {
+      "name": "Accounting, September",
+      "net": "400.00",
+      "vat_rate": "23",
+      "vat": "92.00"
+    },
+    {
+      "name": "Fuel",
+      "quantity": "40",
+      "unit": "l",
+      "net": "200.00",
+      "vat_rate": "23",
+      "vat": "46.00",
+      "deduction": "half"
+    },
+    {
+      "name": "Workstation",
+      "net": "12000.00",
+      "vat_rate": "23",
+      "vat": "2760.00",
+      "fixed_asset": true
+    }
+  ],
+  "net_total": "12600.00",
+  "vat_total": "2898.00",
+  "gross_total": "15498.00",
+  "source": {
+    "file": "FV-0412-09-2026.pdf",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a fake export in ePłatnik's layout, with the figures of internal/kedu/testdata/full.xml:
+     the program's metadata, no data_utworzenia_KEDU, 0.00 in the amounts aga leaves out, XI 12 as 1;
+     one real difference: XI 13 is 41200.00, not 41250.00. The identity is aga's test payer. -->
+<KEDU xmlns="http://www.zus.pl/2026/KEDU_5_7" wersja_schematu="1">
+<naglowek.KEDU><program><producent>Przykladowy producent</producent><symbol>ePłatnik</symbol><wersja>1.10</wersja></program></naglowek.KEDU>
+<ZUSDRA id_dokumentu="1" status_kontroli="0" status_weryfikacji="P">
+<identyfikacja.PL><id_PL_ZUS_status>B</id_PL_ZUS_status></identyfikacja.PL>
+<I><p1>6</p1><p2><p1>01</p1><p2>2026-05</p2></p2></I>
+<II><p1>5555555555</p1><p2>123456785</p2><p3>90010112349</p3><p6>KOWALSKI USLUGI IT</p6><p7>KOWALSKI</p7><p8>JAN</p8><p9>1990-01-01</p9></II>
+<III><p1>1</p1><p3>1.67</p3></III>
+<IV><p1>1103.27</p1><p2>452.16</p2><p3>1555.43</p3><p4>1103.27</p4><p5>452.16</p5><p6>1555.43</p6><p7>0.00</p7><p8>0.00</p8><p9>0.00</p9><p10>0.00</p10><p11>0.00</p11><p12>0.00</p12><p13>0.00</p13><p14>0.00</p14><p15>0.00</p15><p16>0.00</p16><p17>0.00</p17><p18>0.00</p18><p19>138.47</p19><p20>94.39</p20><p21>232.86</p21><p22>138.47</p22><p23>94.39</p23><p24>232.86</p24><p25>0.00</p25><p26>0.00</p26><p27>0.00</p27><p28>0.00</p28><p29>0.00</p29><p30>0.00</p30><p31>0.00</p31><p32>0.00</p32><p33>0.00</p33><p34>0.00</p34><p35>0.00</p35><p36>0.00</p36><p37>1788.29</p37></IV>
+<V><p1>0.00</p1><p3>0.00</p3><p4>0.00</p4><p5>0.00</p5></V>
+<VI><p1>0.00</p1><p2>498.35</p2><p3>0.00</p3><p4>0.00</p4><p5>498.35</p5><p6>0.00</p6><p7>498.35</p7></VI>
+<VII><p1>138.47</p1><p2>0.00</p2><p3>138.47</p3></VII>
+<VIII><p1>0</p1><p2>0</p2><p3>0.00</p3></VIII>
+<IX><p1>0.00</p1><p2>2425.11</p2></IX>
+<X><p1><p1>0510</p1><p2>0</p2><p3>0</p3></p1><p2>5652.00</p2><p3>5652.00</p3><p4>5652.00</p4><p5>5537.18</p5></X>
+<XI><p12>1</p12><p13>41200.00</p13><p16>5537.18</p16><p17>498.35</p17></XI>
+<XIII><p1>2026-11-06</p1></XIII>
+</ZUSDRA>
+</KEDU>

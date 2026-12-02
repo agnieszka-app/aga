@@ -1,0 +1,119 @@
+{
+  "schema": "period/v1",
+  "period": "2026-10",
+  "status": "open",
+  "inputs_hash": "e269fa6f48c3ad0ad4f2e80ab9a15d876f4cbad0adce3c3b3bcaeb6834a3be9f",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2026-01",
+    "zus_type": "full",
+    "sickness_insurance": true,
+    "vat_method": "accrual",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [],
+  "sales": [],
+  "register": [],
+  "pit": {
+    "period": "2026-10",
+    "status": "ok",
+    "rate": "0.12",
+    "revenue": "0.00",
+    "social_paid": "0.00",
+    "health_paid": "0.00",
+    "health_paid_half": "0.00",
+    "carry_in": "0.00",
+    "base": "0",
+    "tax": "0",
+    "carry_out": "0.00",
+    "due": "2026-11-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "0.00",
+        "carry_in": "0.00",
+        "social": "0.00",
+        "health": "0.00",
+        "base": "0",
+        "tax": "0.00"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2026-10",
+    "zus_type": "full",
+    "social_base": "5652.00",
+    "expected": {
+      "pension": "1103.27",
+      "disability": "452.16",
+      "sickness": "138.47",
+      "accident": "94.39",
+      "social_total": "1788.29",
+      "labour_fund": "138.47",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "19226.21",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "0.00",
+      "labour_fund": "0.00",
+      "health": "0.00"
+    },
+    "difference": {
+      "social": "-1788.29",
+      "labour_fund": "-138.47",
+      "health": "-483.95"
+    },
+    "due": "2026-11-20"
+  },
+  "vat": {
+    "rows": [],
+    "p_11": "0",
+    "p_12": "0",
+    "p_39": "230",
+    "p_48": "230",
+    "p_53": "230",
+    "p_62": "230",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2026-11-25"
+  },
+  "vat_ue": {
+    "services": [],
+    "due": "2026-11-25"
+  },
+  "korekta_needed": [],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2026-11-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2026-11-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2026-11-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2026-11-25",
+      "nominal": true
+    }
+  ],
+  "problems": [
+    {
+      "kind": "closed_vat_changed",
+      "subject": "purchase biuro-rachunkowe-sp-z-o-o--FV-0412-09-2026 in 2026-09",
+      "message": "closed with deduction 0.00 PLN, the inputs now give 2875.00 PLN; revert the change, move a late invoice to an open month with deduct_in (up to 3 months after the first possible one), or file a JPK_V7M korekta and run: aga books period amend 2026-09",
+      "korekta_of": "2026-09"
+    }
+  ]
+}

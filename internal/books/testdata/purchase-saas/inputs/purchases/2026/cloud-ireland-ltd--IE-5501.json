@@ -1,0 +1,36 @@
+{
+  "schema": "purchase-invoice/v1",
+  "number": "IE-5501",
+  "issue_date": "2026-09-30",
+  "received_date": "2026-10-01",
+  "service_period": {
+    "from": "2026-09-01",
+    "to": "2026-09-30"
+  },
+  "currency": "EUR",
+  "supplier": {
+    "name": "Cloud Ireland Ltd",
+    "country": "IE",
+    "vat_id": "IE1234567T"
+  },
+  "items": [
+    {
+      "name": "Workspace, September",
+      "quantity": "2",
+      "unit": "seat",
+      "net_price": "12.00"
+    },
+    {
+      "name": "Discount",
+      "quantity": "1",
+      "unit": "service",
+      "net_price": "-4.00"
+    }
+  ],
+  "net_total": "20.00",
+  "vat_treatment": "reverse_charge",
+  "source": {
+    "file": "IE-5501.pdf",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+}

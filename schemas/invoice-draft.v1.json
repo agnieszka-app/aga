@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/invoice-draft.v1.json",
+  "title": "invoice-draft/v1",
+  "description": "The facts of a sale invoice before aga writes it as FA(3) XML (`aga fa xml`). EUR services to a business buyer in another EU country, VAT reverse charged. There is no net total: the XML carries the sum of the items. Money and quantities are decimal strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "number", "issue_date", "service_period", "currency", "seller", "buyer", "items", "vat_treatment", "cash_accounting", "payment"],
+  "properties": {
+    "schema": { "const": "invoice-draft/v1" },
+    "number": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "issue_date": { "$ref": "#/$defs/date" },
+    "service_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "description": "Within one calendar month",
+      "properties": {
+        "from": { "$ref": "#/$defs/date" },
+        "to": { "$ref": "#/$defs/date" }
+      }
+    },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "for a reverse-charge invoice a code of FA(3)'s TKodWaluty that NBP publishes in table A, not XDR; PLN for a domestic one" },
+    "seller": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "nip", "address"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "nip": { "type": "string", "description": "Polish NIP, checksum validated by aga" },
+        "address": { "$ref": "#/$defs/address" },
+        "contact": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "FA(3) DaneKontaktowe: an e-mail address, a phone number or both",
+          "minProperties": 1,
+          "properties": {
+            "email": { "type": "string", "minLength": 3, "maxLength": 255, "pattern": "^.+@.+$" },
+            "phone": { "type": "string", "minLength": 1, "maxLength": 16 }
+          }
+        }
+      }
+    },
+    "buyer": { "$ref": "#/$defs/buyer" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "description": "On a correction: the items after it, a quantity of 0 for an item corrected to zero",
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "vat_treatment": { "enum": ["reverse_charge", "domestic", "exempt"], "description": "domestic: an invoice to a Polish business at Polish VAT rates; exempt: one to a Polish business exempt under art. 113, its items without vat_rate" },
+    "exemption_basis": { "type": "string", "minLength": 1, "description": "an exempt draft: the provision it cites (FA(3) P_19A), art. 113 ust. 1 ustawy o VAT unless given (ust. 9 in the year a business starts)" },
+    "vat": {
+      "type": "array",
+      "description": "a domestic draft's net and VAT per rate, as invoice new computes them (the sum of a rate's line nets times the rate, rounded once)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rate", "net", "vat"],
+        "properties": { "rate": { "enum": ["23", "8", "5"] }, "net": { "$ref": "#/$defs/money" }, "vat": { "$ref": "#/$defs/money" }, "vat_pln": { "$ref": "#/$defs/money", "description": "the rate's VAT in PLN: the VAT in the currency × exchange_rate, rounded; a draft in another currency than PLN only" } }
+      }
+    },
+    "gross_total": { "$ref": "#/$defs/money", "description": "a domestic draft's gross: the net plus the VAT" },
+    "split_payment": { "const": true, "description": "a domestic draft marked \"mechanizm podzielonej płatności\" (P_18A): an annex 15 item and a gross above 15,000 PLN (in another currency, the gross at exchange_rate)" },
+    "exchange_rate": { "type": "string", "pattern": "^\\d+(\\.\\d{1,6})?$", "description": "a domestic draft in another currency than PLN: the rate its VAT is converted at (FA(3) KursWaluty, at most 6 decimals), NBP's for the date the rule gives" },
+    "vat_in_pln": { "const": true, "description": "a domestic draft in another currency: its VAT is payable in PLN; written only when split_payment, which implies it, is not" },
+    "cash_accounting": { "type": "boolean", "description": "true writes the annotation \"metoda kasowa\" (FA(3) P_16): the seller settles VAT by the cash method" },
+    "payment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["due_date", "bank_account"],
+      "properties": {
+        "due_date": { "$ref": "#/$defs/date", "description": "Not before issue_date" },
+        "bank_account": { "type": "string", "pattern": "^[A-Z0-9]{10,34}$", "description": "IBAN or NRB without spaces" },
+        "swift": { "type": "string", "pattern": "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$", "description": "SWIFT/BIC of the bank, for payments from abroad" },
+        "bank_name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "vat_account": {
+          "type": "object", "additionalProperties": false, "required": ["bank_account"],
+          "description": "the PLN account a domestic draft in another currency prints for its VAT (OpisRachunku \"VAT w PLN\"), when its VAT is payable in PLN",
+          "properties": {
+            "bank_account": { "type": "string", "pattern": "^[A-Z0-9]{10,34}$" },
+            "swift": { "type": "string", "pattern": "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$" },
+            "bank_name": { "type": "string", "minLength": 1, "maxLength": 256 }
+          }
+        }
+      }
+    },
+    "correction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Makes the draft a correction invoice (faktura korygująca, FA(3) KOR) of an invoice in KSeF; the rest of the draft is the state after the correction, and payment is written only when the correction raises the amount due",
+      "required": ["reason", "corrects", "items_before"],
+      "properties": {
+        "cause": { "enum": ["mistake", "later"], "description": "Set when amounts change: mistake (an error on the invoice, TypKorekty 1) or later (agreed after the sale, TypKorekty 2)" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 256, "description": "FA(3) PrzyczynaKorekty" },
+        "corrects": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["number", "issue_date", "ksef_number"],
+          "properties": {
+            "number": { "type": "string", "minLength": 1 },
+            "issue_date": { "$ref": "#/$defs/date" },
+            "ksef_number": { "type": "string", "pattern": "^\\d{10}-\\d{8}-[0-9A-F]{12}-[0-9A-F]{2}$" }
+          }
+        },
+        "items_before": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The items before the correction, as many as items and in their order",
+          "items": { "$ref": "#/$defs/item" }
+        },
+        "buyer_before": { "$ref": "#/$defs/buyer", "description": "The buyer before a correction of its name or address (FA(3) Podmiot2K); its country and VAT ID equal buyer's" }
+      }
+    }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "buyer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "country", "address"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "country": {
+          "type": "string", "pattern": "^[A-Z]{2}$", "not": { "enum": ["GR", "EL"] },
+          "description": "the buyer's seat, a code of FA(3)'s TKodKraju: another EU member state for np II, whose buyer has a vat_id; any other country for np I (Greece not yet); PL for a domestic draft's buyer, which has a nip"
+        },
+        "vat_id": { "type": "string", "pattern": "^[A-Z]{2}(\\d|[A-Z]|\\+|\\*){1,12}$", "description": "EU VAT ID starting with the country code, e.g. LT123456789; a buyer in another EU member state (np II)" },
+        "nip": { "type": "string", "pattern": "^[0-9]{10}$", "description": "a Polish buyer's NIP" },
+        "tax_id": { "type": "string", "minLength": 1, "maxLength": 50, "description": "the tax number of a buyer outside the EU (np I), written as KodKraju and NrID; optional, BrakID without one" },
+        "address": { "$ref": "#/$defs/address" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "quantity", "net_price"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "quantity": { "type": "string", "pattern": "^\\d+(\\.\\d{1,6})?$" },
+        "unit": { "type": "string", "maxLength": 256, "description": "Optional (FA(3) P_8A)" },
+        "net_price": { "$ref": "#/$defs/money" },
+        "vat_rate": { "enum": ["23", "8", "5"], "description": "a domestic line's rate (FA(3) P_12)" },
+        "annex_15": { "const": true, "description": "a service of annex 15 to the VAT act (FA(3) P_12_Zal_15)" }
+      }
+    },
+    "money": { "type": "string", "pattern": "^\\d+(\\.\\d{1,2})?$" },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line1"],
+      "properties": {
+        "line1": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "line2": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    }
+  }
+}

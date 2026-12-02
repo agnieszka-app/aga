@@ -1,0 +1,18 @@
+{
+  "schema": "payment/v1",
+  "invoice": "FV/2026/09/001",
+  "date": "2026-10-14",
+  "amount": "5000.00",
+  "currency": "EUR",
+  "seq": 1,
+  "fx_difference": {
+    "rate": {
+      "table": "306/A/NBP/2026",
+      "effective_date": "2026-10-13",
+      "rate": "4.2013"
+    },
+    "pln": "21006.50",
+    "difference": "-8.00",
+    "set_by": "app"
+  }
+}

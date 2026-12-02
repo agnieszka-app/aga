@@ -1,0 +1,122 @@
+[
+ {
+  "file": "cowork-2026-10.xml",
+  "ksef_number": "1234563218-20261002-1A2B3C4D5E6F-11",
+  "invoice_number": "PB/0310/2026",
+  "seller_nip": "1234563218",
+  "seller_name": "Przestrzeń Biurowa Sp. z o.o.",
+  "issue_date": "2026-10-02",
+  "received": "20261002",
+  "net": "800.00",
+  "vat": "184.00",
+  "gross": "984.00"
+ },
+ {
+  "file": "repair-2026-10.xml",
+  "ksef_number": "5213000009-20261014-2B3C4D5E6F7A-22",
+  "invoice_number": "AS/10/112",
+  "seller_nip": "5213000009",
+  "seller_name": "Auto Serwis Kowalczyk Sp. z o.o.",
+  "issue_date": "2026-10-14",
+  "received": "20261014",
+  "net": "800.00",
+  "vat": "184.00",
+  "gross": "984.00"
+ },
+ {
+  "file": "cowork-2026-11.xml",
+  "ksef_number": "1234563218-20261103-3C5D7E9F1A2B-4C",
+  "invoice_number": "PB/0311/2026",
+  "seller_nip": "1234563218",
+  "seller_name": "Przestrzeń Biurowa Sp. z o.o.",
+  "issue_date": "2026-11-03",
+  "received": "20261103",
+  "net": "800.00",
+  "vat": "184.00",
+  "gross": "984.00"
+ },
+ {
+  "file": "fuel-2026-11.xml",
+  "ksef_number": "7012000009-20261104-4D5E6F7A8B9C-33",
+  "invoice_number": "FV/2026/11/0815",
+  "seller_nip": "7012000009",
+  "seller_name": "Stacja Paliw Mazowsze Sp. z o.o.",
+  "issue_date": "2026-11-04",
+  "received": "20261104",
+  "net": "218.13",
+  "vat": "48.95",
+  "gross": "267.08"
+ },
+ {
+  "file": "bike-2026-11.xml",
+  "ksef_number": "9876543210-20261105-8E1F2A3B4C5D-9A",
+  "invoice_number": "SR/2026/11/0457",
+  "seller_nip": "9876543210",
+  "seller_name": "Sklep Rowerowy Szprycha Sp. z o.o.",
+  "issue_date": "2026-11-05",
+  "received": "20261105",
+  "net": "1200.00",
+  "vat": "276.00",
+  "gross": "1476.00"
+ },
+ {
+  "file": "hotel-2026-11.xml",
+  "ksef_number": "7341000370-20261108-5E6F7A8B9C0D-44",
+  "invoice_number": "HPL/1108/2026",
+  "seller_nip": "7341000370",
+  "seller_name": "Hotel Pod Lipami Sp. z o.o.",
+  "issue_date": "2026-11-08",
+  "received": "20261108",
+  "net": "500.00",
+  "vat": "40.00",
+  "gross": "540.00"
+ },
+ {
+  "file": "laptop-2026-11.xml",
+  "ksef_number": "8887000004-20261109-6F7A8B9C0D1E-55",
+  "invoice_number": "KN/2026/11/31",
+  "seller_nip": "8887000004",
+  "seller_name": "Komputery Nowak Sp. z o.o.",
+  "issue_date": "2026-11-09",
+  "received": "20261109",
+  "net": "10800.00",
+  "vat": "2484.00",
+  "gross": "13284.00"
+ },
+ {
+  "file": "cowork-kor-2026-11.xml",
+  "ksef_number": "1234563218-20261110-7A8B9C0D1E2F-66",
+  "invoice_number": "PB/K/0311/2026",
+  "seller_nip": "1234563218",
+  "seller_name": "Przestrzeń Biurowa Sp. z o.o.",
+  "issue_date": "2026-11-10",
+  "received": "20261110",
+  "net": "-100.00",
+  "vat": "-23.00",
+  "gross": "-123.00"
+ },
+ {
+  "file": "repair-kor-2026-11.xml",
+  "ksef_number": "5213000009-20261112-8B9C0D1E2F3A-77",
+  "invoice_number": "AS/K/11/007",
+  "seller_nip": "5213000009",
+  "seller_name": "Auto Serwis Kowalczyk Sp. z o.o.",
+  "issue_date": "2026-11-12",
+  "received": "20261112",
+  "net": "-150.00",
+  "vat": "-34.50",
+  "gross": "-184.50"
+ },
+ {
+  "file": "fuel-2026-12.xml",
+  "ksef_number": "7012000009-20261203-9C0D1E2F3A4B-88",
+  "invoice_number": "FV/2026/12/0102",
+  "seller_nip": "7012000009",
+  "seller_name": "Stacja Paliw Mazowsze Sp. z o.o.",
+  "issue_date": "2026-12-03",
+  "received": "20261203",
+  "net": "263.13",
+  "vat": "59.30",
+  "gross": "322.43"
+ }
+]

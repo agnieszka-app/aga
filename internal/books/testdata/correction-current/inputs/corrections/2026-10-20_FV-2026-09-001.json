@@ -1,0 +1,8 @@
+{
+  "schema": "correction/v1",
+  "invoice": "FV/2026/09/001",
+  "period": "2026-09",
+  "target": "current",
+  "decided_on": "2026-10-20",
+  "reason": "parser misread the amount"
+}

@@ -1,0 +1,406 @@
+{
+  "schema": "fx-rates/v1",
+  "source": "nbp",
+  "currency": "EUR",
+  "covered": {
+    "from": "2026-11-10",
+    "to": "2027-02-28"
+  },
+  "rates": [
+    {
+      "table": "211/A/NBP/2026",
+      "effective_date": "2026-11-10",
+      "rate": "4.2210"
+    },
+    {
+      "table": "212/A/NBP/2026",
+      "effective_date": "2026-11-11",
+      "rate": "4.2211"
+    },
+    {
+      "table": "213/A/NBP/2026",
+      "effective_date": "2026-11-12",
+      "rate": "4.2212"
+    },
+    {
+      "table": "214/A/NBP/2026",
+      "effective_date": "2026-11-13",
+      "rate": "4.2213"
+    },
+    {
+      "table": "215/A/NBP/2026",
+      "effective_date": "2026-11-16",
+      "rate": "4.2216"
+    },
+    {
+      "table": "216/A/NBP/2026",
+      "effective_date": "2026-11-17",
+      "rate": "4.2217"
+    },
+    {
+      "table": "217/A/NBP/2026",
+      "effective_date": "2026-11-18",
+      "rate": "4.2218"
+    },
+    {
+      "table": "218/A/NBP/2026",
+      "effective_date": "2026-11-19",
+      "rate": "4.2219"
+    },
+    {
+      "table": "219/A/NBP/2026",
+      "effective_date": "2026-11-20",
+      "rate": "4.2220"
+    },
+    {
+      "table": "220/A/NBP/2026",
+      "effective_date": "2026-11-23",
+      "rate": "4.2223"
+    },
+    {
+      "table": "221/A/NBP/2026",
+      "effective_date": "2026-11-24",
+      "rate": "4.2224"
+    },
+    {
+      "table": "222/A/NBP/2026",
+      "effective_date": "2026-11-25",
+      "rate": "4.2225"
+    },
+    {
+      "table": "223/A/NBP/2026",
+      "effective_date": "2026-11-26",
+      "rate": "4.2226"
+    },
+    {
+      "table": "224/A/NBP/2026",
+      "effective_date": "2026-11-27",
+      "rate": "4.2227"
+    },
+    {
+      "table": "225/A/NBP/2026",
+      "effective_date": "2026-11-30",
+      "rate": "4.2230"
+    },
+    {
+      "table": "226/A/NBP/2026",
+      "effective_date": "2026-12-01",
+      "rate": "4.2001"
+    },
+    {
+      "table": "227/A/NBP/2026",
+      "effective_date": "2026-12-02",
+      "rate": "4.2002"
+    },
+    {
+      "table": "228/A/NBP/2026",
+      "effective_date": "2026-12-03",
+      "rate": "4.2003"
+    },
+    {
+      "table": "229/A/NBP/2026",
+      "effective_date": "2026-12-04",
+      "rate": "4.2004"
+    },
+    {
+      "table": "230/A/NBP/2026",
+      "effective_date": "2026-12-07",
+      "rate": "4.2007"
+    },
+    {
+      "table": "231/A/NBP/2026",
+      "effective_date": "2026-12-08",
+      "rate": "4.2008"
+    },
+    {
+      "table": "232/A/NBP/2026",
+      "effective_date": "2026-12-09",
+      "rate": "4.2009"
+    },
+    {
+      "table": "233/A/NBP/2026",
+      "effective_date": "2026-12-10",
+      "rate": "4.2010"
+    },
+    {
+      "table": "234/A/NBP/2026",
+      "effective_date": "2026-12-11",
+      "rate": "4.2011"
+    },
+    {
+      "table": "235/A/NBP/2026",
+      "effective_date": "2026-12-14",
+      "rate": "4.2014"
+    },
+    {
+      "table": "236/A/NBP/2026",
+      "effective_date": "2026-12-15",
+      "rate": "4.2015"
+    },
+    {
+      "table": "237/A/NBP/2026",
+      "effective_date": "2026-12-16",
+      "rate": "4.2016"
+    },
+    {
+      "table": "238/A/NBP/2026",
+      "effective_date": "2026-12-17",
+      "rate": "4.2017"
+    },
+    {
+      "table": "239/A/NBP/2026",
+      "effective_date": "2026-12-18",
+      "rate": "4.2018"
+    },
+    {
+      "table": "240/A/NBP/2026",
+      "effective_date": "2026-12-21",
+      "rate": "4.2021"
+    },
+    {
+      "table": "241/A/NBP/2026",
+      "effective_date": "2026-12-22",
+      "rate": "4.2022"
+    },
+    {
+      "table": "242/A/NBP/2026",
+      "effective_date": "2026-12-23",
+      "rate": "4.2023"
+    },
+    {
+      "table": "243/A/NBP/2026",
+      "effective_date": "2026-12-24",
+      "rate": "4.2024"
+    },
+    {
+      "table": "244/A/NBP/2026",
+      "effective_date": "2026-12-25",
+      "rate": "4.2025"
+    },
+    {
+      "table": "245/A/NBP/2026",
+      "effective_date": "2026-12-28",
+      "rate": "4.2028"
+    },
+    {
+      "table": "246/A/NBP/2026",
+      "effective_date": "2026-12-29",
+      "rate": "4.2029"
+    },
+    {
+      "table": "247/A/NBP/2026",
+      "effective_date": "2026-12-30",
+      "rate": "4.2030"
+    },
+    {
+      "table": "248/A/NBP/2026",
+      "effective_date": "2026-12-31",
+      "rate": "4.2031"
+    },
+    {
+      "table": "249/A/NBP/2027",
+      "effective_date": "2027-01-01",
+      "rate": "4.2101"
+    },
+    {
+      "table": "250/A/NBP/2027",
+      "effective_date": "2027-01-04",
+      "rate": "4.2104"
+    },
+    {
+      "table": "251/A/NBP/2027",
+      "effective_date": "2027-01-05",
+      "rate": "4.2105"
+    },
+    {
+      "table": "252/A/NBP/2027",
+      "effective_date": "2027-01-06",
+      "rate": "4.2106"
+    },
+    {
+      "table": "253/A/NBP/2027",
+      "effective_date": "2027-01-07",
+      "rate": "4.2107"
+    },
+    {
+      "table": "254/A/NBP/2027",
+      "effective_date": "2027-01-08",
+      "rate": "4.2108"
+    },
+    {
+      "table": "255/A/NBP/2027",
+      "effective_date": "2027-01-11",
+      "rate": "4.2111"
+    },
+    {
+      "table": "256/A/NBP/2027",
+      "effective_date": "2027-01-12",
+      "rate": "4.2112"
+    },
+    {
+      "table": "257/A/NBP/2027",
+      "effective_date": "2027-01-13",
+      "rate": "4.2113"
+    },
+    {
+      "table": "258/A/NBP/2027",
+      "effective_date": "2027-01-14",
+      "rate": "4.2114"
+    },
+    {
+      "table": "259/A/NBP/2027",
+      "effective_date": "2027-01-15",
+      "rate": "4.2115"
+    },
+    {
+      "table": "260/A/NBP/2027",
+      "effective_date": "2027-01-18",
+      "rate": "4.2118"
+    },
+    {
+      "table": "261/A/NBP/2027",
+      "effective_date": "2027-01-19",
+      "rate": "4.2119"
+    },
+    {
+      "table": "262/A/NBP/2027",
+      "effective_date": "2027-01-20",
+      "rate": "4.2120"
+    },
+    {
+      "table": "263/A/NBP/2027",
+      "effective_date": "2027-01-21",
+      "rate": "4.2121"
+    },
+    {
+      "table": "264/A/NBP/2027",
+      "effective_date": "2027-01-22",
+      "rate": "4.2122"
+    },
+    {
+      "table": "265/A/NBP/2027",
+      "effective_date": "2027-01-25",
+      "rate": "4.2125"
+    },
+    {
+      "table": "266/A/NBP/2027",
+      "effective_date": "2027-01-26",
+      "rate": "4.2126"
+    },
+    {
+      "table": "267/A/NBP/2027",
+      "effective_date": "2027-01-27",
+      "rate": "4.2127"
+    },
+    {
+      "table": "268/A/NBP/2027",
+      "effective_date": "2027-01-28",
+      "rate": "4.2128"
+    },
+    {
+      "table": "269/A/NBP/2027",
+      "effective_date": "2027-01-29",
+      "rate": "4.2129"
+    },
+    {
+      "table": "270/A/NBP/2027",
+      "effective_date": "2027-02-01",
+      "rate": "4.2201"
+    },
+    {
+      "table": "271/A/NBP/2027",
+      "effective_date": "2027-02-02",
+      "rate": "4.2202"
+    },
+    {
+      "table": "272/A/NBP/2027",
+      "effective_date": "2027-02-03",
+      "rate": "4.2203"
+    },
+    {
+      "table": "273/A/NBP/2027",
+      "effective_date": "2027-02-04",
+      "rate": "4.2204"
+    },
+    {
+      "table": "274/A/NBP/2027",
+      "effective_date": "2027-02-05",
+      "rate": "4.2205"
+    },
+    {
+      "table": "275/A/NBP/2027",
+      "effective_date": "2027-02-08",
+      "rate": "4.2208"
+    },
+    {
+      "table": "276/A/NBP/2027",
+      "effective_date": "2027-02-09",
+      "rate": "4.2209"
+    },
+    {
+      "table": "277/A/NBP/2027",
+      "effective_date": "2027-02-10",
+      "rate": "4.2210"
+    },
+    {
+      "table": "278/A/NBP/2027",
+      "effective_date": "2027-02-11",
+      "rate": "4.2211"
+    },
+    {
+      "table": "279/A/NBP/2027",
+      "effective_date": "2027-02-12",
+      "rate": "4.2212"
+    },
+    {
+      "table": "280/A/NBP/2027",
+      "effective_date": "2027-02-15",
+      "rate": "4.2215"
+    },
+    {
+      "table": "281/A/NBP/2027",
+      "effective_date": "2027-02-16",
+      "rate": "4.2216"
+    },
+    {
+      "table": "282/A/NBP/2027",
+      "effective_date": "2027-02-17",
+      "rate": "4.2217"
+    },
+    {
+      "table": "283/A/NBP/2027",
+      "effective_date": "2027-02-18",
+      "rate": "4.2218"
+    },
+    {
+      "table": "284/A/NBP/2027",
+      "effective_date": "2027-02-19",
+      "rate": "4.2219"
+    },
+    {
+      "table": "285/A/NBP/2027",
+      "effective_date": "2027-02-22",
+      "rate": "4.2222"
+    },
+    {
+      "table": "286/A/NBP/2027",
+      "effective_date": "2027-02-23",
+      "rate": "4.2223"
+    },
+    {
+      "table": "287/A/NBP/2027",
+      "effective_date": "2027-02-24",
+      "rate": "4.2224"
+    },
+    {
+      "table": "288/A/NBP/2027",
+      "effective_date": "2027-02-25",
+      "rate": "4.2225"
+    },
+    {
+      "table": "289/A/NBP/2027",
+      "effective_date": "2027-02-26",
+      "rate": "4.2226"
+    }
+  ]
+}

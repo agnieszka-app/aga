@@ -1,0 +1,29 @@
+{
+  "schema": "invoice-draft/v1",
+  "number": "FV/2026/10/001",
+  "issue_date": "2026-10-31",
+  "service_period": { "from": "2026-10-01", "to": "2026-10-31" },
+  "currency": "EUR",
+  "seller": {
+    "name": "Jan Kowalski Software",
+    "nip": "5555555555",
+    "address": { "line1": "ul. Prosta 1/2", "line2": "00-001 Warszawa" }
+  },
+  "buyer": {
+    "name": "UAB Example",
+    "country": "LT",
+    "vat_id": "LT123456789",
+    "address": { "line1": "Gedimino pr. 1", "line2": "01103 Vilnius" }
+  },
+  "items": [
+    { "name": "Software development services, October 2026", "quantity": "1", "unit": "service", "net_price": "8000.00" }
+  ],
+  "vat_treatment": "reverse_charge",
+  "cash_accounting": false,
+  "payment": {
+    "due_date": "2026-11-14",
+    "bank_account": "PL61109010140000071219812874",
+    "swift": "WBKPPLPP",
+    "bank_name": "Santander Bank Polska S.A."
+  }
+}

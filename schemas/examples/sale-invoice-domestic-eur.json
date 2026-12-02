@@ -1,0 +1,22 @@
+{
+  "schema": "sale-invoice/v1",
+  "number": "FV/2026/10/008",
+  "issue_date": "2026-11-02",
+  "service_period": {"from": "2026-10-01", "to": "2026-10-31"},
+  "currency": "EUR",
+  "seller": {"name": "Jan Kowalski", "nip": "5555555555"},
+  "buyer": {"name": "ACME Sp. z o.o.", "country": "PL", "nip": "5260250274"},
+  "items": [
+    {"name": "Usługi programistyczne", "quantity": "1", "unit": "usł.", "net_price": "3000.00", "vat_rate": "23"}
+  ],
+  "net_total": "3000.00",
+  "vat": [
+    {"rate": "23", "net": "3000.00", "vat": "690.00", "vat_pln": "2937.12"}
+  ],
+  "gross_total": "3690.00",
+  "vat_treatment": "domestic",
+  "exchange_rate": "4.2567",
+  "vat_in_pln": true,
+  "payment": {"due_date": "2026-11-16", "bank_account": "PL61109010140000071219812874"},
+  "source": {"file": "FV_2026_10_008.xml", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"}
+}

@@ -1,0 +1,295 @@
+<!doctype html>
+{{- /*
+  The client copy of an invoice aga issues, laid out like the invoices inFakt
+  prints (raw/09.2026.pdf): the KSeF number on top, the title and number with
+  "metoda kasowa" under them, the dates as value over label, the buyer, the
+  company stamp box and the seller, the payment block with the account in
+  groups of four, the items with their VAT and gross columns, the totals and
+  "W tym" per rate, total due, paid and outstanding, the amount in words, the
+  annotations, the KSeF verification code and the two signature boxes. Every
+  label is Polish/English.
+*/}}
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Correction}}Faktura korygująca{{else}}Faktura{{end}} {{.Number}}</title>
+<style>
+@page { size: A4; margin: 12mm; }
+* { box-sizing: border-box; }
+html { background: #fff; }
+body { margin: 0; color: #1d1d1d; font: 9pt/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.page { max-width: 186mm; margin: 0 auto; position: relative; }
+.en { color: #6b6b6b; }
+.label { color: #6b6b6b; font-size: 7.5pt; }
+.watermark { position: absolute; top: 95mm; left: 0; right: 0; text-align: center; font-size: 44pt; font-weight: 700;
+  color: rgba(200, 30, 30, 0.14); transform: rotate(-24deg); pointer-events: none; }
+.ksef-number { font-size: 8pt; margin-bottom: 3mm; }
+.ksef-number strong { font-family: Menlo, Consolas, monospace; font-weight: 600; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+h1 { margin: 0; font-size: 18pt; font-weight: 700; }
+h1 .en { font-weight: 400; }
+.cash { margin-top: 1mm; font-size: 8.5pt; }
+.number { margin-top: 2mm; font-size: 11pt; }
+.dates { display: flex; gap: 6mm; text-align: right; }
+.dates div { min-width: 26mm; }
+.dates .value { font-size: 10pt; font-weight: 600; border-bottom: 1px solid #c9c9c9; padding-bottom: 1mm; }
+.dates .label .en { display: block; }
+.parties { display: flex; gap: 8mm; margin-top: 5mm; }
+.party { flex: 1; }
+.party .name { font-weight: 700; font-size: 10pt; margin: 1mm 0; }
+.party div { margin-top: 0.6mm; }
+.stamp { height: 14mm; border: 1px dashed #c9c9c9; margin-bottom: 3mm; display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 1mm; }
+.payment { margin-top: 4mm; padding: 2.5mm 3mm; background: #f4f4f4; border-radius: 1mm; }
+.payment div { margin: 0.6mm 0; }
+.payment .account { font-family: Menlo, Consolas, monospace; font-weight: 600; letter-spacing: 0.02em; }
+table.items { width: 100%; border-collapse: collapse; margin-top: 4mm; table-layout: fixed; }
+.items th { font-size: 7pt; font-weight: 600; text-align: left; vertical-align: bottom; padding: 1.5mm 1mm; border-bottom: 1.5px solid #1d1d1d; }
+.items th .en { display: block; font-weight: 400; }
+.items td { padding: 1.5mm 1mm; border-bottom: 1px solid #dcdcdc; vertical-align: top; overflow-wrap: anywhere; }
+.items td.num { text-align: right; white-space: nowrap; }
+.items th.num { text-align: right; }
+.items tfoot td { border-bottom: none; font-weight: 600; }
+.items tfoot tr.rate td { font-weight: 400; }
+.items tfoot .caption { text-align: right; }
+.due { margin-top: 3mm; display: flex; justify-content: flex-end; }
+.due table { border-collapse: collapse; }
+.due td { padding: 0.8mm 0 0.8mm 6mm; text-align: right; }
+.due tr.total td { font-size: 12pt; font-weight: 700; }
+.words { margin-top: 3mm; }
+.notes { margin-top: 3mm; }
+.notes ul { margin: 1mm 0 0; padding-left: 4mm; }
+.ksef { margin-top: 4mm; display: flex; gap: 5mm; align-items: center; page-break-inside: avoid; }
+.ksef .qr { width: 28mm; text-align: center; }
+.ksef .qr svg { width: 28mm; height: 28mm; display: block; }
+.ksef .qr .code-label { font-family: Menlo, Consolas, monospace; font-size: 6.5pt; word-break: break-all; }
+.ksef .url { font-size: 7.5pt; word-break: break-all; }
+.ksef .warning { color: #a33; }
+.signatures { display: flex; gap: 14mm; margin-top: 9mm; page-break-inside: avoid; }
+.signature { flex: 1; text-align: center; }
+.signature .who { height: 9mm; display: flex; align-items: flex-end; justify-content: center; font-weight: 600; }
+.signature .line { border-top: 1px solid #1d1d1d; margin-top: 1mm; padding-top: 1mm; font-size: 7pt; color: #6b6b6b; }
+@media print { .payment { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="page">
+{{- if eq .KSeF.Status "draft"}}
+<div class="watermark">PROJEKT / DRAFT</div>
+{{- end}}
+
+<div class="ksef-number">{{if .KSeF.Number}}Nr KSeF<span class="en">/KSeF number</span>: <strong>{{.KSeF.Number}}</strong>{{else if eq .KSeF.Status "pending"}}Nr KSeF<span class="en">/KSeF number</span>: OFFLINE{{end}}</div>
+
+<div class="top">
+  <div>
+    <h1>{{if .Correction}}Faktura korygująca<span class="en">/Correction invoice</span>{{else}}Faktura<span class="en">/Invoice</span>{{end}}</h1>
+    {{- if .Cash}}
+    <div class="cash">metoda kasowa<span class="en">/cash accounting</span></div>
+    {{- end}}
+    <div class="number">Nr<span class="en">/No.</span> <strong>{{.Number}}</strong></div>{{with .Correction}}
+    <div style="margin-top: 1.5mm">Dotyczy faktury<span class="en">/Corrects invoice</span> <strong>{{.Corrects}}</strong> z dnia<span class="en">/of</span> {{.CorrectsIssueDate}}</div>
+    <div>Nr KSeF faktury korygowanej<span class="en">/KSeF number of the corrected invoice</span>: {{.CorrectsKSeF}}</div>
+    <div style="margin-top: 1.5mm"><span class="label">Przyczyna korekty<span class="en">/Reason for the correction</span>:</span> {{.Reason}}</div>{{end}}
+  </div>
+  <div class="dates">
+    <div><div class="value">{{.IssueDate}}</div><div class="label">Data wystawienia<span class="en">/Date of issue</span></div></div>
+    <div><div class="value">{{.ServicePeriod.From}}</div><div class="label">Początek usługi<span class="en">/Continuous service start</span></div></div>
+    <div><div class="value">{{.ServicePeriod.To}}</div><div class="label">Koniec usługi<span class="en">/Continuous service end</span></div></div>
+  </div>
+</div>
+
+<div class="parties">
+  <section class="party">
+    <div class="label">Nabywca<span class="en">/Buyer</span></div>
+    <div class="name">{{.Buyer.Name}}</div>
+    <div><span class="label">Adres<span class="en">/Address</span>:</span> {{range $i, $l := .Buyer.Address}}{{if $i}}, {{end}}{{$l}}{{end}}</div>
+    {{- if or .Buyer.NIP .Buyer.VATID}}
+    <div><span class="label">NIP<span class="en">/VAT Code</span>:</span> {{if .Buyer.NIP}}{{.Buyer.NIP}}{{else}}{{.Buyer.VATID}}{{end}}</div>
+    {{- else if .Buyer.TaxID}}
+    <div><span class="label">Numer podatkowy<span class="en">/Tax ID</span>:</span> {{.Buyer.TaxID}}</div>
+    {{- end}}{{with .Correction}}{{with .BuyerBefore}}
+    <div style="margin-top: 2mm"><span class="label">Przed korektą<span class="en">/Before the correction</span>:</span> {{.Name}}, {{range $i, $l := .Address}}{{if $i}}, {{end}}{{$l}}{{end}}</div>{{end}}{{end}}
+  </section>
+  <section class="party">
+    <div class="stamp"><span class="label">pieczęć firmy<span class="en">/company stamp</span></span></div>
+    <div class="label">Sprzedawca<span class="en">/Seller</span></div>
+    <div class="name">{{.Seller.Name}}</div>
+    <div><span class="label">Adres<span class="en">/Address</span>:</span> {{range $i, $l := .Seller.Address}}{{if $i}}, {{end}}{{$l}}{{end}}</div>
+    <div><span class="label">NIP<span class="en">/VAT Code</span>:</span> {{.Seller.NIP}}</div>
+    {{- with .Seller.Contact}}
+    {{- if .Phone}}
+    <div><span class="label">Numer telefonu<span class="en">/Phone number</span>:</span> {{.Phone}}</div>
+    {{- end}}
+    {{- if .Email}}
+    <div><span class="label">E-mail:</span> {{.Email}}</div>
+    {{- end}}
+    {{- end}}
+  </section>
+</div>
+
+{{if or (not .Correction) .Payment.BankAccount}}<section class="payment">
+  <div><span class="label">Sposób płatności<span class="en">/Method of payment</span>:</span> Przelew<span class="en">/Bank transfer</span>
+    &nbsp;&nbsp; <span class="label">Termin płatności<span class="en">/Due date</span>:</span> <strong>{{.Payment.DueDate}}</strong></div>
+  <div>{{if .Payment.BankName}}<span class="label">Bank:</span> {{.Payment.BankName}} &nbsp;&nbsp; {{end}}{{if .Payment.SWIFT}}<span class="label">Swift:</span> {{.Payment.SWIFT}}{{end}}</div>
+  <div><span class="label">Numer konta<span class="en">/Account no</span>:</span> <span class="account">{{account .Payment.BankAccount}}</span></div>
+  {{- with .Payment.VATAccount}}
+  <div><span class="label">Rachunek na VAT w PLN<span class="en">/Account for the VAT in PLN</span>:</span> <span class="account">{{account .BankAccount}}</span>{{if .BankName}} &nbsp;&nbsp; <span class="label">Bank:</span> {{.BankName}}{{end}}{{if .SWIFT}} &nbsp;&nbsp; <span class="label">Swift:</span> {{.SWIFT}}{{end}}</div>
+  {{- end}}
+</section>{{end}}
+
+<table class="items">
+  <colgroup>
+    <col style="width: 6%"><col style="width: 27%"><col style="width: 6%"><col style="width: 8%"><col style="width: 11%">
+    <col style="width: 11%"><col style="width: 9%"><col style="width: 10%"><col style="width: 12%">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Lp.<span class="en">/No.</span></th>
+      <th>Nazwa<span class="en">/Name of service</span></th>
+      <th class="num">Ilość<span class="en">/Qty</span></th>
+      <th>Jm<span class="en">/Unit</span></th>
+      <th class="num">Cena netto<span class="en">/Unit net price</span></th>
+      <th class="num">Wartość netto<span class="en">/Total net price</span></th>
+      <th class="num">Stawka VAT<span class="en">/VAT rate</span></th>
+      <th class="num">Kwota VAT<span class="en">/VAT amount</span></th>
+      <th class="num">Wartość brutto<span class="en">/Total gross price</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- if .Correction}}{{template "correction-rows" .Correction}}{{else}}
+    {{- range .Items}}
+    <tr>
+      <td>{{.Number}}</td>
+      <td>{{.Name}}</td>
+      <td class="num">{{.Quantity}}</td>
+      <td>{{.Unit}}</td>
+      <td class="num">{{money .NetPrice}}</td>
+      <td class="num">{{money .NetAmount}}</td>
+      <td class="num">{{rate .VATRate}}</td>
+      <td class="num">{{money .VATAmount}}</td>
+      <td class="num">{{money .GrossAmount}}</td>
+    </tr>
+    {{- end}}
+    {{- end}}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="5" class="caption">{{if .Correction}}Różnica<span class="en">/Difference</span>{{else}}Razem<span class="en">/Total</span>{{end}}:</td>
+      <td class="num">{{money .NetTotal}}</td>
+      <td class="num">X</td>
+      <td class="num">{{money (vatTotal .RateSummary)}}</td>
+      <td class="num">{{money .AmountDue}}</td>
+    </tr>
+    {{- range .RateSummary}}
+    <tr class="rate">
+      <td colspan="5" class="caption">W tym<span class="en">/Tax rate</span>:</td>
+      <td class="num">{{money .Net}}</td>
+      <td class="num">{{rate .VATRate}}</td>
+      <td class="num">{{money .VAT}}</td>
+      <td class="num">{{money .Gross}}</td>
+    </tr>
+    {{- end}}
+  </tfoot>
+</table>
+
+<div class="due">
+  <table>
+    <tr class="total"><td>{{if not .Correction}}Razem do zapłaty<span class="en">/Total due</span>{{else if .AmountDue.IsNegative}}Do zwrotu<span class="en">/To be refunded</span>{{else}}Do zapłaty<span class="en">/To pay</span>{{end}}:</td><td>{{money (abs .AmountDue)}} {{.Currency}}</td></tr>
+    {{- if .ExchangeRate}}
+    <tr><td>Kurs waluty<span class="en">/Exchange rate</span>:</td><td>{{.ExchangeRate.Text}} PLN/{{.Currency}}</td></tr>
+    {{- range .RateSummary}}{{if .VATPLN}}
+    <tr><td>Kwota podatku w PLN {{rate .VATRate}}<span class="en">/VAT in PLN {{rate .VATRate}}</span>:</td><td>{{money .VATPLN}} PLN</td></tr>
+    {{- end}}{{end}}
+    {{- if and .VATPayableInPLN (not .Correction)}}
+    <tr><td>Do zapłaty w {{.Currency}} (netto)<span class="en">/Payable in {{.Currency}} (net)</span>:</td><td>{{money .NetTotal}} {{.Currency}}</td></tr>
+    <tr><td>Do zapłaty w PLN (VAT)<span class="en">/Payable in PLN (VAT)</span>:</td><td>{{money .VATPLN}} PLN</td></tr>
+    {{- end}}
+    {{- end}}
+    {{- if and .Paid (not .Correction)}}
+    <tr><td>Zapłacono<span class="en">/Paid</span>:</td><td>{{money .Paid}} {{.Currency}}</td></tr>
+    <tr><td>Pozostało do zapłaty<span class="en">/Outstanding</span>:</td><td>{{money .Outstanding}} {{.Currency}}</td></tr>
+    {{- with .OutstandingVATPLN}}
+    <tr><td>Pozostało do zapłaty w PLN (VAT)<span class="en">/Outstanding in PLN (VAT)</span>:</td><td>{{money .}} PLN</td></tr>
+    {{- end}}
+    {{- end}}
+  </table>
+</div>
+
+{{- with .AmountDueWords}}
+<div class="words"><span class="label">Słownie<span class="en">/In words</span>:</span> {{.PL}}<span class="en"> / {{.EN}}</span></div>
+{{- end}}
+
+{{- with .Correction}}
+<div class="words"><span class="label">Słownie<span class="en">/In words</span>:</span> {{.DifferenceWords.PL}}<span class="en"> / {{.DifferenceWords.EN}}</span></div>
+{{- end}}
+
+{{- if .Notes}}
+<section class="notes">
+  <div class="label">Adnotacje<span class="en">/Notes</span></div>
+  <ul>
+    {{- range .Notes}}
+    <li>{{.}}</li>
+    {{- end}}
+  </ul>
+</section>
+{{- end}}
+
+<section class="ksef">
+{{- if .KSeF.QR}}
+  <div class="qr">{{svg .KSeF.QR.SVG}}<div class="code-label">{{.KSeF.QR.Label}}</div></div>
+  <div>
+    <div class="label">Weryfikacja faktury w KSeF<span class="en">/Verify the invoice in KSeF</span>:</div>
+    <div class="url"><a href="{{.KSeF.QR.URL}}">{{.KSeF.QR.URL}}</a></div>
+    {{- if eq .KSeF.Status "pending"}}
+    <div class="warning">KSeF jeszcze nie nadał numeru tej fakturze.<span class="en"> / KSeF has not assigned a number to this invoice yet.</span></div>
+    {{- end}}
+  </div>
+{{- else}}
+  <div class="warning">Faktura nie została wysłana do KSeF. To jest podgląd, nie faktura.<span class="en"> / The invoice was not sent to KSeF. This is a preview, not an invoice.</span></div>
+{{- end}}
+</section>
+
+<div class="signatures">
+  <div class="signature">
+    <div class="who"></div>
+    <div class="line">imię, nazwisko i podpis osoby upoważnionej do odebrania dokumentu<span class="en"> / Signature of the person authorised to receive the invoice</span></div>
+  </div>
+  <div class="signature">
+    <div class="who">{{.Issuer}}</div>
+    <div class="line">imię, nazwisko i podpis osoby upoważnionej do wystawienia dokumentu<span class="en"> / Signature of the person authorised to issue the invoice</span></div>
+  </div>
+</div>
+</div>
+</body>
+</html>
+{{define "correction-rows"}}
+    <tr><td colspan="9" style="font-weight: 600; padding-top: 2mm">Przed korektą<span class="en">/Before the correction</span></td></tr>
+    {{- range .Before}}
+    <tr>
+      <td>{{.Number}}</td>
+      <td>{{.Name}}</td>
+      <td class="num">{{.Quantity}}</td>
+      <td>{{.Unit}}</td>
+      <td class="num">{{money .NetPrice}}</td>
+      <td class="num">{{money .NetAmount}}</td>
+      <td class="num">{{rate .VATRate}}</td>
+      <td class="num">{{money .VATAmount}}</td>
+      <td class="num">{{money .GrossAmount}}</td>
+    </tr>
+    {{- end}}
+    <tr><td colspan="9" style="font-weight: 600; padding-top: 2mm">Po korekcie<span class="en">/After the correction</span></td></tr>
+    {{- range .After}}
+    <tr>
+      <td>{{.Number}}</td>
+      <td>{{.Name}}</td>
+      <td class="num">{{.Quantity}}</td>
+      <td>{{.Unit}}</td>
+      <td class="num">{{money .NetPrice}}</td>
+      <td class="num">{{money .NetAmount}}</td>
+      <td class="num">{{rate .VATRate}}</td>
+      <td class="num">{{money .VATAmount}}</td>
+      <td class="num">{{money .GrossAmount}}</td>
+    </tr>
+    {{- end}}
+{{- end}}

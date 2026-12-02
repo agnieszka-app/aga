@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/invoice-view.v1.json",
+  "title": "invoice-view/v1",
+  "description": "Everything a renderer needs to lay out the client copy of an FA(3) invoice (`aga fa view`). The legal content is precomputed: the printed annotations, the line amounts and the KSeF verification QR code (KOD I). Money is a decimal string with 2 places.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "number", "issue_date", "service_period", "currency", "seller", "buyer", "items", "net_total", "amount_due", "vat_treatment", "notes", "payment", "ksef", "source"],
+  "properties": {
+    "schema": { "const": "invoice-view/v1" },
+    "number": { "type": "string" },
+    "issue_date": { "$ref": "#/$defs/date" },
+    "service_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": { "from": { "$ref": "#/$defs/date" }, "to": { "$ref": "#/$defs/date" } }
+    },
+    "currency": { "type": "string" },
+    "seller": { "$ref": "#/$defs/party" },
+    "buyer": { "$ref": "#/$defs/party" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["number", "name", "quantity", "net_price", "net_amount", "vat_rate"],
+        "properties": {
+          "number": { "type": "integer" },
+          "name": { "type": "string" },
+          "quantity": { "type": "string" },
+          "unit": { "type": "string" },
+          "net_price": { "$ref": "#/$defs/money" },
+          "net_amount": { "$ref": "#/$defs/money" },
+          "vat_rate": { "enum": ["np", "23", "8", "5"], "description": "np: not subject to Polish VAT; a domestic invoice's line: its Polish rate, its vat_amount the VAT of its own net" },
+          "vat_amount": { "$ref": "#/$defs/money", "description": "0.00: np has no Polish VAT" },
+          "gross_amount": { "$ref": "#/$defs/money", "description": "The net amount plus VAT, here the net amount" }
+        }
+      }
+    },
+    "net_total": { "$ref": "#/$defs/money" },
+    "amount_due": { "$ref": "#/$defs/money" },
+    "vat_treatment": { "enum": ["reverse_charge", "domestic", "exempt"], "description": "domestic: an invoice to a Polish business, whose amount_due is the gross; exempt: one exempt under art. 113, its lines \"zw\" and its notes citing the provision" },
+    "notes": { "type": "array", "items": { "type": "string" }, "description": "Annotations to print, Polish / English" },
+    "payment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "due_date", "bank_account"],
+      "properties": {
+        "method": { "const": "transfer" },
+        "due_date": { "$ref": "#/$defs/date" },
+        "bank_account": { "type": "string" },
+        "swift": { "type": "string" },
+        "bank_name": { "type": "string" },
+        "vat_account": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bank_account"],
+          "description": "the PLN account for the VAT of a Polish invoice in another currency whose VAT is payable in PLN",
+          "properties": { "bank_account": { "type": "string" }, "swift": { "type": "string" }, "bank_name": { "type": "string" } }
+        }
+      }
+    },
+    "ksef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "enum": ["accepted", "pending", "draft"],
+          "description": "accepted: has a KSeF number; pending: KSeF is checking it, the QR label is OFFLINE; draft: not in KSeF, no QR code, the copy must be marked as a draft"
+        },
+        "number": { "type": "string" },
+        "environment": { "enum": ["test", "demo", "prod"] },
+        "accepted_at": { "type": "string", "format": "date-time" },
+        "qr": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "label", "svg", "modules"],
+          "properties": {
+            "url": { "type": "string", "description": "KOD I: {qr host}/invoice/{seller NIP}/{DD-MM-YYYY}/{Base64URL SHA-256 of the XML}" },
+            "label": { "type": "string", "description": "Printed under the code: the KSeF number, or OFFLINE" },
+            "svg": { "type": "string", "description": "The code with its quiet zone, ready to embed" },
+            "modules": { "type": "array", "items": { "type": "array", "items": { "enum": [0, 1] } }, "description": "The code without the quiet zone, rows of 1 (dark) and 0 (light)" }
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "sha256"],
+      "properties": { "file": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+    },
+    "rate_summary": {
+      "type": "array",
+      "description": "The totals per VAT rate (\"W tym\")",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["vat_rate", "net", "vat", "gross"],
+        "properties": {
+          "vat_rate": { "type": "string" },
+          "net": { "$ref": "#/$defs/money" },
+          "vat": { "$ref": "#/$defs/money" },
+          "gross": { "$ref": "#/$defs/money" },
+          "vat_pln": { "$ref": "#/$defs/money", "description": "the rate's VAT in PLN, on an invoice in another currency" }
+        }
+      }
+    },
+    "correction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Set on a correction invoice (faktura korygująca, FA(3) KOR): items are its changed items after the correction, net_total and amount_due the difference (negative: to be refunded); a renderer that does not lay out corrections must refuse the view",
+      "required": ["corrects", "corrects_issue_date", "corrects_ksef_number", "reason", "before", "after", "difference", "difference_words"],
+      "properties": {
+        "corrects": { "type": "string", "description": "The number of the invoice it corrects" },
+        "corrects_issue_date": { "$ref": "#/$defs/date" },
+        "corrects_ksef_number": { "type": "string" },
+        "reason": { "type": "string" },
+        "before": { "type": "array", "description": "The changed items before the correction, as items", "items": { "type": "object" } },
+        "after": { "type": "array", "description": "The changed items after the correction, as items", "items": { "type": "object" } },
+        "buyer_before": { "$ref": "#/$defs/party", "description": "The buyer before a correction of its name or address" },
+        "difference": { "$ref": "#/$defs/money" },
+        "difference_words": { "type": "object", "required": ["pl", "en"], "description": "The difference without its sign, in words", "properties": { "pl": { "type": "string" }, "en": { "type": "string" } } }
+      }
+    },
+    "amount_due_words": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pl", "en"],
+      "description": "The amount due in words, the cents as a fraction of 100: \"pięć tysięcy EUR 0/100\"",
+      "properties": { "pl": { "type": "string" }, "en": { "type": "string" } }
+    },
+    "issuer": { "type": "string", "description": "From the books, not the XML: the name under the issuer's signature (`aga invoice print`)" },
+    "paid": { "$ref": "#/$defs/money", "description": "From the books, not the XML: the amount paid so far (`aga invoice print`)" },
+    "outstanding": { "$ref": "#/$defs/money", "description": "From the books, not the XML: the amount due less what was paid; with the VAT payable in PLN the net less the net paid" },
+    "outstanding_vat_pln": { "$ref": "#/$defs/money", "description": "From the books: with the VAT payable in PLN, the VAT in PLN still unpaid" },
+    "exchange_rate": { "type": "string", "description": "a Polish invoice in another currency: the rate its VAT is converted at (KursWaluty)" },
+    "vat_pln": { "$ref": "#/$defs/money", "description": "a Polish invoice in another currency: its VAT in PLN (art. 106e ust. 11)" },
+    "vat_payable_in_pln": { "const": true, "description": "its VAT is payable in PLN, to payment.vat_account" }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "money": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+    "party": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "vat_id", "country", "address"],
+      "properties": {
+        "name": { "type": "string" },
+        "vat_id": { "type": "string", "description": "the EU VAT number with its prefix; empty for a Polish buyer, who is named by its NIP, and for a buyer outside the EU" },
+        "tax_id": { "type": "string", "description": "the tax number of a buyer outside the EU (np I); absent without one" },
+        "nip": { "type": "string", "description": "the seller's NIP, and a Polish buyer's" },
+        "country": { "type": "string" },
+        "address": { "type": "array", "items": { "type": "string" } },
+        "contact": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The seller's e-mail and phone (FA(3) DaneKontaktowe)",
+          "properties": { "email": { "type": "string" }, "phone": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "payment/v1",
+  "invoice": "FV/2025/01/001",
+  "date": "2027-02-15",
+  "amount": "400.00",
+  "currency": "EUR",
+  "seq": 4
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "domestic-purchase/v1",
+  "number": "KOR/0012/10/2026",
+  "issue_date": "2026-10-12",
+  "currency": "PLN",
+  "supplier": {
+    "name": "Biuro Rachunkowe Sp. z o.o.",
+    "nip": "1234563218"
+  },
+  "corrects": {
+    "number": "FV/0412/09/2026",
+    "issue_date": "2026-09-25"
+  },
+  "lines": [
+    {
+      "name": "Accounting, September",
+      "net": "-100.00",
+      "vat_rate": "23",
+      "vat": "-23.00"
+    }
+  ],
+  "net_total": "-100.00",
+  "vat_total": "-23.00",
+  "gross_total": "-123.00",
+  "source": {
+    "file": "KOR-0012-10-2026.pdf",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+}

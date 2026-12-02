@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<KEDU xmlns="http://www.zus.pl/2026/KEDU_5_7" wersja_schematu="1">
+  <naglowek.KEDU>
+    <program>
+      <producent>Agnieszka (aga)</producent>
+      <symbol>aga</symbol>
+      <wersja>dev</wersja>
+    </program>
+  </naglowek.KEDU>
+  <ZUSDRA2 id_dokumentu="1">
+    <I>
+      <p1>02</p1>
+      <p2>2027</p2>
+    </I>
+    <II>
+      <p1>5555555555</p1>
+      <p2>123456785</p2>
+      <p3>90010112349</p3>
+      <p6>KOWALSKI USLUGI IT</p6>
+      <p7>KOWALSKI</p7>
+      <p8>JAN</p8>
+      <p9>1990-01-01</p9>
+    </II>
+    <III>
+      <p1>84000.00</p1>
+      <p2>1726.03</p2>
+      <p3>42000.00</p3>
+    </III>
+    <IV>
+      <p3>84000.00</p3>
+      <p4>42000.00</p4>
+    </IV>
+    <V>
+      <p1>2026-11-06</p1>
+    </V>
+  </ZUSDRA2>
+</KEDU>

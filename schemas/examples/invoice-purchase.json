@@ -1,0 +1,14 @@
+{
+  "schema": "invoice-purchase/v1",
+  "ksef_number": "1234563218-20261003-0A1B2C3D4E5F-01",
+  "environment": "prod",
+  "xml_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "supplier": {
+    "name": "Biuro Rachunkowe Sp. z o.o.",
+    "nip": "1234563218"
+  },
+  "number": "FV/0412/09/2026",
+  "issue_date": "2026-10-02",
+  "gross": "1845.00",
+  "currency": "PLN"
+}

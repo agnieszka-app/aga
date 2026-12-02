@@ -1,0 +1,35 @@
+{
+  "schema": "params/v1",
+  "year": 2026,
+  "minimum_wage": "4806.00",
+  "forecast_average_wage": "9420.00",
+  "q4_average_wage_prev_year": "9228.64",
+  "social_rates": {
+    "pension": "0.1952",
+    "disability": "0.08",
+    "sickness": "0.0245",
+    "accident": "0.0167",
+    "labour_fund": "0.0245"
+  },
+  "social_bases": {
+    "full": "0.6",
+    "preferential": "0.3"
+  },
+  "health": {
+    "rate": "0.09",
+    "brackets": [
+      {
+        "up_to": "60000.00",
+        "base_fraction": "0.6"
+      },
+      {
+        "up_to": "300000.00",
+        "base_fraction": "1"
+      },
+      {
+        "base_fraction": "1.8"
+      }
+    ]
+  },
+  "small_plus_revenue_limit": "120000.00"
+}

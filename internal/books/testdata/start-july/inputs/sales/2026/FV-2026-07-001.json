@@ -1,0 +1,33 @@
+{
+  "schema": "sale-invoice/v1",
+  "number": "FV/2026/07/001",
+  "issue_date": "2026-08-03",
+  "service_period": {
+    "from": "2026-07-01",
+    "to": "2026-07-31"
+  },
+  "currency": "EUR",
+  "seller": {
+    "name": "Jan Kowalski",
+    "nip": "5555555555"
+  },
+  "buyer": {
+    "name": "UAB Example",
+    "country": "LT",
+    "vat_id": "LT123456789"
+  },
+  "items": [
+    {
+      "name": "Software development services",
+      "quantity": "1",
+      "unit": "service",
+      "net_price": "500.00"
+    }
+  ],
+  "net_total": "500.00",
+  "vat_treatment": "reverse_charge",
+  "source": {
+    "file": "FV-2026-07-001.pdf",
+    "sha256": "ff370dbd33f2ffb7f8a2e5191c8ba5a781435164710bc9e13debb44ca90ce5a7"
+  }
+}

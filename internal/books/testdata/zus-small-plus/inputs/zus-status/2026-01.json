@@ -1,0 +1,6 @@
+{
+  "schema": "zus-status/v1",
+  "from": "2026-01",
+  "type": "full",
+  "sickness_insurance": true
+}

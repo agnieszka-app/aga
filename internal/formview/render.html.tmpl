@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e9e9; color: #111; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 8pt; }
+.frame { width: 210mm; margin: 6mm auto 0; padding: 3mm 4mm; background: #fff; border: 1px solid #bbb; }
+.frame table { border-collapse: collapse; }
+.frame td { padding: 0.4mm 3mm 0.4mm 0; vertical-align: top; }
+.frame td.k { color: #555; }
+.banner { margin: 2mm 0 0; padding: 2mm 3mm; background: #fff4d6; border: 1px solid #e0b84d; }
+.banner div { margin: 0.5mm 0; }
+.page { width: 210mm; min-height: 297mm; margin: 6mm auto; padding: 5mm 8mm; background: #fff; border: 1px solid #bbb; }
+.caption { display: flex; justify-content: space-between; font-size: 6.5pt; color: #444; margin-bottom: 1mm; }
+.form-title { font-size: 13pt; font-weight: 700; margin-bottom: 3mm; }
+.formhead { display: grid; grid-template-columns: 22mm auto 16mm 1fr; border: 1.5px solid #000; margin-bottom: 1.5mm; align-items: stretch; }
+.formhead div { padding: 0.6mm 1.5mm; border-right: 1px solid #000; }
+.formhead div:last-child { border-right: none; }
+.formhead .org { font-size: 5.5pt; line-height: 1.2; }
+.formhead .sym { font-size: 12pt; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; align-self: center; }
+.formhead .pg { font-size: 7pt; align-self: center; }
+.formhead .nm { font-size: 9pt; font-weight: 700; text-align: center; align-self: center; letter-spacing: 0.06em; }
+.formhead .nm small { display: block; font-size: 5.5pt; letter-spacing: 0.02em; }
+.grid td .label { font-size: 5.5pt; color: #333; }
+.block { margin-bottom: 1.2mm; }
+.bar { background: #d9d9d9; border: 1px solid #000; padding: 0.4mm 1.5mm; font-weight: 700; font-size: 6.5pt; text-transform: uppercase; }
+.sub { font-weight: 700; font-size: 6.5pt; padding: 0.5mm 1.5mm 0.3mm; }
+.row { display: grid; grid-template-columns: repeat(12, 1fr); border-left: 1px solid #000; border-top: 1px solid #000; margin-top: -1px; }
+.box { border-right: 1px solid #000; border-bottom: 1px solid #000; min-height: 7mm; padding: 0.3mm 1mm; position: relative; }
+.box .no { font-size: 5.5pt; font-weight: 700; margin-right: 1mm; }
+.box .label { font-size: 5.5pt; color: #333; line-height: 1.15; }
+.box .val { display: block; font-family: Menlo, Consolas, "Courier New", monospace; font-size: 8pt; text-transform: uppercase; padding-top: 0.3mm; white-space: pre-wrap; }
+.s1 { grid-column: span 1; } .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; }
+.s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; }
+.s9 { grid-column: span 9; } .s10 { grid-column: span 10; } .s11 { grid-column: span 11; } .s12 { grid-column: span 12; }
+table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.grid th { font-size: 5.5pt; font-weight: 700; border: 1px solid #000; padding: 0.4mm; background: #f0f0f0; vertical-align: bottom; }
+.grid td { border: 1px solid #000; padding: 0.2mm 1mm; vertical-align: top; height: 6.5mm; }
+.grid td.rl { font-size: 5.5pt; }
+.grid td .no { font-size: 5.5pt; font-weight: 700; }
+.grid td .val { display: block; text-align: right; font-family: Menlo, Consolas, "Courier New", monospace; font-size: 8pt; }
+.other { border: 1px dashed #777; border-top: none; padding: 1mm 1.5mm; font-size: 7pt; }
+.other .t { font-weight: 700; }
+.other code, .raw code { font-family: Menlo, Consolas, monospace; }
+.raw table { width: 100%; border-collapse: collapse; }
+.raw td { border: 1px solid #000; padding: 0.6mm 1mm; font-family: Menlo, Consolas, monospace; }
+.metas { display: flex; gap: 10mm; }
+.metas table.b { border-left: 1px solid #bbb; padding-left: 4mm; }
+.legend { margin-top: 2mm; }
+.box-key { display: inline-block; padding: 0.4mm 2mm; margin-right: 2mm; }
+.summary { margin: 2mm 0 0; padding-left: 5mm; }
+.summary li.d a { color: #b00; font-weight: 700; }
+.summary a { color: #111; }
+.note { width: 210mm; margin: 6mm auto 0; padding: 2mm 3mm; background: #fde8e8; border: 1px solid #d33; font-weight: 700; }
+.differs { background: #fde2e2; outline: 2px solid #d33; outline-offset: -2px; }
+.written { background: #eef2f6; }
+.theirs { display: block; font-family: Menlo, Consolas, monospace; font-size: 7pt; color: #b00; text-align: left; }
+.written .theirs, .written .was { color: #778; font-size: 6pt; }
+.was { color: #b00; }
+@media print {
+  body { background: #fff; }
+  .frame { border: none; margin: 0 auto; }
+  .page { border: none; margin: 0 auto; min-height: auto; break-before: page; }
+  .bar, .grid th, .banner, .differs, .written, .note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4; margin: 0; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+<div class="metas">
+<table>
+{{- range .Meta}}
+<tr><td class="k">{{.Key}}</td><td>{{.Value}}</td></tr>
+{{- end}}
+</table>
+{{- if .Compare}}
+<table class="b">
+{{- range .MetaB}}
+<tr><td class="k">{{.Key}}</td><td>{{.Value}}</td></tr>
+{{- end}}
+</table>
+{{- end}}
+</div>
+{{- if .Compare}}
+<div class="legend"><span class="box-key differs">{{index .Legend 0}}</span> <span class="box-key written">{{index .Legend 1}}</span></div>
+<ul class="summary">
+{{- range .Summary}}
+<li{{if .Differs}} class="d"{{end}}><a href="#{{.Anchor}}">{{.Text}}</a></li>
+{{- end}}
+</ul>
+{{- end}}
+{{- if .Banner}}
+<div class="banner">
+{{- range .Banner}}
+<div>{{.}}</div>
+{{- end}}
+</div>
+{{- end}}
+</div>
+{{- $other := .OtherFields}}
+{{- $raw := .RawFields}}
+{{- range .Docs}}
+<section class="doc" id="{{.Anchor}}">
+{{- if .Note}}
+<div class="note">{{.Title}}: {{.Note}}</div>
+{{- end}}
+{{- range .Pages}}
+<div class="page">
+<div class="caption"><span>{{.Caption}}</span></div>
+<div class="formhead"><div class="org">ZAKŁAD UBEZPIECZEŃ SPOŁECZNYCH</div><div class="sym">{{.Symbol}}</div><div class="pg">strona: {{.Number}}</div><div class="nm">{{.Name}}{{if .Subtitle}}<small>{{.Subtitle}}</small>{{end}}</div></div>
+{{- range .Blocks}}
+<div class="block">
+<div class="bar">{{.Title}}</div>
+{{- range .Items}}
+{{- if .Heading}}
+<div class="sub">{{.Heading}}</div>
+{{- end}}
+{{- if .Boxes}}
+<div class="row">
+{{- range .Boxes}}
+<div class="box s{{.Span}}{{with .Class}} {{.}}{{end}}"><span class="no">{{.No}}.</span><span class="label">{{.Label}}</span><span class="val">{{.Value}}</span>{{if .Class}}<span class="theirs">{{.OtherName}}: {{.Other}}</span>{{end}}</div>
+{{- end}}
+</div>
+{{- end}}
+{{- with .Table}}
+<table class="grid">
+<tr><th></th>{{range .Columns}}<th>{{.}}</th>{{end}}</tr>
+{{- range .Rows}}
+<tr><td class="rl">{{.Label}}</td>{{range .Cells}}<td{{with .Class}} class="{{.}}"{{end}}><span class="no">{{.No}}.</span> <span class="label">{{.Label}}</span><span class="val">{{.Value}}</span>{{if .Class}}<span class="theirs">{{.OtherName}}: {{.Other}}</span>{{end}}</td>{{end}}</tr>
+{{- end}}
+</table>
+{{- end}}
+{{- end}}
+{{- if .Other}}
+<div class="other"><span class="t">{{$other}}:</span>{{range .Other}} <span{{with .Class}} class="{{.}}"{{end}}><code>{{.Key}}</code> {{.Value}}{{if .Class}} <span class="was">({{.OtherName}}: {{.Other}})</span>{{end}};</span>{{end}}</div>
+{{- end}}
+</div>
+{{- end}}
+</div>
+{{- end}}
+{{- if .Raw}}
+<div class="page raw">
+<div class="form-title">{{.Title}}</div>
+<div class="caption"><span>{{$raw}}</span></div>
+{{- range .Raw}}
+<div class="block">
+<div class="bar">{{.Title}}</div>
+<table>
+{{- range .Fields}}
+<tr{{with .Class}} class="{{.}}"{{end}}><td>{{.Key}}</td><td>{{.Value}}</td>{{if .Class}}<td>{{.OtherName}}: {{.Other}}</td>{{end}}</tr>
+{{- end}}
+</table>
+</div>
+{{- end}}
+</div>
+{{- end}}
+{{- if .Other}}
+<div class="page">
+<div class="other"><span class="t">{{$other}}:</span>{{range .Other}} <span{{with .Class}} class="{{.}}"{{end}}><code>{{.Key}}</code> {{.Value}}{{if .Class}} <span class="was">({{.OtherName}}: {{.Other}})</span>{{end}};</span>{{end}}</div>
+</div>
+{{- end}}
+</section>
+{{- end}}
+</body>
+</html>

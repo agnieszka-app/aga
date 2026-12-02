@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Deklaracja xmlns="http://crd.gov.pl/wzor/2025/02/26/13697/" xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/09/13/eD/DefinicjeTypy/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="VAT-9M (11)" kodPodatku="VAT" rodzajZobowiazania="Z" wersjaSchemy="1-0E">VAT-9M</KodFormularza>
+    <WariantFormularza>11</WariantFormularza>
+    <CelZlozenia poz="P_7">2</CelZlozenia>
+    <Rok>2026</Rok>
+    <Miesiac>10</Miesiac>
+    <KodUrzedu>1471</KodUrzedu>
+  </Naglowek>
+  <Podmiot1 rola="Podatnik">
+    <etd:OsobaFizyczna>
+      <etd:NIP>5555555555</etd:NIP>
+      <etd:ImiePierwsze>Jan</etd:ImiePierwsze>
+      <etd:Nazwisko>Kowalski</etd:Nazwisko>
+      <etd:DataUrodzenia>1985-04-12</etd:DataUrodzenia>
+    </etd:OsobaFizyczna>
+  </Podmiot1>
+  <PozycjeSzczegolowe>
+    <P_10>0</P_10>
+    <P_11>0</P_11>
+    <P_12>0</P_12>
+    <P_13>0</P_13>
+    <P_14>0</P_14>
+    <P_15>0</P_15>
+    <P_16>0</P_16>
+    <P_17>0</P_17>
+    <P_18>0</P_18>
+  </PozycjeSzczegolowe>
+  <Pouczenia>1</Pouczenia>
+</Deklaracja>

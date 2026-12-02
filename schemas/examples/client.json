@@ -1,0 +1,12 @@
+{
+  "schema": "client/v1",
+  "id": "uab-example",
+  "name": "UAB Example",
+  "country": "LT",
+  "vat_id": "LT123456789",
+  "address": { "line1": "Gedimino pr. 1", "line2": "01103 Vilnius" },
+  "term_days": 30,
+  "items": [
+    { "name": "Software development services", "quantity": "1", "unit": "service", "net_price": "8000.00" }
+  ]
+}

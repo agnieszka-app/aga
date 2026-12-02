@@ -1,0 +1,85 @@
+{
+  "schema": "invoice-view/v1",
+  "number": "FV/2026/10/008",
+  "issue_date": "2026-11-02",
+  "service_period": {
+    "from": "2026-10-01",
+    "to": "2026-10-31"
+  },
+  "currency": "PLN",
+  "seller": {
+    "name": "Jan Kowalski",
+    "vat_id": "PL5555555555",
+    "nip": "5555555555",
+    "country": "PL",
+    "address": [
+      "ul. Prosta 1",
+      "00-001 Warszawa"
+    ]
+  },
+  "buyer": {
+    "name": "ACME Sp. z o.o.",
+    "vat_id": "",
+    "nip": "5260250274",
+    "country": "PL",
+    "address": [
+      "ul. Świętokrzyska 12",
+      "00-916 Warszawa"
+    ]
+  },
+  "items": [
+    {
+      "number": 1,
+      "name": "Roboty budowlane",
+      "quantity": "1",
+      "unit": "usł.",
+      "net_price": "2000.00",
+      "net_amount": "2000.00",
+      "vat_rate": "23",
+      "vat_amount": "460.00",
+      "gross_amount": "2460.00"
+    },
+    {
+      "number": 2,
+      "name": "Usługi",
+      "quantity": "1",
+      "unit": "usł.",
+      "net_price": "11000.00",
+      "net_amount": "11000.00",
+      "vat_rate": "23",
+      "vat_amount": "2530.00",
+      "gross_amount": "13530.00"
+    }
+  ],
+  "net_total": "13000.00",
+  "amount_due": "15990.00",
+  "vat_treatment": "domestic",
+  "notes": [
+    "mechanizm podzielonej płatności / split payment",
+    "Metoda kasowa / Cash accounting"
+  ],
+  "payment": {
+    "method": "transfer",
+    "due_date": "2026-11-16",
+    "bank_account": "PL27114020040000300201355387"
+  },
+  "ksef": {
+    "status": "draft"
+  },
+  "source": {
+    "file": "fv.xml",
+    "sha256": "b16e64ae1c88f1c0181243b2317686a56b39f7f924f2aed7e25233544ad550ae"
+  },
+  "rate_summary": [
+    {
+      "vat_rate": "23",
+      "net": "13000.00",
+      "vat": "2990.00",
+      "gross": "15990.00"
+    }
+  ],
+  "amount_due_words": {
+    "pl": "piętnaście tysięcy dziewięćset dziewięćdziesiąt PLN 0/100",
+    "en": "Fifteen thousand nine hundred and ninety PLN 0/100"
+  }
+}

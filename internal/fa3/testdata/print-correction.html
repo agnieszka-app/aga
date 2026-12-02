@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faktura korygująca KOR/2026/11/001</title>
+<style>
+@page { size: A4; margin: 12mm; }
+* { box-sizing: border-box; }
+html { background: #fff; }
+body { margin: 0; color: #1d1d1d; font: 9pt/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.page { max-width: 186mm; margin: 0 auto; position: relative; }
+.en { color: #6b6b6b; }
+.label { color: #6b6b6b; font-size: 7.5pt; }
+.watermark { position: absolute; top: 95mm; left: 0; right: 0; text-align: center; font-size: 44pt; font-weight: 700;
+  color: rgba(200, 30, 30, 0.14); transform: rotate(-24deg); pointer-events: none; }
+.ksef-number { font-size: 8pt; margin-bottom: 3mm; }
+.ksef-number strong { font-family: Menlo, Consolas, monospace; font-weight: 600; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+h1 { margin: 0; font-size: 18pt; font-weight: 700; }
+h1 .en { font-weight: 400; }
+.cash { margin-top: 1mm; font-size: 8.5pt; }
+.number { margin-top: 2mm; font-size: 11pt; }
+.dates { display: flex; gap: 6mm; text-align: right; }
+.dates div { min-width: 26mm; }
+.dates .value { font-size: 10pt; font-weight: 600; border-bottom: 1px solid #c9c9c9; padding-bottom: 1mm; }
+.dates .label .en { display: block; }
+.parties { display: flex; gap: 8mm; margin-top: 5mm; }
+.party { flex: 1; }
+.party .name { font-weight: 700; font-size: 10pt; margin: 1mm 0; }
+.party div { margin-top: 0.6mm; }
+.stamp { height: 14mm; border: 1px dashed #c9c9c9; margin-bottom: 3mm; display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 1mm; }
+.payment { margin-top: 4mm; padding: 2.5mm 3mm; background: #f4f4f4; border-radius: 1mm; }
+.payment div { margin: 0.6mm 0; }
+.payment .account { font-family: Menlo, Consolas, monospace; font-weight: 600; letter-spacing: 0.02em; }
+table.items { width: 100%; border-collapse: collapse; margin-top: 4mm; table-layout: fixed; }
+.items th { font-size: 7pt; font-weight: 600; text-align: left; vertical-align: bottom; padding: 1.5mm 1mm; border-bottom: 1.5px solid #1d1d1d; }
+.items th .en { display: block; font-weight: 400; }
+.items td { padding: 1.5mm 1mm; border-bottom: 1px solid #dcdcdc; vertical-align: top; overflow-wrap: anywhere; }
+.items td.num { text-align: right; white-space: nowrap; }
+.items th.num { text-align: right; }
+.items tfoot td { border-bottom: none; font-weight: 600; }
+.items tfoot tr.rate td { font-weight: 400; }
+.items tfoot .caption { text-align: right; }
+.due { margin-top: 3mm; display: flex; justify-content: flex-end; }
+.due table { border-collapse: collapse; }
+.due td { padding: 0.8mm 0 0.8mm 6mm; text-align: right; }
+.due tr.total td { font-size: 12pt; font-weight: 700; }
+.words { margin-top: 3mm; }
+.notes { margin-top: 3mm; }
+.notes ul { margin: 1mm 0 0; padding-left: 4mm; }
+.ksef { margin-top: 4mm; display: flex; gap: 5mm; align-items: center; page-break-inside: avoid; }
+.ksef .qr { width: 28mm; text-align: center; }
+.ksef .qr svg { width: 28mm; height: 28mm; display: block; }
+.ksef .qr .code-label { font-family: Menlo, Consolas, monospace; font-size: 6.5pt; word-break: break-all; }
+.ksef .url { font-size: 7.5pt; word-break: break-all; }
+.ksef .warning { color: #a33; }
+.signatures { display: flex; gap: 14mm; margin-top: 9mm; page-break-inside: avoid; }
+.signature { flex: 1; text-align: center; }
+.signature .who { height: 9mm; display: flex; align-items: flex-end; justify-content: center; font-weight: 600; }
+.signature .line { border-top: 1px solid #1d1d1d; margin-top: 1mm; padding-top: 1mm; font-size: 7pt; color: #6b6b6b; }
+@media print { .payment { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="ksef-number">Nr KSeF<span class="en">/KSeF number</span>: <strong>5555555555-20261031-0123456789AB-01</strong></div>
+
+<div class="top">
+  <div>
+    <h1>Faktura korygująca<span class="en">/Correction invoice</span></h1>
+    <div class="number">Nr<span class="en">/No.</span> <strong>KOR/2026/11/001</strong></div>
+    <div style="margin-top: 1.5mm">Dotyczy faktury<span class="en">/Corrects invoice</span> <strong>FV/2026/10/001</strong> z dnia<span class="en">/of</span> 2026-10-31</div>
+    <div>Nr KSeF faktury korygowanej<span class="en">/KSeF number of the corrected invoice</span>: 5555555555-20261031-0000000000A1-A1</div>
+    <div style="margin-top: 1.5mm"><span class="label">Przyczyna korekty<span class="en">/Reason for the correction</span>:</span> 150 h, not 160</div>
+  </div>
+  <div class="dates">
+    <div><div class="value">2026-11-04</div><div class="label">Data wystawienia<span class="en">/Date of issue</span></div></div>
+    <div><div class="value">2026-10-01</div><div class="label">Początek usługi<span class="en">/Continuous service start</span></div></div>
+    <div><div class="value">2026-10-31</div><div class="label">Koniec usługi<span class="en">/Continuous service end</span></div></div>
+  </div>
+</div>
+
+<div class="parties">
+  <section class="party">
+    <div class="label">Nabywca<span class="en">/Buyer</span></div>
+    <div class="name">UAB Example</div>
+    <div><span class="label">Adres<span class="en">/Address</span>:</span> Gedimino pr. 1, 01103 Vilnius</div>
+    <div><span class="label">NIP<span class="en">/VAT Code</span>:</span> LT123456789</div>
+  </section>
+  <section class="party">
+    <div class="stamp"><span class="label">pieczęć firmy<span class="en">/company stamp</span></span></div>
+    <div class="label">Sprzedawca<span class="en">/Seller</span></div>
+    <div class="name">Jan Kowalski Software</div>
+    <div><span class="label">Adres<span class="en">/Address</span>:</span> ul. Prosta 1/2, 00-001 Warszawa</div>
+    <div><span class="label">NIP<span class="en">/VAT Code</span>:</span> 5555555555</div>
+  </section>
+</div>
+
+
+
+<table class="items">
+  <colgroup>
+    <col style="width: 6%"><col style="width: 27%"><col style="width: 6%"><col style="width: 8%"><col style="width: 11%">
+    <col style="width: 11%"><col style="width: 9%"><col style="width: 10%"><col style="width: 12%">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Lp.<span class="en">/No.</span></th>
+      <th>Nazwa<span class="en">/Name of service</span></th>
+      <th class="num">Ilość<span class="en">/Qty</span></th>
+      <th>Jm<span class="en">/Unit</span></th>
+      <th class="num">Cena netto<span class="en">/Unit net price</span></th>
+      <th class="num">Wartość netto<span class="en">/Total net price</span></th>
+      <th class="num">Stawka VAT<span class="en">/VAT rate</span></th>
+      <th class="num">Kwota VAT<span class="en">/VAT amount</span></th>
+      <th class="num">Wartość brutto<span class="en">/Total gross price</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td colspan="9" style="font-weight: 600; padding-top: 2mm">Przed korektą<span class="en">/Before the correction</span></td></tr>
+    <tr>
+      <td>1</td>
+      <td>Software development services, October 2026</td>
+      <td class="num">1</td>
+      <td>service</td>
+      <td class="num">8 000,00</td>
+      <td class="num">8 000,00</td>
+      <td class="num">np./na.</td>
+      <td class="num">0,00</td>
+      <td class="num">8 000,00</td>
+    </tr>
+    <tr><td colspan="9" style="font-weight: 600; padding-top: 2mm">Po korekcie<span class="en">/After the correction</span></td></tr>
+    <tr>
+      <td>1</td>
+      <td>Software development services, October 2026</td>
+      <td class="num">1</td>
+      <td>service</td>
+      <td class="num">7 500,00</td>
+      <td class="num">7 500,00</td>
+      <td class="num">np./na.</td>
+      <td class="num">0,00</td>
+      <td class="num">7 500,00</td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="5" class="caption">Różnica<span class="en">/Difference</span>:</td>
+      <td class="num">-500,00</td>
+      <td class="num">X</td>
+      <td class="num">0,00</td>
+      <td class="num">-500,00</td>
+    </tr>
+    <tr class="rate">
+      <td colspan="5" class="caption">W tym<span class="en">/Tax rate</span>:</td>
+      <td class="num">-500,00</td>
+      <td class="num">np./na.</td>
+      <td class="num">0,00</td>
+      <td class="num">-500,00</td>
+    </tr>
+  </tfoot>
+</table>
+
+<div class="due">
+  <table>
+    <tr class="total"><td>Do zwrotu<span class="en">/To be refunded</span>:</td><td>500,00 EUR</td></tr>
+  </table>
+</div>
+<div class="words"><span class="label">Słownie<span class="en">/In words</span>:</span> pięćset EUR 0/100<span class="en"> / Five hundred EUR 0/100</span></div>
+<section class="notes">
+  <div class="label">Adnotacje<span class="en">/Notes</span></div>
+  <ul>
+    <li>Odwrotne obciążenie / Reverse charge</li>
+    <li>np – usługi, o których mowa w art. 100 ust. 1 pkt 4 ustawy o VAT / not subject to Polish VAT: services under art. 100(1)(4) of the Polish VAT Act</li>
+  </ul>
+</section>
+
+<section class="ksef">
+  <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 49 49" shape-rendering="crispEdges"><rect width="49" height="49" fill="#fff"/><path fill="#000" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM29 4h1v1h-1zM31 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM38 4h1v1h-1zM39 4h1v1h-1zM40 4h1v1h-1zM41 4h1v1h-1zM42 4h1v1h-1zM43 4h1v1h-1zM44 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM21 5h1v1h-1zM22 5h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM27 5h1v1h-1zM28 5h1v1h-1zM31 5h1v1h-1zM32 5h1v1h-1zM33 5h1v1h-1zM35 5h1v1h-1zM38 5h1v1h-1zM44 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM35 6h1v1h-1zM38 6h1v1h-1zM40 6h1v1h-1zM41 6h1v1h-1zM42 6h1v1h-1zM44 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM27 7h1v1h-1zM28 7h1v1h-1zM29 7h1v1h-1zM30 7h1v1h-1zM31 7h1v1h-1zM32 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM38 7h1v1h-1zM40 7h1v1h-1zM41 7h1v1h-1zM42 7h1v1h-1zM44 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM31 8h1v1h-1zM32 8h1v1h-1zM35 8h1v1h-1zM38 8h1v1h-1zM40 8h1v1h-1zM41 8h1v1h-1zM42 8h1v1h-1zM44 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM25 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM31 9h1v1h-1zM32 9h1v1h-1zM33 9h1v1h-1zM35 9h1v1h-1zM36 9h1v1h-1zM38 9h1v1h-1zM44 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h1v1h-1zM36 10h1v1h-1zM38 10h1v1h-1zM39 10h1v1h-1zM40 10h1v1h-1zM41 10h1v1h-1zM42 10h1v1h-1zM43 10h1v1h-1zM44 10h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM27 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM30 11h1v1h-1zM31 11h1v1h-1zM32 11h1v1h-1zM33 11h1v1h-1zM34 11h1v1h-1zM36 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM33 12h1v1h-1zM35 12h1v1h-1zM40 12h1v1h-1zM43 12h1v1h-1zM4 13h1v1h-1zM9 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM21 13h1v1h-1zM25 13h1v1h-1zM28 13h1v1h-1zM29 13h1v1h-1zM30 13h1v1h-1zM32 13h1v1h-1zM34 13h1v1h-1zM36 13h1v1h-1zM38 13h1v1h-1zM39 13h1v1h-1zM41 13h1v1h-1zM42 13h1v1h-1zM44 13h1v1h-1zM5 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM18 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM34 14h1v1h-1zM40 14h1v1h-1zM42 14h1v1h-1zM43 14h1v1h-1zM44 14h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM31 15h1v1h-1zM32 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM36 15h1v1h-1zM37 15h1v1h-1zM38 15h1v1h-1zM39 15h1v1h-1zM43 15h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM33 16h1v1h-1zM35 16h1v1h-1zM37 16h1v1h-1zM38 16h1v1h-1zM41 16h1v1h-1zM43 16h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM29 17h1v1h-1zM30 17h1v1h-1zM32 17h1v1h-1zM35 17h1v1h-1zM36 17h1v1h-1zM38 17h1v1h-1zM42 17h1v1h-1zM44 17h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM34 18h1v1h-1zM36 18h1v1h-1zM38 18h1v1h-1zM39 18h1v1h-1zM44 18h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM12 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM32 19h1v1h-1zM33 19h1v1h-1zM35 19h1v1h-1zM36 19h1v1h-1zM38 19h1v1h-1zM40 19h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM33 20h1v1h-1zM36 20h1v1h-1zM38 20h1v1h-1zM39 20h1v1h-1zM41 20h1v1h-1zM44 20h1v1h-1zM4 21h1v1h-1zM5 21h1v1h-1zM6 21h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM29 21h1v1h-1zM32 21h1v1h-1zM33 21h1v1h-1zM34 21h1v1h-1zM35 21h1v1h-1zM36 21h1v1h-1zM38 21h1v1h-1zM41 21h1v1h-1zM43 21h1v1h-1zM44 21h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM21 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM28 22h1v1h-1zM33 22h1v1h-1zM34 22h1v1h-1zM40 22h1v1h-1zM41 22h1v1h-1zM42 22h1v1h-1zM44 22h1v1h-1zM13 23h1v1h-1zM14 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM29 23h1v1h-1zM31 23h1v1h-1zM33 23h1v1h-1zM34 23h1v1h-1zM36 23h1v1h-1zM39 23h1v1h-1zM41 23h1v1h-1zM43 23h1v1h-1zM44 23h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM16 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM27 24h1v1h-1zM31 24h1v1h-1zM33 24h1v1h-1zM35 24h1v1h-1zM36 24h1v1h-1zM37 24h1v1h-1zM38 24h1v1h-1zM39 24h1v1h-1zM40 24h1v1h-1zM43 24h1v1h-1zM44 24h1v1h-1zM4 25h1v1h-1zM5 25h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1zM11 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM25 25h1v1h-1zM29 25h1v1h-1zM30 25h1v1h-1zM33 25h1v1h-1zM36 25h1v1h-1zM37 25h1v1h-1zM38 25h1v1h-1zM43 25h1v1h-1zM44 25h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM25 26h1v1h-1zM33 26h1v1h-1zM34 26h1v1h-1zM36 26h1v1h-1zM38 26h1v1h-1zM40 26h1v1h-1zM41 26h1v1h-1zM42 26h1v1h-1zM43 26h1v1h-1zM44 26h1v1h-1zM4 27h1v1h-1zM14 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM32 27h1v1h-1zM33 27h1v1h-1zM36 27h1v1h-1zM37 27h1v1h-1zM38 27h1v1h-1zM39 27h1v1h-1zM40 27h1v1h-1zM43 27h1v1h-1zM4 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM29 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM34 28h1v1h-1zM36 28h1v1h-1zM38 28h1v1h-1zM39 28h1v1h-1zM41 28h1v1h-1zM4 29h1v1h-1zM11 29h1v1h-1zM13 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM28 29h1v1h-1zM29 29h1v1h-1zM32 29h1v1h-1zM33 29h1v1h-1zM38 29h1v1h-1zM39 29h1v1h-1zM43 29h1v1h-1zM44 29h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM10 30h1v1h-1zM11 30h1v1h-1zM14 30h1v1h-1zM17 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM32 30h1v1h-1zM33 30h1v1h-1zM34 30h1v1h-1zM37 30h1v1h-1zM38 30h1v1h-1zM42 30h1v1h-1zM43 30h1v1h-1zM44 30h1v1h-1zM4 31h1v1h-1zM6 31h1v1h-1zM7 31h1v1h-1zM8 31h1v1h-1zM11 31h1v1h-1zM13 31h1v1h-1zM16 31h1v1h-1zM17 31h1v1h-1zM18 31h1v1h-1zM21 31h1v1h-1zM23 31h1v1h-1zM24 31h1v1h-1zM25 31h1v1h-1zM26 31h1v1h-1zM29 31h1v1h-1zM30 31h1v1h-1zM31 31h1v1h-1zM32 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM36 31h1v1h-1zM37 31h1v1h-1zM38 31h1v1h-1zM39 31h1v1h-1zM4 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM13 32h1v1h-1zM14 32h1v1h-1zM16 32h1v1h-1zM17 32h1v1h-1zM18 32h1v1h-1zM21 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM27 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM35 32h1v1h-1zM38 32h1v1h-1zM41 32h1v1h-1zM43 32h1v1h-1zM44 32h1v1h-1zM6 33h1v1h-1zM8 33h1v1h-1zM13 33h1v1h-1zM14 33h1v1h-1zM15 33h1v1h-1zM18 33h1v1h-1zM19 33h1v1h-1zM20 33h1v1h-1zM21 33h1v1h-1zM24 33h1v1h-1zM26 33h1v1h-1zM28 33h1v1h-1zM30 33h1v1h-1zM31 33h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM36 33h1v1h-1zM38 33h1v1h-1zM39 33h1v1h-1zM41 33h1v1h-1zM44 33h1v1h-1zM4 34h1v1h-1zM9 34h1v1h-1zM10 34h1v1h-1zM11 34h1v1h-1zM12 34h1v1h-1zM13 34h1v1h-1zM16 34h1v1h-1zM17 34h1v1h-1zM20 34h1v1h-1zM21 34h1v1h-1zM24 34h1v1h-1zM26 34h1v1h-1zM28 34h1v1h-1zM34 34h1v1h-1zM40 34h1v1h-1zM42 34h1v1h-1zM44 34h1v1h-1zM5 35h1v1h-1zM6 35h1v1h-1zM7 35h1v1h-1zM9 35h1v1h-1zM12 35h1v1h-1zM13 35h1v1h-1zM14 35h1v1h-1zM16 35h1v1h-1zM18 35h1v1h-1zM20 35h1v1h-1zM21 35h1v1h-1zM23 35h1v1h-1zM24 35h1v1h-1zM25 35h1v1h-1zM27 35h1v1h-1zM28 35h1v1h-1zM29 35h1v1h-1zM30 35h1v1h-1zM32 35h1v1h-1zM33 35h1v1h-1zM34 35h1v1h-1zM36 35h1v1h-1zM37 35h1v1h-1zM38 35h1v1h-1zM40 35h1v1h-1zM4 36h1v1h-1zM6 36h1v1h-1zM7 36h1v1h-1zM8 36h1v1h-1zM9 36h1v1h-1zM10 36h1v1h-1zM12 36h1v1h-1zM15 36h1v1h-1zM17 36h1v1h-1zM18 36h1v1h-1zM19 36h1v1h-1zM20 36h1v1h-1zM25 36h1v1h-1zM36 36h1v1h-1zM37 36h1v1h-1zM38 36h1v1h-1zM39 36h1v1h-1zM40 36h1v1h-1zM43 36h1v1h-1zM12 37h1v1h-1zM15 37h1v1h-1zM16 37h1v1h-1zM17 37h1v1h-1zM18 37h1v1h-1zM19 37h1v1h-1zM20 37h1v1h-1zM21 37h1v1h-1zM23 37h1v1h-1zM24 37h1v1h-1zM28 37h1v1h-1zM29 37h1v1h-1zM30 37h1v1h-1zM32 37h1v1h-1zM33 37h1v1h-1zM35 37h1v1h-1zM36 37h1v1h-1zM40 37h1v1h-1zM42 37h1v1h-1zM44 37h1v1h-1zM4 38h1v1h-1zM5 38h1v1h-1zM6 38h1v1h-1zM7 38h1v1h-1zM8 38h1v1h-1zM9 38h1v1h-1zM10 38h1v1h-1zM16 38h1v1h-1zM17 38h1v1h-1zM20 38h1v1h-1zM22 38h1v1h-1zM26 38h1v1h-1zM29 38h1v1h-1zM30 38h1v1h-1zM32 38h1v1h-1zM33 38h1v1h-1zM34 38h1v1h-1zM35 38h1v1h-1zM36 38h1v1h-1zM38 38h1v1h-1zM40 38h1v1h-1zM41 38h1v1h-1zM42 38h1v1h-1zM43 38h1v1h-1zM44 38h1v1h-1zM4 39h1v1h-1zM10 39h1v1h-1zM14 39h1v1h-1zM15 39h1v1h-1zM16 39h1v1h-1zM18 39h1v1h-1zM19 39h1v1h-1zM21 39h1v1h-1zM22 39h1v1h-1zM23 39h1v1h-1zM25 39h1v1h-1zM26 39h1v1h-1zM28 39h1v1h-1zM29 39h1v1h-1zM30 39h1v1h-1zM31 39h1v1h-1zM32 39h1v1h-1zM33 39h1v1h-1zM34 39h1v1h-1zM35 39h1v1h-1zM36 39h1v1h-1zM40 39h1v1h-1zM41 39h1v1h-1zM44 39h1v1h-1zM4 40h1v1h-1zM6 40h1v1h-1zM7 40h1v1h-1zM8 40h1v1h-1zM10 40h1v1h-1zM12 40h1v1h-1zM13 40h1v1h-1zM14 40h1v1h-1zM15 40h1v1h-1zM17 40h1v1h-1zM18 40h1v1h-1zM20 40h1v1h-1zM22 40h1v1h-1zM25 40h1v1h-1zM27 40h1v1h-1zM29 40h1v1h-1zM30 40h1v1h-1zM31 40h1v1h-1zM32 40h1v1h-1zM36 40h1v1h-1zM37 40h1v1h-1zM38 40h1v1h-1zM39 40h1v1h-1zM40 40h1v1h-1zM41 40h1v1h-1zM43 40h1v1h-1zM4 41h1v1h-1zM6 41h1v1h-1zM7 41h1v1h-1zM8 41h1v1h-1zM10 41h1v1h-1zM13 41h1v1h-1zM15 41h1v1h-1zM16 41h1v1h-1zM17 41h1v1h-1zM19 41h1v1h-1zM22 41h1v1h-1zM30 41h1v1h-1zM34 41h1v1h-1zM35 41h1v1h-1zM36 41h1v1h-1zM37 41h1v1h-1zM40 41h1v1h-1zM41 41h1v1h-1zM43 41h1v1h-1zM44 41h1v1h-1zM4 42h1v1h-1zM6 42h1v1h-1zM7 42h1v1h-1zM8 42h1v1h-1zM10 42h1v1h-1zM12 42h1v1h-1zM13 42h1v1h-1zM20 42h1v1h-1zM21 42h1v1h-1zM22 42h1v1h-1zM25 42h1v1h-1zM29 42h1v1h-1zM35 42h1v1h-1zM36 42h1v1h-1zM39 42h1v1h-1zM40 42h1v1h-1zM41 42h1v1h-1zM43 42h1v1h-1zM44 42h1v1h-1zM4 43h1v1h-1zM10 43h1v1h-1zM13 43h1v1h-1zM15 43h1v1h-1zM16 43h1v1h-1zM19 43h1v1h-1zM20 43h1v1h-1zM21 43h1v1h-1zM23 43h1v1h-1zM24 43h1v1h-1zM25 43h1v1h-1zM27 43h1v1h-1zM28 43h1v1h-1zM29 43h1v1h-1zM31 43h1v1h-1zM32 43h1v1h-1zM33 43h1v1h-1zM34 43h1v1h-1zM36 43h1v1h-1zM38 43h1v1h-1zM39 43h1v1h-1zM43 43h1v1h-1zM4 44h1v1h-1zM5 44h1v1h-1zM6 44h1v1h-1zM7 44h1v1h-1zM8 44h1v1h-1zM9 44h1v1h-1zM10 44h1v1h-1zM12 44h1v1h-1zM13 44h1v1h-1zM15 44h1v1h-1zM16 44h1v1h-1zM18 44h1v1h-1zM21 44h1v1h-1zM24 44h1v1h-1zM25 44h1v1h-1zM28 44h1v1h-1zM29 44h1v1h-1zM33 44h1v1h-1zM35 44h1v1h-1zM36 44h1v1h-1zM39 44h1v1h-1zM40 44h1v1h-1zM41 44h1v1h-1zM42 44h1v1h-1zM43 44h1v1h-1zM44 44h1v1h-1z"/></svg><div class="code-label">5555555555-20261031-0123456789AB-01</div></div>
+  <div>
+    <div class="label">Weryfikacja faktury w KSeF<span class="en">/Verify the invoice in KSeF</span>:</div>
+    <div class="url"><a href="https://qr-test.ksef.mf.gov.pl/invoice/5555555555/04-11-2026/NHqLyqpM_z1bhaTKkfElusXZv7tYScWGzDS4fkFidxE">https://qr-test.ksef.mf.gov.pl/invoice/5555555555/04-11-2026/NHqLyqpM_z1bhaTKkfElusXZv7tYScWGzDS4fkFidxE</a></div>
+  </div>
+</section>
+
+<div class="signatures">
+  <div class="signature">
+    <div class="who"></div>
+    <div class="line">imię, nazwisko i podpis osoby upoważnionej do odebrania dokumentu<span class="en"> / Signature of the person authorised to receive the invoice</span></div>
+  </div>
+  <div class="signature">
+    <div class="who">Jan Kowalski</div>
+    <div class="line">imię, nazwisko i podpis osoby upoważnionej do wystawienia dokumentu<span class="en"> / Signature of the person authorised to issue the invoice</span></div>
+  </div>
+</div>
+</div>
+</body>
+</html>

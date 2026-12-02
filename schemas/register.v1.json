@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/register.v1.json",
+  "title": "register/v1",
+  "description": "The ryczałt revenue register (ewidencja przychodów) of a year or of one month, with the totals a printed register shows, for external transformers such as an HTML/PDF renderer. Money is a decimal string with 2 places; rates are fractions in their shortest form (\"0.12\"). The KPiR of other tax forms is not this schema.",
+  "type": "object",
+  "required": ["schema", "year", "inputs_hash", "taxpayer_nip", "entry_dates", "months", "totals"],
+  "properties": {
+    "schema": { "const": "register/v1" },
+    "year": { "type": "integer" },
+    "period": { "$ref": "#/$defs/month", "description": "set when the export holds one month" },
+    "inputs_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "taxpayer_nip": { "type": "string" },
+    "taxpayer_name": { "type": "string", "description": "settings.taxpayer_name, when set" },
+    "taxpayer_address": { "type": "string", "description": "settings.taxpayer_address, when set" },
+    "entry_dates": { "enum": ["import", "revenue"], "description": "import: entry_date is when aga booked the line (an invoice's import date, an exchange difference's payment date); revenue: entry_date is the revenue date (books register --entry-date revenue)" },
+    "opening": {
+      "description": "the year the books start in only: what the earlier bookkeeping kept for the year before the start",
+      "type": "object",
+      "required": ["start", "last_lp", "ytd_revenue"],
+      "properties": {
+        "start": { "$ref": "#/$defs/month" },
+        "last_lp": { "type": "integer", "minimum": 0 },
+        "ytd_revenue": { "$ref": "#/$defs/money" }
+      }
+    },
+    "months": {
+      "description": "for a year, every month of the books in it from the first to the latest, empty months included; for a month, just that one",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["period", "status", "entries", "totals", "ytd_total"],
+        "properties": {
+          "period": { "$ref": "#/$defs/month" },
+          "status": { "enum": ["open", "closed"] },
+          "version": { "type": "integer", "minimum": 2, "description": "closed months amended after closing" },
+          "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+          "totals": { "$ref": "#/$defs/totals" },
+          "ytd_total": { "$ref": "#/$defs/money", "description": "revenue of the year up to the end of the month, including opening.ytd_revenue" },
+          "pit": { "$ref": "#/$defs/pit" }
+        }
+      }
+    },
+    "totals": { "$ref": "#/$defs/totals", "description": "sums of the exported months" }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+    "money": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+    "whole": { "type": "string", "pattern": "^-?\\d+$" },
+    "fraction": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "entry": {
+      "type": "object",
+      "required": ["lp", "entry_date", "revenue_date", "document", "amount", "by_rate", "kind"],
+      "properties": {
+        "kind": { "enum": ["invoice", "fx_difference", "adjustment", "correction"], "description": "invoice: a sale invoice; fx_difference: an exchange difference on an internal document; adjustment: a books adjust record; correction: a correction invoice's line, or a correction of a closed month" },
+        "ksef_number": { "type": "string", "description": "invoice lines with a KSeF number (column 4 of the printed register)" },
+        "buyer_tax_id": { "type": "string", "description": "invoice lines: the buyer's number (column 6): a Polish NIP, an EU VAT ID with its country code, or the tax ID of a buyer outside the EU; absent for a buyer without one" },
+        "lp": { "type": "integer", "minimum": 1 },
+        "entry_date": { "$ref": "#/$defs/date" },
+        "revenue_date": { "$ref": "#/$defs/date" },
+        "document": { "type": "string", "description": "the sale invoice number; for an exchange difference its internal document DW/RK/P/<invoice>, with /2, /3 for later payments of the invoice" },
+        "rate": { "$ref": "#/$defs/fraction", "description": "the line's ryczałt rate; absent when the line has several rates" },
+        "amount": { "$ref": "#/$defs/money", "description": "the line's total; by_rate sums to it" },
+        "by_rate": { "type": "array", "description": "the amount per ryczałt rate, highest rate first; one item for a single-rate line", "items": { "type": "object", "required": ["rate", "amount"], "properties": { "rate": { "$ref": "#/$defs/fraction" }, "amount": { "$ref": "#/$defs/money" } } } },
+        "notes": { "type": "string" },
+        "invoice": { "type": "string", "description": "the sale invoice of an exchange-difference line, whose document is internal" },
+        "corrects": { "type": "string", "description": "the line of a correction invoice (document): the sale invoice it corrects" },
+        "corrects_period": { "$ref": "#/$defs/month", "description": "correction lines: the closed month whose revenue the line corrects" }
+      }
+    },
+    "pit": {
+      "description": "the month's ryczałt advance (PPE), printed under its lines: filed for a closed month, computed for an open one",
+      "type": "object",
+      "required": ["status", "revenue", "social_paid", "health_deducted", "carry_in", "carry_out", "by_rate", "due"],
+      "properties": {
+        "status": { "enum": ["filed", "computed", "unavailable"], "description": "unavailable: a negative revenue at one of several rates; base and tax_due are absent" },
+        "revenue": { "$ref": "#/$defs/money" },
+        "social_paid": { "$ref": "#/$defs/money", "description": "social contributions paid in the month (Labour Fund excluded)" },
+        "health_paid": { "$ref": "#/$defs/money", "description": "the whole health contribution paid in the month; absent for months closed before aga recorded it" },
+        "health_deducted": { "$ref": "#/$defs/money", "description": "half of health_paid" },
+        "carry_in": { "$ref": "#/$defs/money", "description": "deductions larger than the revenue of earlier months of the year" },
+        "carry_out": { "$ref": "#/$defs/money" },
+        "base": { "$ref": "#/$defs/whole", "description": "absent when unavailable" },
+        "by_rate": {
+          "description": "the PPE per ryczałt rate (Struktura przychodów, Odliczenia, Podstawa, Podatek wg stawek)",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rate", "revenue", "carry_in", "social", "health", "base", "tax"],
+            "properties": {
+              "rate": { "$ref": "#/$defs/fraction" },
+              "revenue": { "$ref": "#/$defs/money" },
+              "social": { "$ref": "#/$defs/money" },
+              "health": { "$ref": "#/$defs/money" },
+              "carry_in": { "$ref": "#/$defs/money" },
+              "base": { "$ref": "#/$defs/whole" },
+              "tax": { "type": "string", "pattern": "^-?\\d+\\.\\d{2,}$", "description": "base × rate, before rounding (three decimals at 12.5%, 8.5% or 5.5% when needed)" }
+            }
+          }
+        },
+        "tax_due": { "$ref": "#/$defs/whole", "description": "należny zryczałtowany podatek, rounded to whole złoty; absent when unavailable" },
+        "due": { "$ref": "#/$defs/date" }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "required": ["by_rate", "total"],
+      "properties": {
+        "by_rate": {
+          "description": "one item per ryczałt rate used, highest rate first",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rate", "amount"],
+            "properties": {
+              "rate": { "$ref": "#/$defs/fraction" },
+              "amount": { "$ref": "#/$defs/money" }
+            }
+          }
+        },
+        "total": { "$ref": "#/$defs/money" }
+      }
+    }
+  }
+}

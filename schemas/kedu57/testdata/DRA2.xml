@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<KEDU wersja_schematu="1" xmlns="http://www.zus.pl/2026/KEDU_5_7" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.zus.pl/2026/KEDU_5_7 kedu_5_7.xsd">
+<naglowek.KEDU><program><producent>Asseco Poland S.A.</producent><symbol>Płatnik</symbol><wersja>1002002</wersja></program><data_utworzenia_KEDU>2026-04-01</data_utworzenia_KEDU><status_kontroli>0</status_kontroli></naglowek.KEDU>
+<cechy.KEDU><cecha nazwa="WersjaMetrykiSlownikow"><wartosc>152</wartosc></cecha></cechy.KEDU><ZUSDRA2 id_dokumentu="1"  status_kontroli="0"  status_weryfikacji="P" >
+<I><p1>01</p1><p2>2023</p2></I>
+<II><p1>5213017228</p1><p3>18111193241</p3><p6>TESTOWA S.C.</p6><p7>TESTOWA</p7><p8>KATARZYNA</p8><p9>1918-11-11</p9></II>
+<III><p1>3000.00</p1><p2>500.00</p2><p3>1500.00</p3></III>
+<IV><p1>1000.00</p1><p2>500.00</p2><p3>1000.00</p3><p4>500.00</p4><p5>1000.00</p5><p6>500.00</p6></IV>
+<V><p1>2023-04-12</p1></V>
+</ZUSDRA2>
+</KEDU>

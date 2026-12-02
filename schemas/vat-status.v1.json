@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/vat-status.v1.json",
+  "title": "vat-status/v1",
+  "description": "The VAT status from a day on, until the next record: exempt under art. 113 ustawy o VAT, or active (czynny). It lives at inputs/vat-status/<from>.json. No record means active from the books' start. A record without a cause states the status on the books' first day; every later record changes it and names why.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "from", "status"],
+  "properties": {
+    "schema": { "const": "vat-status/v1" },
+    "from": { "$ref": "#/$defs/date", "description": "the first day of the status; also the file name" },
+    "status": { "enum": ["exempt", "active"], "description": "exempt under art. 113 ust. 1 (ust. 9 in the year the business starts), or active (czynny)" },
+    "cause": {
+      "enum": ["limit", "resigned", "excluded", "return"],
+      "description": "why the status changes on from: limit (the sale that passed the limit, art. 113 ust. 5; that day may still have exempt sales that fit), resigned (given up from the start of a month, ust. 4), excluded (a service ust. 13 excludes, from the day its performance starts), return (the exemption taken up again, ust. 11); absent on a record that states the status on the books' first day"
+    },
+    "no_excluded_services": { "const": true, "description": "required on an exempt record: your statement that you provide none of the services art. 113 ust. 13 pkt 2 excludes (legal, advisory, jewellery, debt collection and factoring), true on the day you give it" },
+    "business_start": { "$ref": "#/$defs/date", "description": "on an exempt record, the first day of a business started in the year of from: that year's limit is prorated (art. 113 ust. 9)" },
+    "reason": { "type": "string" }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  }
+}

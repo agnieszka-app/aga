@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JPK xmlns="http://crd.gov.pl/wzor/2025/12/19/14090/" xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/09/13/eD/DefinicjeTypy/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="JPK_V7M (3)" wersjaSchemy="1-0E">JPK_VAT</KodFormularza>
+    <WariantFormularza>3</WariantFormularza>
+    <DataWytworzeniaJPK>2026-11-20T09:30:47Z</DataWytworzeniaJPK>
+    <CelZlozenia poz="P_7">1</CelZlozenia>
+    <KodUrzedu>1471</KodUrzedu>
+    <Rok>2026</Rok>
+    <Miesiac>10</Miesiac>
+  </Naglowek>
+  <Podmiot1 rola="Podatnik">
+    <OsobaFizyczna>
+      <etd:NIP>5555555555</etd:NIP>
+      <etd:ImiePierwsze>Jan</etd:ImiePierwsze>
+      <etd:Nazwisko>Kowalski</etd:Nazwisko>
+      <etd:DataUrodzenia>1985-04-12</etd:DataUrodzenia>
+      <Email>jan@example.com</Email>
+    </OsobaFizyczna>
+  </Podmiot1>
+  <Deklaracja>
+    <Naglowek>
+      <KodFormularzaDekl kodSystemowy="VAT-7 (23)" kodPodatku="VAT" rodzajZobowiazania="Z" wersjaSchemy="1-0E">VAT-7</KodFormularzaDekl>
+      <WariantFormularzaDekl>23</WariantFormularzaDekl>
+    </Naglowek>
+    <PozycjeSzczegolowe>
+      <P_11>21015</P_11>
+      <P_12>21015</P_12>
+      <P_15>100</P_15>
+      <P_16>5</P_16>
+      <P_17>500</P_17>
+      <P_18>40</P_18>
+      <P_19>1000</P_19>
+      <P_20>230</P_20>
+      <P_37>22615</P_37>
+      <P_38>275</P_38>
+      <P_51>275</P_51>
+    </PozycjeSzczegolowe>
+    <Pouczenia>1</Pouczenia>
+  </Deklaracja>
+  <Ewidencja>
+    <SprzedazWiersz>
+      <LpSprzedazy>1</LpSprzedazy>
+      <KodKrajuNadaniaTIN>DE</KodKrajuNadaniaTIN>
+      <NrKontrahenta>123456789</NrKontrahenta>
+      <NazwaKontrahenta>Acme GmbH</NazwaKontrahenta>
+      <DowodSprzedazy>FV/2026/10/001</DowodSprzedazy>
+      <DataWystawienia>2026-10-31</DataWystawienia>
+      <NrKSeF>5555555555-20261031-0A1B2C3D4E5F-01</NrKSeF>
+      <K_11>21015.00</K_11>
+      <K_12>21015.00</K_12>
+    </SprzedazWiersz>
+    <SprzedazWiersz>
+      <LpSprzedazy>2</LpSprzedazy>
+      <KodKrajuNadaniaTIN>PL</KodKrajuNadaniaTIN>
+      <NrKontrahenta>5260250274</NrKontrahenta>
+      <NazwaKontrahenta>ACME Sp. z o.o.</NazwaKontrahenta>
+      <DowodSprzedazy>FV/2026/10/007</DowodSprzedazy>
+      <DataWystawienia>2026-11-02</DataWystawienia>
+      <DataSprzedazy>2026-10-31</DataSprzedazy>
+      <NrKSeF>5555555555-20261102-0A1B2C3D4E5F-02</NrKSeF>
+      <K_15>100.00</K_15>
+      <K_16>5.00</K_16>
+      <K_17>500.00</K_17>
+      <K_18>40.00</K_18>
+      <K_19>1000.00</K_19>
+      <K_20>230.00</K_20>
+    </SprzedazWiersz>
+    <SprzedazCtrl>
+      <LiczbaWierszySprzedazy>2</LiczbaWierszySprzedazy>
+      <PodatekNalezny>275.00</PodatekNalezny>
+    </SprzedazCtrl>
+    <ZakupCtrl>
+      <LiczbaWierszyZakupow>0</LiczbaWierszyZakupow>
+      <PodatekNaliczony>0.00</PodatekNaliczony>
+    </ZakupCtrl>
+  </Ewidencja>
+</JPK>

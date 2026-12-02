@@ -1,0 +1,46 @@
+{
+  "schema": "fx-rates/v1",
+  "source": "nbp",
+  "currency": "EUR",
+  "covered": {
+    "from": "2026-09-20",
+    "to": "2026-09-29"
+  },
+  "rates": [
+    {
+      "table": "264/A/NBP/2026",
+      "effective_date": "2026-09-21",
+      "rate": "4.2021"
+    },
+    {
+      "table": "265/A/NBP/2026",
+      "effective_date": "2026-09-22",
+      "rate": "4.2022"
+    },
+    {
+      "table": "266/A/NBP/2026",
+      "effective_date": "2026-09-23",
+      "rate": "4.2023"
+    },
+    {
+      "table": "267/A/NBP/2026",
+      "effective_date": "2026-09-24",
+      "rate": "4.2024"
+    },
+    {
+      "table": "268/A/NBP/2026",
+      "effective_date": "2026-09-25",
+      "rate": "4.2025"
+    },
+    {
+      "table": "271/A/NBP/2026",
+      "effective_date": "2026-09-28",
+      "rate": "4.2028"
+    },
+    {
+      "table": "272/A/NBP/2026",
+      "effective_date": "2026-09-29",
+      "rate": "4.2029"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<KEDU wersja_schematu="1" xmlns="http://www.zus.pl/2026/KEDU_5_7" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.zus.pl/2026/KEDU_5_7 kedu_5_7.xsd">
+<naglowek.KEDU><program><producent>Asseco Poland S.A.</producent><symbol>Płatnik</symbol><wersja>1002002</wersja></program><data_utworzenia_KEDU>2026-04-01</data_utworzenia_KEDU><status_weryfikacji>P</status_weryfikacji><status_kontroli>0</status_kontroli></naglowek.KEDU>
+<cechy.KEDU><cecha nazwa="WersjaMetrykiSlownikow"><wartosc>152</wartosc></cecha></cechy.KEDU><ZUSDRA id_dokumentu="1"  status_kontroli="0"  status_weryfikacji="P" >
+<identyfikacja.PL><id_PL_ZUS_status>B</id_PL_ZUS_status></identyfikacja.PL>
+<I><p1>1</p1><p2><p1>01</p1><p2>2022-01</p2></p2></I>
+<II><p1>5213017228</p1><p3>18111193241</p3><p6>TESTOWA S.C.</p6><p7>TESTOWA</p7><p8>KATARZYNA</p8><p9>1918-11-11</p9></II>
+<III><p1>3</p1><p3>1.67</p3></III>
+<IV><p1>585.60</p1><p2>240.00</p2><p3>825.60</p3><p4>292.80</p4><p5>45.00</p5><p6>337.80</p6><p7>292.80</p7><p8>195.00</p8><p9>487.80</p9><p10>0.00</p10><p11>0.00</p11><p12>0.00</p12><p13>0.00</p13><p14>0.00</p14><p15>0.00</p15><p16>0.00</p16><p17>0.00</p17><p18>0.00</p18><p19>73.50</p19><p20>50.10</p20><p21>123.60</p21><p22>73.50</p22><p23>0.00</p23><p24>73.50</p24><p25>0.00</p25><p26>50.10</p26><p27>50.10</p27><p28>0.00</p28><p29>0.00</p29><p30>0.00</p30><p31>0.00</p31><p32>0.00</p32><p33>0.00</p33><p34>0.00</p34><p35>0.00</p35><p36>0.00</p36><p37>949.20</p37></IV>
+<V><p1>0.00</p1><p2>0.00</p2><p3>0.00</p3><p4>0.00</p4><p5>0.00</p5></V>
+<VI><p1>0.00</p1><p2>270.00</p2><p3>0.00</p3><p4>0.00</p4><p5>270.00</p5><p6>0.00</p6><p7>270.00</p7></VI>
+<VII><p3>0.00</p3></VII>
+<IX><p1>0.00</p1><p2>1219.20</p2></IX>
+<X><p2>0.00</p2><p3>0.00</p3><p4>0.00</p4><p5>0.00</p5></X>
+<XIII><p1>2019-01-21</p1></XIII>
+</ZUSDRA>
+<ZUSRCA id_dokumentu="2"  status_kontroli="0"  status_weryfikacji="P" >
+<identyfikacja.PL><id_PL_ZUS_status>B</id_PL_ZUS_status></identyfikacja.PL>
+<I><p1><p1>01</p1><p2>2022-01</p2></p1></I>
+<II><p1>5213017228</p1><p3>18111193241</p3><p6>TESTOWA S.C.</p6><p7>TESTOWA</p7><p8>KATARZYNA</p8><p9>1918-11-11</p9></II>
+<III id_bloku="1"  status_kontroli="0"  status_weryfikacji="P" ><identyfikacja.UB><id_UB_ZUS_status>B</id_UB_ZUS_status></identyfikacja.UB>
+<A><p1>TESTOWSKI</p1><p2>ALOJZY</p2><p3>P</p3><p4>70010177771</p4></A><B><p1><p1>0110</p1><p2>0</p2><p3>0</p3></p1><p3><p1>001</p1><p2>001</p2></p3><p4>0.00</p4><p5>0.00</p5><p6>0.00</p6><p7>0.00</p7><p8>0.00</p8><p9>0.00</p9><p10>0.00</p10><p11>0.00</p11><p12>0.00</p12><p13>0.00</p13><p14>0.00</p14><p15>0.00</p15><p16>0.00</p16><p17>0.00</p17><p18>0.00</p18><p19>0.00</p19><p20>0.00</p20><p21>0.00</p21><p22>0.00</p22><p23>0.00</p23><p24>0.00</p24><p25>0.00</p25><p26>0.00</p26><p28>632.80</p28><p29>0.00</p29></B><C><p1>0.00</p1><p2>0.00</p2><p3>0.00</p3><p4>0.00</p4><p5>0.00</p5></C><D><p4>0.00</p4></D></III>
+<III id_bloku="2"  status_kontroli="0"  status_weryfikacji="P" ><identyfikacja.UB><id_UB_ZUS_status>B</id_UB_ZUS_status></identyfikacja.UB>
+<A><p1>TESTOWA</p1><p2>KATARZYNA</p2><p3>P</p3><p4>18111193241</p4></A><B><p1><p1>0110</p1><p2>0</p2><p3>0</p3></p1><p3><p1>001</p1><p2>001</p2></p3><p4>3000.00</p4><p5>3000.00</p5><p6>3000.00</p6><p7>292.80</p7><p8>45.00</p8><p9>73.50</p9><p10>0.00</p10><p11>292.80</p11><p12>195.00</p12><p13>0.00</p13><p14>50.10</p14><p15>0.00</p15><p16>0.00</p16><p17>0.00</p17><p18>0.00</p18><p19>0.00</p19><p20>0.00</p20><p21>0.00</p21><p22>0.00</p22><p23>0.00</p23><p24>0.00</p24><p25>0.00</p25><p26>0.00</p26><p27>0.00</p27><p28>324.43</p28><p29>949.20</p29></B><C><p1>3000.00</p1><p2>0.00</p2><p3>0.00</p3><p4>270.00</p4><p5>0.00</p5></C><D><p4>0.00</p4></D></III>
+<IV><p1>2019-01-21</p1></IV>
+</ZUSRCA>
+</KEDU>

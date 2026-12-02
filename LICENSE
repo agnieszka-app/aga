@@ -1,0 +1,196 @@
+Agnieszka License 1.0
+
+Copyright (c) 2026 Valiantsin Luchko. All rights reserved, except as granted
+below.
+
+1. Permission
+
+These terms say what the licensor permits you to do with the software; you
+may use it only as they allow. To receive any permission under these terms,
+you must agree to them. They do not take away any right you have under
+mandatory law, under GitHub's Terms of Service for content on GitHub, or
+under the licenses of the third-party parts in section 11.
+
+2. Definitions
+
+"Software" means aga (Agnieszka) in the version that comes with this license: its
+source code, documentation, schemas and templates, and any program built from
+them, except the third-party parts in section 11.
+
+"Licensor" means Valiantsin Luchko.
+
+"You" means the licensee, which is one of:
+
+  a. a natural person;
+  b. a legal person, or an organizational unit without legal personality to
+     which the law gives legal capacity (for example a spółka jawna);
+  c. the partners of a spółka cywilna, acting together for their common
+     business.
+
+"Your own records" means the books, invoices, tax, VAT, ZUS and other records
+of your own business, including the documents others issue to it, such as
+purchase invoices: for 2a, a business you run in your own name (for example a
+jednoosobowa działalność gospodarcza); for 2b, the entity's own records, not
+those of its parent, subsidiaries, affiliates or clients; for 2c, the records
+of the common business and each partner's figures that come from their share
+in it, not the partners' separate businesses.
+
+"Trial records" means records made up to try the software, including trial
+books in the KSeF test environment, that are no one's real records.
+
+"Your people" means, each authorized by you and acting on your instructions:
+your employees; for 2b, your owners, partners and officers acting for you;
+for 2c, the partners; members of your family who help in your business (for
+example as an osoba współpracująca), other than as part of their own
+business; and contractors you engage for work in your business, subject to
+section 6.
+
+"Outputs" means the files the software produces from your data, such as
+invoices, prints, XML, reports and exports, including any template content in
+them.
+
+3. What you may do
+
+The licensor grants you a non-exclusive, non-transferable, royalty-free,
+worldwide license for an indefinite time, ended only as section 9 says, which
+you may not sublicense, to do the following, only to keep your own records
+and to try the software with trial records:
+
+  a. reproduce the software, permanently or temporarily, in whole or in part,
+     in source or object form, by downloading, storing, copying and installing
+     it on the devices you and your people use;
+  b. compile its unchanged source code into a program;
+  c. load, display and run it;
+  d. give copies to your people and let them do these things for you, only
+     under your license and not for their own use.
+
+4. Corrections and statutory rights
+
+You may correct errors in the software where that is needed to use it as
+section 3 or section 10 allows, for that use only, and compile the corrected
+source for that use. Configuring the software through its settings, files and
+options is not a change to it. Nothing in these terms takes away a right that
+mandatory law gives the lawful user of a computer program (art. 75 ustawy o
+prawie autorskim i prawach pokrewnych), such as making a backup copy,
+observing and testing how the program works, or decompiling it for
+interoperability.
+
+5. What you may not do
+
+Without the licensor's separate written permission, you may not do the
+following, except as sections 3, 4, 8 and 10 allow:
+
+  a. use the software for records other than your own or trial records;
+  b. sell, rent, lend or sublicense the software, or charge for it or for
+     access to it;
+  c. offer the software, or what it does, to others as a hosted or managed
+     service;
+  d. modify, adapt or translate the software, make works based on it, or
+     compile changed source code;
+  e. distribute, publish or share copies of the software, changed or not;
+     point others to the official repository instead;
+  f. remove or change the copyright, license or disclaimer notices in it.
+
+6. Outside accountants
+
+An external person or entity may not operate the software, directly or
+through its personnel, as part of providing bookkeeping, accounting, tax or
+payroll services to you, without the licensor's separate written permission
+that expressly covers that service. This applies whatever the contract is
+called, whether or not the engagement also covers other work, and whatever
+premises, devices, remote access or instructions are used. Your contractors
+who do other work may run the software for you, but not to provide those
+services. An accountant or tax advisor may receive, review and use your
+outputs without running the software.
+
+Issuing your own sales invoices with the software, including sending them to
+KSeF and printing them, is not one of those services when done by someone who
+does not also keep your books or work out your tax, VAT or ZUS figures, even
+though the software records each invoice in your books. Recording other
+documents, keeping the rest of your books, working out those figures, and
+preparing declarations or payroll are those services.
+
+7. Other uses
+
+Any use these terms do not permit, including use by an accounting office
+(biuro rachunkowe) or a tax advisor for its clients, needs the licensor's
+separate written permission, which the licensor may give or refuse. Write to
+dev@agnieszka.app.
+
+8. Your data and outputs
+
+Your records and outputs are yours: you may keep, edit, copy, export and
+share them. Outputs are not copies of the software under section 5. Where an
+output carries template content from the software, the licensor permits you
+to use, copy and share that content as part of the output; the licensor keeps
+its rights in the templates themselves. This license gives the licensor no
+rights in your records or outputs.
+
+9. Ending the license
+
+  a. Breach. If you break these terms, the licensor may send you written
+     notice. If you fix the breach within 30 days of receiving it, your
+     license continues; otherwise it ends when those 30 days pass. During
+     those days your license continues, but it never permits the breach
+     itself. If, after fixing a breach, you break these terms again, the
+     licensor may end your license by a further notice, effective when it
+     reaches you.
+  b. Notice. The licensor may end your license by written notice without
+     giving a reason. Your license then ends on the 31 December that comes at
+     least one year after the notice reaches you (art. 68 ustawy o prawie
+     autorskim i prawach pokrewnych). Publishing the notice in the official
+     repository may supplement it, but does not replace it reaching you.
+  c. When your license ends, section 3 stops applying: you must stop using
+     the software and delete your copies of it, except as section 10 allows.
+     The rest of these terms, and claims that arose before the end, survive.
+
+10. Your archive
+
+After your license ends, under section 9a or 9b, you may keep, copy, install
+and run the version of the software you have, compile its unchanged source
+code, and correct and configure it as section 4 allows, only to access,
+verify, print, export or migrate your own records held before it ended. Your
+people may help you, subject to section 6. Temporary files, the figures the
+software works out from those records, and archival exports are allowed. You
+may not use it to issue new invoices, send anything to KSeF, keep books going
+forward, or alter the underlying records. This permission has no time limit.
+
+11. Third-party parts
+
+The following third-party materials are governed by their own terms:
+
+  a. the Go modules the software depends on;
+  b. the Ministry of Finance XML schemas (.xsd files) in schemas/fa3/,
+     schemas/jpk_ewp4/, schemas/jpk_v7k3/, schemas/jpk_v7m3/,
+     schemas/vat_9m11/ and schemas/vat_ue5/;
+  c. the ZUS schema in schemas/kedu57/kedu.xsd and the ZUS sample XML
+     documents in schemas/kedu57/testdata/;
+  d. the W3C XML Signature schema in schemas/kedu57/xmldsig-core-schema.xsd,
+     which is governed by the W3C Software License.
+
+12. No warranty
+
+As far as the law allows, the software is provided "as is", without any
+warranty or condition, express or implied, including that it is fit for a
+particular purpose, that its tax, ZUS or VAT figures are correct, or that it
+follows the law. The software is not tax or legal advice. You are responsible
+for checking every figure before you file or pay.
+
+13. No liability
+
+As far as the law allows, the licensor is not liable to you for any damage
+arising out of these terms or the use of, or inability to use, the software,
+under any legal theory, including taxes, penalties, interest, lost profits or
+lost data. Sections 12 and 13 do not limit liability, or take away
+protections, that the law does not allow to be limited, such as liability for
+damage caused intentionally.
+
+14. New versions
+
+The licensor may publish new versions of this license for later versions of
+the software. Each version of the software stays under the license it came
+with, unless you choose to accept a newer one.
+
+15. Governing law
+
+These terms are governed by the law of Poland.

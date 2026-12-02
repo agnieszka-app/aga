@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/ksef-sale.v1.json",
+  "title": "ksef-sale/v1",
+  "description": "A sale invoice KSeF has that the books have no record of issuing: one issued elsewhere (in inFakt, say), or one aga wrote whose draft and record of sending the books do not have, held until `aga invoice book` takes it over; found by `aga invoice fetch` and kept in the books as invoices/ksef-sales/<issue year>/<number>.json from KSeF's metadata, with its XML in documents/sales/<year of service_end>/<number>.xml once fetch downloaded it. It counts as booked once the books have a sale with its number or KSeF number.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ksef_number", "environment", "number", "issue_date", "currency"],
+  "properties": {
+    "schema": { "const": "ksef-sale/v1" },
+    "ksef_number": { "type": "string", "minLength": 1 },
+    "environment": { "enum": ["test", "demo", "prod"], "description": "The KSeF environment it was fetched from" },
+    "number": { "type": "string", "minLength": 1 },
+    "issue_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "buyer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "identifier"],
+      "properties": {
+        "name": { "type": "string" },
+        "identifier": { "type": "string", "description": "The buyer's identifier in KSeF's metadata, such as its VAT ID; empty for a buyer without one" },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "the buyer's country from the XML: PL for a NIP, the VAT prefix of an EU VAT ID, else its address's; absent on a record made before aga kept it, until the next invoice fetch" },
+        "number": { "type": "string", "description": "the buyer's number from the XML as the books keep it: an EU VAT ID without its prefix, a NIP, another tax ID as printed; absent without one" }
+      }
+    },
+    "net": { "type": "string", "pattern": "^-?\\d+(\\.\\d{1,2})?$" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "skip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "description": "Present when the invoice stays out of the books (`aga invoice skip`)",
+      "properties": { "reason": { "type": "string", "minLength": 1 } }
+    },
+    "xml_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the XML KSeF gave, stored in documents/sales/; absent in a record made before fetch downloaded sales" },
+    "service_end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "The end of the invoice's services, read from its XML: its year files the XML" },
+    "accepted_at": { "type": "string", "format": "date-time", "description": "When KSeF accepted the invoice, from its metadata; absent in a record made before fetch kept it" }
+  },
+  "dependentRequired": { "xml_sha256": ["service_end"], "service_end": ["xml_sha256"] }
+}

@@ -1,0 +1,123 @@
+{
+  "schema": "period/v1",
+  "period": "2026-08",
+  "status": "open",
+  "inputs_hash": "767448b212193422243457ded16e02e5415045b9dc803cf7ca08d0dbe8027237",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2026-01",
+    "vat_method": "cash",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [],
+  "sales": [],
+  "register": [],
+  "pit": {
+    "period": "2026-08",
+    "status": "ok",
+    "rate": "0.12",
+    "revenue": "0.00",
+    "social_paid": "0.00",
+    "health_paid": "0.00",
+    "health_paid_half": "0.00",
+    "carry_in": "0.00",
+    "base": "0",
+    "tax": "0",
+    "carry_out": "0.00",
+    "due": "2026-09-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "0.00",
+        "carry_in": "0.00",
+        "social": "0.00",
+        "health": "0.00",
+        "base": "0",
+        "tax": "0.00"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2026-08",
+    "zus_type": "full",
+    "social_base": "5652.00",
+    "expected": {
+      "pension": "1103.27",
+      "disability": "452.16",
+      "sickness": "0.00",
+      "accident": "94.39",
+      "social_total": "1649.82",
+      "labour_fund": "138.47",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "0.00",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "-1.00",
+      "labour_fund": "0.00",
+      "health": "483.95"
+    },
+    "difference": {
+      "social": "-1650.82",
+      "labour_fund": "-138.47",
+      "health": "0.00"
+    },
+    "due": "2026-09-20"
+  },
+  "vat": {
+    "rows": [],
+    "p_11": "0",
+    "p_12": "0",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2026-09-25"
+  },
+  "vat_ue": {
+    "services": [],
+    "due": "2026-09-25"
+  },
+  "korekta_needed": [],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2026-09-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2026-09-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2026-09-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2026-09-25",
+      "nominal": true
+    }
+  ],
+  "problems": [
+    {
+      "kind": "invalid_input",
+      "subject": "inputs/notes.txt",
+      "message": "unexpected file in inputs/"
+    },
+    {
+      "kind": "invalid_input",
+      "subject": "inputs/zus/2026/2026-09-18.json: ZUS payment 2026-09-18",
+      "message": "social, labour_fund and health cannot be negative"
+    },
+    {
+      "kind": "zus_underpaid",
+      "subject": "ZUS 2026-08",
+      "message": "recorded social -1.00 of 1649.82 (1650.82 short), Fundusz Pracy 0.00 of 138.47 (138.47 short): pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for 2026-08 --as-expected) or fix the recorded payment",
+      "period": "2026-08"
+    }
+  ]
+}

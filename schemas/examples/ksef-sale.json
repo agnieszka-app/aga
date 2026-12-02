@@ -1,0 +1,13 @@
+{
+  "schema": "ksef-sale/v1",
+  "ksef_number": "5555555555-20261005-5FDCC580000A-A4",
+  "environment": "prod",
+  "number": "123/092026/5",
+  "issue_date": "2026-10-05",
+  "buyer": {
+    "name": "UAB Example",
+    "identifier": "LT123456789"
+  },
+  "net": "5000.00",
+  "currency": "EUR"
+}

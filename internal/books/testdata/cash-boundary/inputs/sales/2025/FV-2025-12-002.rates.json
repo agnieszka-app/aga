@@ -1,0 +1,16 @@
+{
+  "schema": "sale-rates/v1",
+  "invoice": "FV/2025/12/002",
+  "items": [
+    {
+      "item": 1,
+      "name": "Software development services",
+      "quantity": "1",
+      "net_price": "2000.00",
+      "rate": "0.12",
+      "source": "default"
+    }
+  ],
+  "pit_method": "cash",
+  "reason": "issue-year rule for this invoice"
+}

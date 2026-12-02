@@ -1,0 +1,476 @@
+{
+  "schema": "period/v1",
+  "period": "2026-10",
+  "status": "open",
+  "inputs_hash": "644f98fa0808f2d19dc90cf02f5f6cd9618b566eaa0e95179e88febdbf6f26a3",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2026-01",
+    "zus_type": "full",
+    "sickness_insurance": true,
+    "vat_method": "cash",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [
+    {
+      "currency": "EUR",
+      "table": "306/A/NBP/2026",
+      "effective_date": "2026-10-13",
+      "rate": "4.2013",
+      "used_for": [
+        "fx_difference"
+      ]
+    },
+    {
+      "currency": "EUR",
+      "table": "314/A/NBP/2026",
+      "effective_date": "2026-10-30",
+      "rate": "4.2030",
+      "used_for": [
+        "pit",
+        "vat"
+      ]
+    }
+  ],
+  "sales": [
+    {
+      "invoice": {
+        "schema": "sale-invoice/v1",
+        "number": "FV/2026/09/001",
+        "issue_date": "2026-10-06",
+        "service_period": {
+          "from": "2026-09-01",
+          "to": "2026-09-30"
+        },
+        "currency": "EUR",
+        "seller": {
+          "name": "Jan Kowalski",
+          "nip": "5555555555",
+          "address": "Warszawa"
+        },
+        "buyer": {
+          "name": "UAB Example",
+          "country": "LT",
+          "vat_id": "LT123456789",
+          "address": "Vilnius"
+        },
+        "items": [
+          {
+            "name": "Software development services",
+            "quantity": "1",
+            "unit": "service",
+            "net_price": "4000.00"
+          },
+          {
+            "name": "Najem sprzętu",
+            "quantity": "1",
+            "unit": "month",
+            "net_price": "1000.00"
+          }
+        ],
+        "net_total": "5000.00",
+        "vat_treatment": "reverse_charge",
+        "payment": {
+          "due_date": "2026-11-20"
+        },
+        "source": {
+          "file": "FV-2026-09-001.pdf",
+          "sha256": "c19588ee9c7265b5eae9b67db0d4bf7edb1cb919d10c3b71c6c71dd0bc63d7b4"
+        }
+      },
+      "meta": {
+        "schema": "import-meta/v1",
+        "invoice": "FV/2026/09/001",
+        "imported_on": "2026-10-06",
+        "source_file": "FV-2026-09-001.pdf"
+      },
+      "ksef_number": "5555555555-20261006-0A1B2C3D4E5F-01",
+      "rates": [
+        {
+          "item": 1,
+          "name": "Software development services",
+          "quantity": "1",
+          "net_price": "4000.00",
+          "rate": "0.12",
+          "source": "default"
+        },
+        {
+          "item": 2,
+          "name": "Najem sprzętu",
+          "quantity": "1",
+          "net_price": "1000.00",
+          "rate": "0.085",
+          "source": "rule:rental"
+        }
+      ],
+      "payments": [
+        {
+          "schema": "payment/v1",
+          "invoice": "FV/2026/09/001",
+          "date": "2026-10-14",
+          "amount": "5000.00",
+          "currency": "EUR",
+          "seq": 1,
+          "fx_difference": {
+            "rate": {
+              "table": "306/A/NBP/2026",
+              "effective_date": "2026-10-13",
+              "rate": "4.2013"
+            },
+            "pln": "21006.50",
+            "difference": "-8.00",
+            "set_by": "app"
+          }
+        }
+      ],
+      "paid": "5000.00",
+      "pit_period": "2026-09",
+      "pit": {
+        "amount": "5000.00",
+        "rate": {
+          "table": "272/A/NBP/2026",
+          "effective_date": "2026-09-29",
+          "rate": "4.2029"
+        },
+        "pln": "21014.50"
+      },
+      "pit_by_rate": [
+        {
+          "rate": "0.12",
+          "amount": "16811.60"
+        },
+        {
+          "rate": "0.085",
+          "amount": "4202.90"
+        }
+      ],
+      "vat": [
+        {
+          "tax_point": "2026-09-30",
+          "period": "2026-09",
+          "cause": "completion",
+          "amount": "5000.00",
+          "rate": {
+            "table": "272/A/NBP/2026",
+            "effective_date": "2026-09-29",
+            "rate": "4.2029"
+          },
+          "pln": "21014.50"
+        }
+      ],
+      "fx_differences": [
+        {
+          "payment_date": "2026-10-14",
+          "amount": "5000.00",
+          "rate": {
+            "table": "306/A/NBP/2026",
+            "effective_date": "2026-10-13",
+            "rate": "4.2013"
+          },
+          "pln": "21006.50",
+          "difference": "-8.00",
+          "by_rate": [
+            {
+              "rate": "0.12",
+              "amount": "-6.40"
+            },
+            {
+              "rate": "0.085",
+              "amount": "-1.60"
+            }
+          ],
+          "set_by": "app"
+        }
+      ]
+    },
+    {
+      "invoice": {
+        "schema": "sale-invoice/v1",
+        "number": "FV/2026/10/001",
+        "issue_date": "2026-11-03",
+        "service_period": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "currency": "EUR",
+        "seller": {
+          "name": "Jan Kowalski",
+          "nip": "5555555555",
+          "address": "Warszawa"
+        },
+        "buyer": {
+          "name": "UAB Example",
+          "country": "LT",
+          "vat_id": "LT123456789",
+          "address": "Vilnius"
+        },
+        "items": [
+          {
+            "name": "Software development services",
+            "quantity": "1",
+            "unit": "service",
+            "net_price": "4000.00"
+          },
+          {
+            "name": "Najem sprzętu",
+            "quantity": "1",
+            "unit": "month",
+            "net_price": "1000.00"
+          }
+        ],
+        "net_total": "5000.00",
+        "vat_treatment": "reverse_charge",
+        "payment": {
+          "due_date": "2026-11-20"
+        },
+        "source": {
+          "file": "FV-2026-10-001.pdf",
+          "sha256": "65e10716f363b5a652c29abf06e4ec50b64951850bf239ce56e5ae4b278b2fbf"
+        }
+      },
+      "meta": {
+        "schema": "import-meta/v1",
+        "invoice": "FV/2026/10/001",
+        "imported_on": "2026-11-03",
+        "source_file": "FV-2026-10-001.pdf"
+      },
+      "ksef_number": "5555555555-20261103-0A1B2C3D4E5F-02",
+      "rates": [
+        {
+          "item": 1,
+          "name": "Software development services",
+          "quantity": "1",
+          "net_price": "4000.00",
+          "rate": "0.12",
+          "source": "default"
+        },
+        {
+          "item": 2,
+          "name": "Najem sprzętu",
+          "quantity": "1",
+          "net_price": "1000.00",
+          "rate": "0.085",
+          "source": "rule:rental"
+        }
+      ],
+      "payments": null,
+      "paid": "0.00",
+      "pit_period": "2026-10",
+      "pit": {
+        "amount": "5000.00",
+        "rate": {
+          "table": "314/A/NBP/2026",
+          "effective_date": "2026-10-30",
+          "rate": "4.2030"
+        },
+        "pln": "21015.00"
+      },
+      "pit_by_rate": [
+        {
+          "rate": "0.12",
+          "amount": "16812.00"
+        },
+        {
+          "rate": "0.085",
+          "amount": "4203.00"
+        }
+      ],
+      "vat": [
+        {
+          "tax_point": "2026-10-31",
+          "period": "2026-10",
+          "cause": "completion",
+          "amount": "5000.00",
+          "rate": {
+            "table": "314/A/NBP/2026",
+            "effective_date": "2026-10-30",
+            "rate": "4.2030"
+          },
+          "pln": "21015.00"
+        }
+      ],
+      "fx_differences": []
+    }
+  ],
+  "register": [
+    {
+      "lp": 2,
+      "entry_date": "2026-10-14",
+      "revenue_date": "2026-10-14",
+      "document": "DW/RK/P/FV/2026/09/001",
+      "amount": "-8.00",
+      "by_rate": [
+        {
+          "rate": "0.12",
+          "amount": "-6.40"
+        },
+        {
+          "rate": "0.085",
+          "amount": "-1.60"
+        }
+      ],
+      "notes": "różnice kursowe FV/2026/09/001 (wpłata 2026-10-14)",
+      "invoice": "FV/2026/09/001"
+    },
+    {
+      "lp": 3,
+      "entry_date": "2026-11-03",
+      "revenue_date": "2026-10-31",
+      "document": "FV/2026/10/001",
+      "amount": "21015.00",
+      "by_rate": [
+        {
+          "rate": "0.12",
+          "amount": "16812.00"
+        },
+        {
+          "rate": "0.085",
+          "amount": "4203.00"
+        }
+      ]
+    }
+  ],
+  "pit": {
+    "period": "2026-10",
+    "status": "ok",
+    "revenue": "21007.00",
+    "social_paid": "1788.29",
+    "health_paid": "483.95",
+    "health_paid_half": "241.98",
+    "carry_in": "0.00",
+    "base": "18976",
+    "tax": "2144",
+    "carry_out": "0.00",
+    "due": "2026-11-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "16805.60",
+        "carry_in": "0.00",
+        "social": "1430.63",
+        "health": "193.58",
+        "base": "15181",
+        "tax": "1821.72"
+      },
+      {
+        "rate": "0.085",
+        "revenue": "4201.40",
+        "carry_in": "0.00",
+        "social": "357.66",
+        "health": "48.40",
+        "base": "3795",
+        "tax": "322.575"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2026-10",
+    "zus_type": "full",
+    "social_base": "5652.00",
+    "expected": {
+      "pension": "1103.27",
+      "disability": "452.16",
+      "sickness": "138.47",
+      "accident": "94.39",
+      "social_total": "1788.29",
+      "labour_fund": "138.47",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "40233.21",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "0.00",
+      "labour_fund": "0.00",
+      "health": "0.00"
+    },
+    "difference": {
+      "social": "-1788.29",
+      "labour_fund": "-138.47",
+      "health": "-483.95"
+    },
+    "due": "2026-11-20"
+  },
+  "vat": {
+    "rows": [
+      {
+        "invoice": "FV/2026/10/001",
+        "ksef_number": "5555555555-20261103-0A1B2C3D4E5F-02",
+        "buyer_country": "LT",
+        "buyer_vat_id": "123456789",
+        "buyer_name": "UAB Example",
+        "issue_date": "2026-11-03",
+        "sale_date": "2026-10-31",
+        "tax_point": "2026-10-31",
+        "cause": "completion",
+        "k_11": "21015.00",
+        "k_12": "21015.00"
+      }
+    ],
+    "p_11": "21015",
+    "p_12": "21015",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2026-11-25"
+  },
+  "vat_ue": {
+    "services": [
+      {
+        "country": "LT",
+        "vat_id": "123456789",
+        "amount": "21015"
+      }
+    ],
+    "due": "2026-11-25"
+  },
+  "korekta_needed": [
+    {
+      "period": "2026-09",
+      "invoice": "FV/2026/09/001",
+      "target": "original",
+      "declarations": [
+        "ppe"
+      ],
+      "old_pln": "21014.50",
+      "new_pln": "21014.50",
+      "by_rate": [
+        {
+          "rate": "0.12",
+          "old_pln": "21014.50",
+          "new_pln": "16811.60"
+        },
+        {
+          "rate": "0.085",
+          "old_pln": "0.00",
+          "new_pln": "4202.90"
+        }
+      ],
+      "reason": "item 2 is rental of equipment at 8.5%"
+    }
+  ],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2026-11-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2026-11-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2026-11-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2026-11-25",
+      "nominal": true
+    }
+  ],
+  "problems": []
+}

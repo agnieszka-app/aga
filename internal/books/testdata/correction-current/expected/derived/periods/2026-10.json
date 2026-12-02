@@ -1,0 +1,132 @@
+{
+  "schema": "period/v1",
+  "period": "2026-10",
+  "status": "open",
+  "inputs_hash": "e63cddc377a0f8ab86eb2b2e373b80bef9045063488a53c283ba2ff32d96dd8f",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2026-01",
+    "zus_type": "full",
+    "sickness_insurance": true,
+    "vat_method": "cash",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [],
+  "sales": [],
+  "register": [
+    {
+      "lp": 2,
+      "entry_date": "2026-10-20",
+      "revenue_date": "2026-10-20",
+      "document": "FV/2026/09/001",
+      "rate": "0.12",
+      "amount": "-840.58",
+      "notes": "korekta FV/2026/09/001 z 2026-09",
+      "corrects_period": "2026-09"
+    }
+  ],
+  "pit": {
+    "period": "2026-10",
+    "status": "ok",
+    "rate": "0.12",
+    "revenue": "-840.58",
+    "social_paid": "1788.29",
+    "health_paid": "806.58",
+    "health_paid_half": "403.29",
+    "carry_in": "0.00",
+    "base": "0",
+    "tax": "0",
+    "carry_out": "3032.16",
+    "due": "2026-11-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "-840.58",
+        "carry_in": "0.00",
+        "social": "0.00",
+        "health": "0.00",
+        "base": "0",
+        "tax": "0.00"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2026-10",
+    "zus_type": "full",
+    "social_base": "5652.00",
+    "expected": {
+      "pension": "1103.27",
+      "disability": "452.16",
+      "sickness": "138.47",
+      "accident": "94.39",
+      "social_total": "1788.29",
+      "labour_fund": "138.47",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "18385.63",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "1788.29",
+      "labour_fund": "138.47",
+      "health": "806.58"
+    },
+    "difference": {
+      "social": "0.00",
+      "labour_fund": "0.00",
+      "health": "322.63"
+    },
+    "due": "2026-11-20"
+  },
+  "vat": {
+    "rows": [],
+    "p_11": "0",
+    "p_12": "0",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2026-11-25"
+  },
+  "vat_ue": {
+    "services": [],
+    "due": "2026-11-25"
+  },
+  "korekta_needed": [
+    {
+      "period": "2026-09",
+      "invoice": "FV/2026/09/001",
+      "target": "current",
+      "declarations": [
+        "jpk_v7m",
+        "vat_ue"
+      ],
+      "old_pln": "21014.50",
+      "new_pln": "20173.92",
+      "reason": "parser misread the amount"
+    }
+  ],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2026-11-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2026-11-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2026-11-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2026-11-25",
+      "nominal": true
+    }
+  ],
+  "problems": []
+}

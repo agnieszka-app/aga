@@ -1,0 +1,17 @@
+{
+  "schema": "invoice-profile/v1",
+  "seller": {
+    "name": "Jan Kowalski Software",
+    "address": { "line1": "ul. Prosta 1/2", "line2": "00-001 Warszawa" },
+    "contact": { "email": "jan@example.com", "phone": "123456789" }
+  },
+  "issuer": "Jan Kowalski",
+  "payment": {
+    "bank_account": "PL61109010140000071219812874",
+    "swift": "WBKPPLPP",
+    "bank_name": "Santander Bank Polska S.A.",
+    "term_days": 14
+  },
+  "numbering": "FV/{yyyy}/{mm}/{nnn}",
+  "cash_accounting": false
+}

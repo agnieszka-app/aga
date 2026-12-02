@@ -1,0 +1,6 @@
+{
+  "schema": "zus-status/v1",
+  "from": "2026-05",
+  "type": "preferential",
+  "business_start": "2026-05-01"
+}

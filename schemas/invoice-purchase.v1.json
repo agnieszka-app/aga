@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/invoice-purchase.v1.json",
+  "title": "invoice-purchase/v1",
+  "description": "An invoice issued to you that `aga invoice fetch` found in KSeF, kept in the books as invoices/purchases/<issue year>/<supplier slug>--<number>.json; its XML is documents/purchases/<issue year>/<same name>.xml. Booking it writes domestic-purchase/v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ksef_number", "environment", "xml_sha256", "supplier", "number", "issue_date", "currency"],
+  "properties": {
+    "schema": { "const": "invoice-purchase/v1" },
+    "ksef_number": { "type": "string", "minLength": 1 },
+    "environment": { "enum": ["test", "demo", "prod"], "description": "The KSeF environment it was fetched from" },
+    "xml_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the XML bytes, as KSeF gave them" },
+    "supplier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "nip"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "nip": { "type": "string", "description": "Polish NIP, checksum validated by aga" }
+      }
+    },
+    "number": { "type": "string", "minLength": 1 },
+    "issue_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "gross": { "type": "string", "pattern": "^-?\\d+(\\.\\d{1,2})?$" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "skip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "description": "Present when the invoice stays out of the books (`aga invoice skip`)",
+      "properties": { "reason": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

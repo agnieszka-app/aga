@@ -1,0 +1,106 @@
+{
+  "schema": "period/v1",
+  "period": "2026-04",
+  "status": "open",
+  "inputs_hash": "aa3215107d08aff71ed74d6c7c0d13b7484807b3bc044fb9798606a039b2245b",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2026-01",
+    "vat_method": "cash",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [],
+  "sales": [],
+  "register": [],
+  "pit": {
+    "period": "2026-04",
+    "status": "ok",
+    "rate": "0.12",
+    "revenue": "0.00",
+    "social_paid": "0.00",
+    "health_paid": "0.00",
+    "health_paid_half": "0.00",
+    "carry_in": "0.00",
+    "base": "0",
+    "tax": "0",
+    "carry_out": "0.00",
+    "due": "2026-05-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "0.00",
+        "carry_in": "0.00",
+        "social": "0.00",
+        "health": "0.00",
+        "base": "0",
+        "tax": "0.00"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2026-04",
+    "zus_type": "full",
+    "social_base": "5652.00",
+    "expected": {
+      "pension": "1103.27",
+      "disability": "452.16",
+      "sickness": "138.47",
+      "accident": "94.39",
+      "social_total": "1788.29",
+      "labour_fund": "138.47",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "0.00",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "0.00",
+      "labour_fund": "0.00",
+      "health": "0.00"
+    },
+    "difference": {
+      "social": "-1788.29",
+      "labour_fund": "-138.47",
+      "health": "-483.95"
+    },
+    "due": "2026-05-20"
+  },
+  "vat": {
+    "rows": [],
+    "p_11": "0",
+    "p_12": "0",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2026-05-25"
+  },
+  "vat_ue": {
+    "services": [],
+    "due": "2026-05-25"
+  },
+  "korekta_needed": [],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2026-05-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2026-05-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2026-05-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2026-05-25",
+      "nominal": true
+    }
+  ],
+  "problems": []
+}

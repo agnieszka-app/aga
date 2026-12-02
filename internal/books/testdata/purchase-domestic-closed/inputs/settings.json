@@ -1,0 +1,14 @@
+{
+  "schema": "settings/v1",
+  "taxpayer_nip": "5555555555",
+  "ryczalt_rate": "0.12",
+  "periods": [
+    {
+      "from": "2026-01",
+      "zus_type": "full",
+      "sickness_insurance": true,
+      "vat_method": "accrual",
+      "eu_services_vat_tax_point": "completion"
+    }
+  ]
+}

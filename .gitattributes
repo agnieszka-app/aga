@@ -1,0 +1,17 @@
+# every text file is checked out with lf, also by git for windows
+* text=auto eol=lf
+# legal xml must keep its exact bytes: hashes are checked against them
+schemas/fa3/*.xsd -text
+internal/fa3/testdata/** -text
+schemas/jpk_ewp4/*.xsd -text
+internal/jpkewp/testdata/** -text
+internal/jpkv7m/testdata/** -text
+schemas/jpk_v7m3/*.xsd -text
+schemas/jpk_v7k3/*.xsd -text
+schemas/vat_ue5/*.xsd -text
+schemas/vat_9m11/*.xsd -text
+internal/vatue/testdata/** -text
+internal/vat9m/testdata/** -text
+schemas/kedu57/*.xsd -text
+schemas/kedu57/testdata/** -text
+internal/kedu/testdata/** -text

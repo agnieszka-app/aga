@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/sale-invoice.v1.json",
+  "title": "sale-invoice/v1",
+  "description": "Facts printed on a sale invoice, as produced by an external parser. Money and quantities are decimal strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "number", "issue_date", "service_period", "currency", "seller", "buyer", "items", "net_total", "vat_treatment", "source"],
+  "properties": {
+    "schema": { "const": "sale-invoice/v1" },
+    "number": { "type": "string", "minLength": 1 },
+    "issue_date": { "$ref": "#/$defs/date" },
+    "service_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "$ref": "#/$defs/date" },
+        "to": { "$ref": "#/$defs/date" }
+      }
+    },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "seller": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "nip"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "nip": { "type": "string", "description": "Polish NIP, checksum validated by aga" },
+        "address": { "type": "string" }
+      }
+    },
+    "buyer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "country"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "the buyer's seat: PL on a domestic invoice, another country on a reverse-charge one (Greece as EL or GR)" },
+        "vat_id": { "type": "string", "description": "EU VAT ID starting with the country code, e.g. LT123456789; reverse charge only: required on np II, on np I only as the invoice prints it" },
+        "nip": { "type": "string", "pattern": "^[0-9]{10}$", "description": "Polish NIP, 10 digits, checksum validated by aga; domestic only" },
+        "tax_id": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^\\S(?:[^\\t\\n\\r]*\\S)?$", "description": "the tax number of a buyer outside the EU (FA(3) NrID), as printed; np I only, optional" },
+        "address": { "type": "string" }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "quantity", "unit", "net_price"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "quantity": { "$ref": "#/$defs/decimal" },
+          "unit": { "type": "string" },
+          "net_price": { "$ref": "#/$defs/money" },
+          "vat_rate": { "enum": ["23", "8", "5"], "description": "the line's Polish VAT rate; domestic only, required there" },
+          "annex_15": { "const": true, "description": "a service listed in annex 15 to the VAT act (FA(3) P_12_Zal_15); domestic only" }
+        }
+      }
+    },
+    "net_total": { "$ref": "#/$defs/money", "description": "Sum of round(quantity * net_price, 2) over items" },
+    "vat": {
+      "type": "array",
+      "description": "a domestic invoice's net and VAT per rate, as printed (P_13_x, P_14_x): one entry per rate its items have",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rate", "net", "vat"],
+        "properties": {
+          "rate": { "enum": ["23", "8", "5"] },
+          "net": { "$ref": "#/$defs/money", "description": "the sum of the rate's line nets" },
+          "vat": { "$ref": "#/$defs/money", "description": "within a grosz per line of net * rate" },
+          "vat_pln": { "$ref": "#/$defs/money", "description": "the rate's VAT in PLN as printed (P_14_xW, art. 106e ust. 11); required on an invoice in another currency than PLN, absent on a PLN one" }
+        }
+      }
+    },
+    "gross_total": { "$ref": "#/$defs/money", "description": "a domestic invoice's gross as printed (P_15): net_total plus the VAT" },
+    "vat_treatment": { "enum": ["reverse_charge", "domestic", "exempt"], "description": "reverse_charge: a service taxed in the buyer's country (np); domestic: a Polish business at Polish VAT rates; exempt: a Polish business of a seller exempt under art. 113 on the day the services end, its lines without vat_rate (P_12 \"zw\") and no vat or gross_total" },
+    "np": { "enum": ["I", "II"], "description": "a reverse-charge invoice's np kind (P_12 \"np I\" or \"np II\"), written only when it differs from the one the buyer's country gives: np II in another EU member state, np I elsewhere" },
+    "split_payment": { "const": true, "description": "the invoice is marked \"mechanizm podzielonej płatności\" (P_18A); domestic only" },
+    "cash_method": { "const": true, "description": "the invoice is marked \"metoda kasowa\" (P_16); domestic only" },
+    "exchange_rate": { "$ref": "#/$defs/decimal", "description": "the rate the invoice prints for its VAT (FA(3) KursWaluty); a domestic invoice in another currency than PLN only, absent when it prints none" },
+    "vat_in_pln": { "const": true, "description": "the VAT of a domestic invoice in another currency is payable in PLN (the PLN account printed for it); written only when split_payment, which implies it, is not" },
+    "payment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["due_date"],
+      "properties": {
+        "due_date": { "$ref": "#/$defs/date" },
+        "bank_account": { "type": "string" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "sha256"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "if": { "properties": { "vat_treatment": { "const": "domestic" } } },
+  "then": {
+    "required": ["vat", "gross_total"],
+    "not": { "required": ["np"] },
+    "properties": {
+      "currency": { "not": { "const": "XDR" } },
+      "buyer": { "required": ["nip"], "properties": { "country": { "const": "PL" } }, "not": { "anyOf": [{ "required": ["vat_id"] }, { "required": ["tax_id"] }] } },
+      "items": { "items": { "required": ["vat_rate"] } }
+    },
+    "if": { "properties": { "currency": { "const": "PLN" } } },
+    "then": {
+      "not": { "anyOf": [{ "required": ["exchange_rate"] }, { "required": ["vat_in_pln"] }] },
+      "properties": { "vat": { "items": { "not": { "required": ["vat_pln"] } } } }
+    },
+    "else": {
+      "properties": { "vat": { "items": { "required": ["vat_pln"] } } }
+    }
+  },
+  "else": {
+    "if": { "properties": { "vat_treatment": { "const": "exempt" } } },
+    "then": {
+      "not": { "anyOf": [{ "required": ["vat"] }, { "required": ["gross_total"] }, { "required": ["split_payment"] }, { "required": ["cash_method"] }, { "required": ["exchange_rate"] }, { "required": ["vat_in_pln"] }, { "required": ["np"] }] },
+      "properties": {
+        "currency": { "not": { "const": "XDR" } },
+        "buyer": { "required": ["nip"], "properties": { "country": { "const": "PL" } }, "not": { "anyOf": [{ "required": ["vat_id"] }, { "required": ["tax_id"] }] } },
+        "items": { "items": { "not": { "anyOf": [{ "required": ["vat_rate"] }, { "required": ["annex_15"] }] } } }
+      }
+    },
+    "else": {
+      "not": { "anyOf": [{ "required": ["vat"] }, { "required": ["gross_total"] }, { "required": ["split_payment"] }, { "required": ["cash_method"] }, { "required": ["exchange_rate"] }, { "required": ["vat_in_pln"] }] },
+      "properties": {
+        "buyer": { "properties": { "country": { "not": { "const": "PL" } } }, "not": { "required": ["nip"] } },
+        "items": { "items": { "not": { "anyOf": [{ "required": ["vat_rate"] }, { "required": ["annex_15"] }] } } }
+      },
+      "if": {
+        "anyOf": [
+          { "required": ["np"], "properties": { "np": { "const": "II" } } },
+          { "not": { "required": ["np"] }, "properties": { "buyer": { "properties": { "country": { "$ref": "#/$defs/eu_buyer_country" } } } } }
+        ]
+      },
+      "then": {
+        "properties": { "buyer": { "required": ["vat_id"], "properties": { "country": { "$ref": "#/$defs/eu_buyer_country" } }, "not": { "required": ["tax_id"] } } }
+      },
+      "else": {
+        "properties": { "buyer": { "properties": { "country": { "not": { "enum": ["GR", "EL"] } } }, "not": { "required": ["vat_id", "tax_id"] } } }
+      }
+    }
+  },
+  "$defs": {
+    "eu_buyer_country": { "enum": ["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "RO", "SE", "SI", "SK"], "description": "another EU member state: the EU without Poland, Greece as EL or GR" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "decimal": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "money": { "type": "string", "pattern": "^-?\\d+(\\.\\d{1,2})?$" }
+  }
+}

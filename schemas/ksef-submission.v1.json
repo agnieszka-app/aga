@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/ksef-submission.v1.json",
+  "title": "ksef-submission/v1",
+  "description": "The journal of sending one FA(3) XML to KSeF (`aga ksef send`), saved next to the XML as <name>.ksef.json before every step that changes KSeF's state, or rebuilt from KSeF when the books lost it (taken_over_at). Only an accepted submission carries a KSeF number.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "environment", "seller_nip", "invoice_number", "xml_sha256", "status"],
+  "properties": {
+    "schema": { "const": "ksef-submission/v1" },
+    "environment": { "enum": ["test", "demo", "prod"] },
+    "seller_nip": { "type": "string", "pattern": "^\\d{10}$" },
+    "invoice_number": { "type": "string", "minLength": 1 },
+    "xml_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the exact XML bytes sent" },
+    "status": {
+      "enum": ["sending", "pending", "accepted", "rejected", "unresolved"],
+      "description": "sending: a session is open and the invoice was sent or is about to be; pending: KSeF has the invoice; accepted and rejected are final; unresolved: aga cannot tell whether KSeF got it"
+    },
+    "send_started_at": { "$ref": "#/$defs/time" },
+    "session_reference": { "type": "string" },
+    "invoice_reference": { "type": "string" },
+    "status_code": { "type": "integer", "description": "KSeF's status code of the invoice" },
+    "status_description": { "type": "string" },
+    "status_details": { "type": "array", "items": { "type": "string" } },
+    "ksef_number": { "type": "string", "description": "Set when accepted" },
+    "accepted_at": { "$ref": "#/$defs/time", "description": "When KSeF assigned the KSeF number" },
+    "session_closed": { "type": "boolean" },
+    "upo_file": { "type": "string", "description": "The UPO stored next to the XML, once fetched" },
+    "taken_over_at": { "$ref": "#/$defs/time", "description": "When aga rebuilt this record from what KSeF has (aga invoice issue, fetch or book), after the books had lost the record of the send: the XML is KSeF's, and without a session_reference no UPO is fetched. Only on an accepted submission" },
+    "previous_attempts": {
+      "type": "array",
+      "description": "Earlier attempts: replaced by --resend, or rejected as a duplicate of the original accepted invoice",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "reason": { "enum": ["resend", "duplicate"] },
+          "session_reference": { "type": "string" },
+          "invoice_reference": { "type": "string" },
+          "status_code": { "type": "integer" },
+          "send_started_at": { "$ref": "#/$defs/time" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": { "type": "string", "format": "date-time" }
+  }
+}

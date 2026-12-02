@@ -1,0 +1,33 @@
+# closes every pull request with a note: the license does not let the project
+# take in code from others. pull_request_target runs this file from main with a
+# write token, which is safe because nothing checks out or runs the pull
+# request's code, and nothing from the event goes into the script
+name: pull requests
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  close:
+    if: vars.FULL_CI == 'true'
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const body = [
+              'Thank you for taking the time. Pull requests are not accepted here: the license',
+              'does not let the project take in code from others, so this one is closed.',
+              '',
+              'If it fixes a bug or adds something you need, please open an issue that describes',
+              'the problem: https://github.com/agnieszka-app/aga/issues/new/choose',
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const number = context.issue.number;
+            await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
+            await github.rest.pulls.update({ owner, repo, pull_number: number, state: 'closed' });

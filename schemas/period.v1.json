@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/period.v1.json",
+  "title": "period/v1",
+  "description": "Everything one month's filings need (PPE, ZUS DRA, JPK_V7M, VAT-UE), for external transformers. Money is a decimal string with 2 places, whole-PLN amounts are integer strings, rates have 4 places.",
+  "type": "object",
+  "required": ["schema", "period", "status", "inputs_hash", "taxpayer_nip", "settings", "fx", "sales", "register", "pit", "zus", "vat", "vat_ue", "korekta_needed", "deadlines", "problems"],
+  "properties": {
+    "schema": { "const": "period/v1" },
+    "period": { "$ref": "#/$defs/month" },
+    "status": { "enum": ["open", "closed"] },
+    "version": { "type": "integer", "minimum": 1, "description": "closed snapshots only; 2 and up after an amend" },
+    "inputs_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "input_commit": { "type": "string", "description": "closed snapshots only: git commit of the inputs" },
+    "taxpayer_nip": { "type": "string" },
+    "settings": {
+      "type": ["object", "null"],
+      "required": ["from", "vat_method", "eu_services_vat_tax_point"],
+      "properties": {
+        "from": { "$ref": "#/$defs/month" },
+        "zus_type": { "enum": ["full", "preferential"], "description": "legacy ZUS status; absent when zus-status records hold it (see zus.zus_type)" },
+        "sickness_insurance": { "type": "boolean", "description": "legacy, with zus_type" },
+        "vat_method": { "enum": ["cash", "accrual"] },
+        "eu_services_vat_tax_point": { "enum": ["completion"], "description": "services to EU businesses (art. 28b) are reported at completion, also under the cash method" },
+        "jpk_gtu": { "type": "array", "items": { "pattern": "^GTU_(0[1-9]|1[0-3])$" }, "description": "GTU codes of your own sales rows in JPK_V7M; [] when none applies; absent while undecided" },
+        "vat_filing": { "enum": ["monthly", "quarterly"], "description": "the form of the VAT filing: quarterly is JPK_V7K, a ledger file every month and the VAT-7K declaration with the quarter's third month; absent: monthly (JPK_V7M)" }
+      }
+    },
+    "vat_status": {
+      "type": "array",
+      "description": "the VAT status records (vat-status/v1) in force in the month: the one of its first day and those starting in it; absent when none covers it, the books being active then",
+      "items": {
+        "type": "object",
+        "required": ["schema", "from", "status"],
+        "properties": {
+          "schema": { "const": "vat-status/v1" },
+          "from": { "$ref": "#/$defs/date" },
+          "status": { "enum": ["exempt", "active"] },
+          "cause": { "enum": ["limit", "resigned", "excluded", "return"] },
+          "no_excluded_services": { "const": true },
+          "business_start": { "$ref": "#/$defs/date" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "fx": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["currency", "table", "effective_date", "rate", "used_for"],
+        "properties": {
+          "currency": { "type": "string" },
+          "table": { "type": "string" },
+          "effective_date": { "$ref": "#/$defs/date" },
+          "rate": { "$ref": "#/$defs/rate" },
+          "used_for": { "type": "array", "items": { "enum": ["fx_difference", "limit", "pit", "vat"] } }
+        }
+      }
+    },
+    "sales": {
+      "type": "array",
+      "description": "invoices with PIT revenue (pit_period, or a pit_portions entry under kasowy PIT), a VAT portion or an exchange difference in this month",
+      "items": {
+        "type": "object",
+        "required": ["invoice", "meta", "payments", "paid", "vat", "fx_differences"],
+        "properties": {
+          "invoice": { "$ref": "sale-invoice.v1.json" },
+          "vat_payments": {
+            "type": "array",
+            "description": "a Polish sale in another currency: the payments of its VAT in PLN (payment/v1 part vat), apart from payments, which are in the invoice currency",
+            "items": {
+              "type": "object",
+              "required": ["date", "seq", "amount_pln"],
+              "properties": {
+                "date": { "$ref": "#/$defs/date" },
+                "seq": { "type": "integer", "minimum": 1 },
+                "amount_pln": { "$ref": "#/$defs/money" }
+              }
+            }
+          },
+          "paid_vat_pln": { "$ref": "#/$defs/money", "description": "the sum of vat_payments" },
+          "ksef_number": { "type": "string" },
+          "pit_period": { "$ref": "#/$defs/month", "description": "accrual: the month of the revenue date (end of the service period); absent under kasowy PIT" },
+          "pit": { "$ref": "#/$defs/converted" },
+          "limit_net": { "$ref": "#/$defs/converted", "description": "an exempt sale (art. 113): its net in PLN as the limit counts it, at NBP's rate for its art. 31a day; absent on another sale and while the rate is missing" },
+          "pit_method": { "enum": ["cash"], "description": "kasowy PIT (art. 14c ustawy o PIT); absent under accrual" },
+          "pit_portions": {
+            "type": "array",
+            "description": "kasowy PIT: the revenue of each payment in the books, at the NBP rate of the business day before it",
+            "items": {
+              "type": "object",
+              "required": ["date", "period", "cause", "amount"],
+              "properties": {
+                "date": { "$ref": "#/$defs/date" },
+                "period": { "$ref": "#/$defs/month" },
+                "cause": { "enum": ["payment", "deadline"] },
+                "amount": { "$ref": "#/$defs/money", "description": "in the invoice currency" },
+                "rate": { "type": "object", "required": ["table", "effective_date", "rate"], "description": "the NBP rate; absent while it is missing" },
+                "pln": { "$ref": "#/$defs/money" },
+                "by_rate": { "type": "array", "items": { "$ref": "#/$defs/rate_amount" } },
+                "payment_seq": { "type": "integer" }
+              }
+            }
+          },
+        "pit_by_rate": { "type": "array", "description": "pit.pln split by ryczałt rate, highest rate first; sums to pit.pln", "items": { "$ref": "#/$defs/rate_amount" } },
+        "rates": {
+          "type": "array",
+          "description": "the ryczałt rate of every invoice item (numbered from 1) and where it came from",
+          "items": {
+            "type": "object",
+            "required": ["item", "name", "quantity", "net_price", "rate", "source"],
+            "properties": {
+              "item": { "type": "integer", "minimum": 1 },
+              "name": { "type": "string" },
+              "quantity": { "type": "string" },
+              "net_price": { "$ref": "#/$defs/money" },
+              "rate": { "type": "string" },
+              "source": { "type": "string", "description": "default, invoice, item or rule:<id>" }
+            }
+          }
+        },
+          "fx_differences": {
+            "type": "array",
+            "description": "realized exchange differences (różnice kursowe), PIT revenue in the payment month",
+            "items": {
+              "type": "object",
+              "required": ["payment_date", "amount", "difference"],
+              "properties": {
+                "payment_date": { "$ref": "#/$defs/date" },
+                "amount": { "$ref": "#/$defs/money" },
+                "pln": { "$ref": "#/$defs/money", "description": "the payment at the rate of its date; absent for a difference set by the user" },
+                "difference": { "$ref": "#/$defs/money" },
+              "by_rate": { "type": "array", "description": "the difference split by the invoice's net per ryczałt rate", "items": { "$ref": "#/$defs/rate_amount" } },
+                "set_by": { "enum": ["app", "user"], "description": "who set the payment's stored difference; absent while it is not stored" },
+                "reason": { "type": "string", "description": "why the user set the difference" },
+                "computed": { "$ref": "#/$defs/money", "description": "aga's figure for a difference the user set, when it differs" }
+              }
+            }
+          },
+          "corrections": {
+            "type": "array",
+            "description": "the correction invoices of the sale (sale-correction/v1) in the order they were issued, with the change each makes to PIT revenue and to the VAT base at the original's rate; a correction of text only has neither",
+            "items": {
+              "type": "object",
+              "required": ["correction"],
+              "properties": {
+                "correction": { "$ref": "sale-correction.v1.json" },
+                "pit": { "$ref": "#/$defs/correction_portion" },
+                "vat": { "$ref": "#/$defs/correction_portion" }
+              }
+            }
+          },
+          "vat": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["tax_point", "period", "cause", "amount"],
+              "properties": {
+                "tax_point": { "$ref": "#/$defs/date" },
+                "period": { "$ref": "#/$defs/month" },
+                "cause": { "enum": ["completion", "payment", "cap"] },
+                "amount": { "$ref": "#/$defs/money" },
+                "pln": { "$ref": "#/$defs/money" },
+                "rates": {
+                  "type": "array",
+                  "description": "a domestic sale's net and VAT per rate in the portion, in PLN; absent on an np sale",
+                  "items": {
+                    "type": "object",
+                    "required": ["rate", "net", "vat"],
+                    "properties": {
+                      "rate": { "enum": ["23", "8", "5"] },
+                      "net": { "$ref": "#/$defs/money" },
+                      "vat": { "$ref": "#/$defs/money" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "register": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lp", "entry_date", "revenue_date", "document", "amount"],
+        "properties": {
+          "lp": { "type": "integer", "minimum": 1 },
+          "entry_date": { "$ref": "#/$defs/date" },
+          "revenue_date": { "$ref": "#/$defs/date" },
+          "document": { "type": "string", "description": "the sale invoice number; for an exchange difference its internal document DW/RK/P/<invoice>, with /2, /3 for later payments of the invoice" },
+          "rate": { "type": "string", "description": "the line's ryczałt rate; absent when the line has several rates (see by_rate)" },
+          "amount": { "$ref": "#/$defs/money", "description": "the line's total" },
+          "by_rate": { "type": "array", "description": "lines with several ryczałt rates: the amount per rate, highest rate first, summing to amount", "items": { "$ref": "#/$defs/rate_amount" } },
+          "notes": { "type": "string" },
+          "invoice": { "type": "string", "description": "the sale invoice of an exchange-difference line, whose document is internal" },
+          "corrects": { "type": "string", "description": "the line of a correction invoice (document): the sale invoice it corrects" },
+          "corrects_period": { "$ref": "#/$defs/month", "description": "correction lines: the closed month whose revenue the line corrects" },
+          "pit_cause": { "enum": ["payment", "deadline"], "description": "kasowy PIT lines: revenue on a payment or at the two-year deadline" }
+        }
+      }
+    },
+    "pit": {
+      "type": "object",
+      "required": ["period", "revenue", "social_paid", "health_paid_half", "carry_in", "base", "tax", "carry_out", "due"],
+      "properties": {
+        "status": { "enum": ["ok", "unavailable"], "description": "unavailable: a month with several ryczałt rates has a negative revenue at one of them, and base and tax are 0 until it is resolved; absent in snapshots closed before it was recorded" },
+        "rate": { "type": "string", "description": "the month's ryczałt rate when it has one (with no revenue, the settings rate); absent with several rates" },
+        "by_rate": {
+          "type": "array",
+          "description": "the PPE per ryczałt rate, highest rate first: deductions applied in the ratio of the month's revenue per rate (art. 11 ust. 3); absent in snapshots closed before it was recorded",
+          "items": {
+            "type": "object",
+            "required": ["rate", "revenue", "carry_in", "social", "health", "base", "tax"],
+            "properties": {
+              "rate": { "type": "string" },
+              "revenue": { "$ref": "#/$defs/money" },
+              "carry_in": { "$ref": "#/$defs/money", "description": "carry from earlier months applied at this rate" },
+              "social": { "$ref": "#/$defs/money", "description": "social contributions applied at this rate" },
+              "health": { "$ref": "#/$defs/money", "description": "half of health applied at this rate" },
+              "base": { "$ref": "#/$defs/whole" },
+              "tax": { "type": "string", "pattern": "^-?\\d+\\.\\d{2,}$", "description": "base × rate before rounding; tax is the rounded sum" }
+            }
+          }
+        },
+        "health_paid": { "$ref": "#/$defs/money", "description": "the whole health contribution paid in the month, half of which is deducted; absent in snapshots closed before aga recorded it" },
+        "base": { "$ref": "#/$defs/whole" },
+        "tax": { "$ref": "#/$defs/whole" },
+        "carry_out": { "$ref": "#/$defs/money", "description": "December value is left for PIT-28" },
+        "due": { "$ref": "#/$defs/date" }
+      }
+    },
+    "zus": {
+      "type": "object",
+      "required": ["period", "expected", "health_bracket", "paid", "difference", "due"],
+      "properties": {
+        "zus_type": { "enum": ["", "full", "preferential", "start_relief", "small_plus"], "description": "the ZUS status in force; empty when there is none" },
+        "social_base": { "$ref": "#/$defs/money" },
+        "relief_ends": { "$ref": "#/$defs/date", "description": "start_relief only: last day of ulga na start" },
+        "small_plus": {
+          "type": "object",
+          "description": "small_plus only: how the base was computed (art. 18c ustawy o systemie ubezpieczeń społecznych); social_base is computed_base held between the preferential and the full base",
+          "required": ["income_year", "annual_income", "income_source", "business_days", "days_source", "computed_base"],
+          "properties": {
+            "income_year": { "type": "integer" },
+            "annual_revenue": { "$ref": "#/$defs/money", "description": "the year's revenue (przychód); missing in snapshots frozen before it, whose annual_income is the revenue" },
+            "annual_income": { "$ref": "#/$defs/money", "description": "the year's income: annual_revenue × 0.5, rounded to grosze" },
+            "income_source": { "enum": ["books", "record"], "description": "where the revenue comes from" },
+            "business_days": { "type": "integer", "minimum": 1, "maximum": 366 },
+            "days_source": { "enum": ["books", "record"] },
+            "computed_base": { "$ref": "#/$defs/money" }
+          }
+        },
+        "partial_month": {
+          "type": "object",
+          "description": "full and preferential only, in the month the business started after the 1st: social_base is full_month_base × insured_days ÷ the days of the month, rounded to grosze; the Labour Fund is judged on full_month_base",
+          "required": ["full_month_base", "insured_days"],
+          "properties": {
+            "full_month_base": { "$ref": "#/$defs/money" },
+            "insured_days": { "type": "integer", "minimum": 1, "maximum": 30 }
+          }
+        },
+        "holiday": {
+          "type": "object",
+          "description": "a wakacje składkowe month (art. 17a ustawy o systemie ubezpieczeń społecznych): exempt holds what was taken off expected, the social contributions the state budget finances and the Fundusz Pracy that is waived; sickness only when insured in the two months before; health is always 0.00 there and stays in expected",
+          "required": ["exempt"],
+          "properties": {
+            "exempt": { "type": "object" }
+          }
+        }
+      }
+    },
+    "vat": {
+      "type": "object",
+      "required": ["rows", "pending", "due"],
+      "if": { "required": ["filing"], "properties": { "filing": { "const": "quarterly" } }, "not": { "required": ["quarter"] } },
+      "then": { "required": ["filing", "carry"], "description": "a quarterly month 1 or 2: the ledger only, no declaration fields" },
+      "else": { "required": ["p_11", "p_12", "vat_due"] },
+      "properties": {
+        "exempt": { "const": true, "description": "a month exempt under art. 113 all month: no JPK_V7M is filed (art. 99 ust. 7, art. 109 ust. 3), so it has no rows and its declaration fields are zero; VAT-UE still lists its services to EU businesses" },
+        "pending": {
+          "type": "array",
+          "description": "portions of domestic invoices issued by the end of the month that become taxable later; empty without them",
+          "items": {
+            "type": "object",
+            "required": ["invoice", "amount", "currency", "tax_point", "cause"],
+            "properties": {
+              "invoice": { "type": "string" },
+              "amount": { "$ref": "#/$defs/money", "description": "the portion's net" },
+              "currency": { "type": "string" },
+              "tax_point": { "$ref": "#/$defs/date" },
+              "cause": { "enum": ["completion", "payment", "cap"] }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["invoice", "buyer_country", "buyer_vat_id", "buyer_name", "issue_date", "sale_date", "tax_point", "cause"],
+            "if": { "required": ["vat_treatment"] },
+            "then": { "description": "a domestic sale's row: the buyer's NIP in buyer_vat_id with buyer_country PL, its net and VAT per rate, no k_11 or k_12", "not": { "anyOf": [{ "required": ["k_11"] }, { "required": ["k_12"] }] } },
+            "else": { "required": ["k_11", "k_12"] },
+            "properties": {
+              "ksef_number": { "type": "string" },
+              "corrects": { "type": "string", "description": "a correction invoice's row (invoice is its number, cause correction): the invoice it corrects; k_11 and k_12 are the change" },
+              "cause": { "enum": ["completion", "correction", "payment", "cap"], "description": "payment: a domestic sale's part taxed when paid, before completion (art. 19a ust. 8) or under the cash method; cap: a cash-method domestic sale's rest taxed on day 180 (art. 21 ust. 1 pkt 2)" },
+              "marker": { "enum": ["BFK"], "description": "invoice issued outside KSeF (before the first invoice with a KSeF number)" },
+              "k_11": { "$ref": "#/$defs/money" },
+              "k_12": { "$ref": "#/$defs/money", "description": "the net of a service listed in VAT-UE (np II), k_11 again; 0 on an np I row" },
+              "np": { "const": "I", "description": "an np I row: a service to a buyer outside the EU, or one an invoice writes np I, in k_11 only and not in VAT-UE; absent on an np II row" },
+              "buyer_vat_id": { "type": "string", "description": "the buyer's number as NrKontrahenta takes it: an EU VAT ID without its country code, a NIP, or the tax ID of a buyer outside the EU as printed; empty without one" },
+              "vat_treatment": { "const": "domestic", "description": "absent on the row of a service taxed abroad (np)" },
+              "k_15": { "$ref": "#/$defs/money", "description": "net at 5%; absent when zero, as are k_16 to k_20" },
+              "k_16": { "$ref": "#/$defs/money", "description": "VAT at 5%" },
+              "k_17": { "$ref": "#/$defs/money", "description": "net at 8%" },
+              "k_18": { "$ref": "#/$defs/money", "description": "VAT at 8%" },
+              "k_19": { "$ref": "#/$defs/money", "description": "net at 23%" },
+              "k_20": { "$ref": "#/$defs/money", "description": "VAT at 23%" }
+            }
+          }
+        },
+        "import_rows": {
+          "type": "array",
+          "description": "import of services (import usług, art. 28b reverse charge): VAT the buyer self-assesses, one row per purchase portion taxed this month; absent without purchases",
+          "items": {
+            "type": "object",
+            "required": ["purchase", "document", "supplier_name", "supplier_country", "supplier_vat_id", "issue_date", "received_date", "tax_point", "cause", "field", "net", "vat"],
+            "properties": {
+              "purchase": { "type": "string", "description": "purchase id: supplier slug--number stem" },
+              "document": { "type": "string" },
+              "supplier_country": { "type": "string" },
+              "supplier_vat_id": { "type": "string", "description": "without the country prefix; empty outside the EU" },
+              "issue_date": { "$ref": "#/$defs/date" },
+              "received_date": { "$ref": "#/$defs/date" },
+              "tax_point": { "$ref": "#/$defs/date" },
+              "cause": { "enum": ["payment", "completion"] },
+              "ksef_marker": { "enum": ["BFK"], "description": "a foreign supplier's invoice, issued outside KSeF; absent in snapshots closed before it existed, read as BFK" },
+              "field": { "enum": ["K_27", "K_29"], "description": "K_27 (VAT in K_28) from outside the EU, K_29 (VAT in K_30) from the EU" },
+              "net": { "$ref": "#/$defs/money" },
+              "vat": { "$ref": "#/$defs/money" }
+            }
+          }
+        },
+        "purchase_rows": {
+          "type": "array",
+          "description": "deductions: the self-assessed VAT of an import of services in the same month (art. 86 ust. 10b pkt 3), and the VAT of Polish purchase invoices in their deduction month; absent without them",
+          "items": {
+            "type": "object",
+            "required": ["purchase", "document", "supplier_name", "supplier_country", "supplier_vat_id", "issue_date", "received_date", "tax_point", "k_42", "k_43"],
+            "properties": {
+              "supplier_vat_id": { "type": "string", "description": "for a Polish supplier its NIP, with supplier_country PL" },
+              "sale_date": { "$ref": "#/$defs/date", "description": "Polish invoices: the delivery date" },
+              "tax_point": { "$ref": "#/$defs/date", "description": "when the right to deduct arose" },
+              "ksef_number": { "type": "string" },
+              "ksef_marker": { "enum": ["BFK"], "description": "invoice outside KSeF: a Polish one without a KSeF number, or a foreign supplier's (import of services)" },
+              "document_type": { "enum": ["MK"], "description": "invoice of a supplier on the metoda kasowa" },
+              "k_40": { "$ref": "#/$defs/money", "description": "fixed assets, net; absent when zero" },
+              "k_41": { "$ref": "#/$defs/money", "description": "fixed assets, VAT; absent when zero" },
+              "k_42": { "$ref": "#/$defs/money" },
+              "k_43": { "$ref": "#/$defs/money" }
+            }
+          }
+        },
+        "p_11": { "$ref": "#/$defs/whole" },
+        "p_12": { "$ref": "#/$defs/whole" },
+        "p_15": { "$ref": "#/$defs/whole", "description": "domestic sales, net at 5%; absent when zero, as are p_16 to p_20" },
+        "p_16": { "$ref": "#/$defs/whole", "description": "VAT at 5%" },
+        "p_17": { "$ref": "#/$defs/whole", "description": "net at 8%" },
+        "p_18": { "$ref": "#/$defs/whole", "description": "VAT at 8%" },
+        "p_19": { "$ref": "#/$defs/whole", "description": "net at 23%" },
+        "p_20": { "$ref": "#/$defs/whole", "description": "VAT at 23%" },
+        "p_27": { "$ref": "#/$defs/whole", "description": "absent when zero, as are p_28 to p_43" },
+        "p_28": { "$ref": "#/$defs/whole" },
+        "p_29": { "$ref": "#/$defs/whole" },
+        "p_30": { "$ref": "#/$defs/whole" },
+        "p_40": { "$ref": "#/$defs/whole" },
+        "p_41": { "$ref": "#/$defs/whole" },
+        "p_42": { "$ref": "#/$defs/whole" },
+        "p_43": { "$ref": "#/$defs/whole" },
+        "p_38": { "$ref": "#/$defs/whole", "description": "output VAT, p_16 + p_18 + p_20 + p_28 + p_30 (services to EU businesses add none); p_38 to p_62 are absent in a month without domestic sales, purchases, carry or refund, and when zero" },
+        "p_39": { "$ref": "#/$defs/whole", "description": "surplus carried from the previous month: its filed p_62, or the opening vat_carry_in" },
+        "p_48": { "$ref": "#/$defs/whole", "description": "input VAT, p_39 + p_41 + p_43" },
+        "p_51": { "$ref": "#/$defs/whole", "description": "VAT to pay, max(0, p_38 - p_48)" },
+        "p_53": { "$ref": "#/$defs/whole", "description": "surplus, max(0, p_48 - p_38)" },
+        "p_54": { "$ref": "#/$defs/whole", "description": "surplus to be refunded, from a vat-refund record" },
+        "refund_days": { "enum": [40, 60, 180], "description": "refund term: 40 (P_560) from 2026-02, 60 (P_57) before it, or 180 (P_58)" },
+        "p_62": { "$ref": "#/$defs/whole", "description": "surplus carried to the next month, p_53 - p_54" },
+        "vat_due": { "$ref": "#/$defs/whole", "description": "VAT to pay, the same as p_51; present in every month" },
+        "vat_surplus": { "$ref": "#/$defs/whole", "description": "legacy: the surplus in snapshots closed before p_62 existed; read as p_62, never written" },
+        "filing": { "enum": ["quarterly"], "description": "the month is filed quarterly (JPK_V7K): in months 1 and 2 of the quarter its file is the ledger only and the month has no p_ fields and no vat_due; in month 3 quarter is present and the p_ fields are the declaration's; absent: filed monthly" },
+        "carry": { "$ref": "#/$defs/whole", "description": "a quarterly month 1 or 2: the surplus it passes on to the quarter's declaration, the p_62 of the declaration before it" },
+        "quarter": {
+          "type": "object",
+          "required": ["from", "to"],
+          "description": "a quarterly month 3: the quarter its declaration covers",
+          "properties": { "from": { "$ref": "#/$defs/date" }, "to": { "$ref": "#/$defs/date" } }
+        }
+      }
+    },
+    "vat_ue": {
+      "type": "object",
+      "required": ["services", "due"],
+      "properties": {
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["country", "vat_id", "amount"],
+            "properties": { "amount": { "$ref": "#/$defs/whole" } }
+          }
+        }
+      }
+    },
+    "vat_9m": {
+      "type": "object",
+      "description": "VAT-9M (art. 99 ust. 9): the imports of services of a month exempt all month (art. 113), whose VAT is due with no right to deduct it; absent in every other month. P_14 to P_17 are 0 and not kept",
+      "required": ["rows", "p_10", "p_11", "p_12", "p_13", "p_18", "due"],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["purchase", "document", "supplier_name", "supplier_country", "tax_point", "field", "net", "vat"],
+            "properties": {
+              "purchase": { "type": "string", "description": "purchase id: supplier slug--number stem" },
+              "document": { "type": "string" },
+              "supplier_name": { "type": "string" },
+              "supplier_country": { "type": "string" },
+              "tax_point": { "$ref": "#/$defs/date" },
+              "field": { "enum": ["P_10", "P_12"], "description": "P_10 (VAT in P_11) from outside the EU, P_12 (VAT in P_13) from the EU" },
+              "net": { "$ref": "#/$defs/money" },
+              "vat": { "$ref": "#/$defs/money" }
+            }
+          }
+        },
+        "p_10": { "$ref": "#/$defs/whole" },
+        "p_11": { "$ref": "#/$defs/whole" },
+        "p_12": { "$ref": "#/$defs/whole" },
+        "p_13": { "$ref": "#/$defs/whole" },
+        "p_18": { "$ref": "#/$defs/whole", "description": "the VAT to pay, P_11 + P_13" },
+        "due": { "$ref": "#/$defs/date" }
+      }
+    },
+    "korekta_needed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["period", "invoice", "target", "declarations", "old_pln", "new_pln", "reason"],
+        "properties": {
+          "document": { "enum": ["purchase", "vat_carry", "vat_quarter", "np_kind", "np_vat", "vat_9m", "vat_status"], "description": "purchase: invoice is a purchase id; np_kind: a sale whose np kind or buyer number changed, old_pln and new_pln its K_12 (what VAT-UE lists) as filed and now; np_vat: an np sale whose K_11 alone changed, with no PIT to correct, old_pln and new_pln its K_11; vat_carry: the carried VAT surplus changed (invoice \"VAT carry\"); vat_quarter: a quarter's VAT-7K changed (invoice \"VAT-7K 2026-Q4\"), old_pln and new_pln its VAT to pay, a surplus as negative; vat_9m: a month's VAT-9M changed (invoice \"VAT-9M 2026-10\"), old_pln and new_pln its P_18; vat_status: a month on the other side of the art. 113 exemption now (invoice \"VAT status 2026-10\"): its first JPK_V7M, or the korekta to zero filed by hand, old_pln and new_pln the JPK_V7M's VAT to pay; absent for a sale" },
+          "target": { "enum": ["original", "current"] },
+          "declarations": { "type": "array", "items": { "enum": ["ppe", "jpk_v7m", "vat_ue", "zus_dra", "vat_9m"] } },
+          "corrections": { "type": "array", "items": { "type": "string" }, "description": "the correction invoices, and the new invoices following a correction to zero, whose change the korekta files (target original)" },
+          "by_rate": { "type": "array", "description": "a PIT korekta involving several ryczałt rates: old and new PIT per rate; old_pln and new_pln are the totals", "items": { "type": "object", "required": ["rate", "old_pln", "new_pln"], "properties": { "rate": { "type": "string" }, "old_pln": { "$ref": "#/$defs/money" }, "new_pln": { "$ref": "#/$defs/money" } } } }
+        }
+      }
+    },
+    "deadlines": {
+      "type": "array",
+      "items": { "type": "object", "required": ["what", "due", "nominal"] }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "subject", "message"],
+        "properties": {
+          "kind": { "type": "string" },
+          "subject": { "type": "string" },
+          "message": { "type": "string" },
+          "period": { "type": "string", "description": "the month the problem belongs to; absent when it affects every month" },
+          "korekta_of": { "$ref": "#/$defs/month", "description": "the closed month whose korekta (period amend) clears the problem" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "correction_portion": {
+      "type": "object",
+      "description": "a correction's change, on the original's dates for a mistake and on the correction's issue date for a later cause; a domestic correction's VAT by its class: a decrease on the correction's issue date, an increase by its cause",
+      "required": ["date", "period", "amount"],
+      "properties": {
+        "date": { "$ref": "#/$defs/date" },
+        "period": { "$ref": "#/$defs/month" },
+        "amount": { "$ref": "#/$defs/money", "description": "in the invoice currency" },
+        "rate": { "type": "object", "required": ["table", "effective_date", "rate"], "description": "the original's NBP rate; absent while it is missing" },
+        "pln": { "$ref": "#/$defs/money" },
+        "by_rate": { "type": "array", "items": { "$ref": "#/$defs/rate_amount" } },
+        "rates": {
+          "type": "array",
+          "description": "a domestic correction's change of net and VAT per rate, in PLN, negative for a decrease",
+          "items": {
+            "type": "object",
+            "required": ["rate", "net", "vat"],
+            "properties": { "rate": { "enum": ["23", "8", "5"] }, "net": { "$ref": "#/$defs/money" }, "vat": { "$ref": "#/$defs/money" } }
+          }
+        }
+      }
+    },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+    "money": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+    "rate_amount": { "type": "object", "required": ["rate", "amount"], "properties": { "rate": { "type": "string" }, "amount": { "$ref": "#/$defs/money" } } },
+    "whole": { "type": "string", "pattern": "^-?\\d+$" },
+    "rate": { "type": "string", "pattern": "^\\d+\\.\\d{4}$" },
+    "converted": {
+      "type": "object",
+      "required": ["amount", "rate", "pln"],
+      "properties": { "pln": { "$ref": "#/$defs/money" } }
+    }
+  }
+}

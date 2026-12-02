@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faktura FV/2026/10/004</title>
+<style>
+@page { size: A4; margin: 12mm; }
+* { box-sizing: border-box; }
+html { background: #fff; }
+body { margin: 0; color: #1d1d1d; font: 9pt/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.page { max-width: 186mm; margin: 0 auto; position: relative; }
+.en { color: #6b6b6b; }
+.label { color: #6b6b6b; font-size: 7.5pt; }
+.watermark { position: absolute; top: 95mm; left: 0; right: 0; text-align: center; font-size: 44pt; font-weight: 700;
+  color: rgba(200, 30, 30, 0.14); transform: rotate(-24deg); pointer-events: none; }
+.ksef-number { font-size: 8pt; margin-bottom: 3mm; }
+.ksef-number strong { font-family: Menlo, Consolas, monospace; font-weight: 600; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+h1 { margin: 0; font-size: 18pt; font-weight: 700; }
+h1 .en { font-weight: 400; }
+.cash { margin-top: 1mm; font-size: 8.5pt; }
+.number { margin-top: 2mm; font-size: 11pt; }
+.dates { display: flex; gap: 6mm; text-align: right; }
+.dates div { min-width: 26mm; }
+.dates .value { font-size: 10pt; font-weight: 600; border-bottom: 1px solid #c9c9c9; padding-bottom: 1mm; }
+.dates .label .en { display: block; }
+.parties { display: flex; gap: 8mm; margin-top: 5mm; }
+.party { flex: 1; }
+.party .name { font-weight: 700; font-size: 10pt; margin: 1mm 0; }
+.party div { margin-top: 0.6mm; }
+.stamp { height: 14mm; border: 1px dashed #c9c9c9; margin-bottom: 3mm; display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 1mm; }
+.payment { margin-top: 4mm; padding: 2.5mm 3mm; background: #f4f4f4; border-radius: 1mm; }
+.payment div { margin: 0.6mm 0; }
+.payment .account { font-family: Menlo, Consolas, monospace; font-weight: 600; letter-spacing: 0.02em; }
+table.items { width: 100%; border-collapse: collapse; margin-top: 4mm; table-layout: fixed; }
+.items th { font-size: 7pt; font-weight: 600; text-align: left; vertical-align: bottom; padding: 1.5mm 1mm; border-bottom: 1.5px solid #1d1d1d; }
+.items th .en { display: block; font-weight: 400; }
+.items td { padding: 1.5mm 1mm; border-bottom: 1px solid #dcdcdc; vertical-align: top; overflow-wrap: anywhere; }
+.items td.num { text-align: right; white-space: nowrap; }
+.items th.num { text-align: right; }
+.items tfoot td { border-bottom: none; font-weight: 600; }
+.items tfoot tr.rate td { font-weight: 400; }
+.items tfoot .caption { text-align: right; }
+.due { margin-top: 3mm; display: flex; justify-content: flex-end; }
+.due table { border-collapse: collapse; }
+.due td { padding: 0.8mm 0 0.8mm 6mm; text-align: right; }
+.due tr.total td { font-size: 12pt; font-weight: 700; }
+.words { margin-top: 3mm; }
+.notes { margin-top: 3mm; }
+.notes ul { margin: 1mm 0 0; padding-left: 4mm; }
+.ksef { margin-top: 4mm; display: flex; gap: 5mm; align-items: center; page-break-inside: avoid; }
+.ksef .qr { width: 28mm; text-align: center; }
+.ksef .qr svg { width: 28mm; height: 28mm; display: block; }
+.ksef .qr .code-label { font-family: Menlo, Consolas, monospace; font-size: 6.5pt; word-break: break-all; }
+.ksef .url { font-size: 7.5pt; word-break: break-all; }
+.ksef .warning { color: #a33; }
+.signatures { display: flex; gap: 14mm; margin-top: 9mm; page-break-inside: avoid; }
+.signature { flex: 1; text-align: center; }
+.signature .who { height: 9mm; display: flex; align-items: flex-end; justify-content: center; font-weight: 600; }
+.signature .line { border-top: 1px solid #1d1d1d; margin-top: 1mm; padding-top: 1mm; font-size: 7pt; color: #6b6b6b; }
+@media print { .payment { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="watermark">PROJEKT / DRAFT</div>
+
+<div class="ksef-number"></div>
+
+<div class="top">
+  <div>
+    <h1>Faktura<span class="en">/Invoice</span></h1>
+    <div class="number">Nr<span class="en">/No.</span> <strong>FV/2026/10/004</strong></div>
+  </div>
+  <div class="dates">
+    <div><div class="value">2026-10-31</div><div class="label">Data wystawienia<span class="en">/Date of issue</span></div></div>
+    <div><div class="value">2026-10-01</div><div class="label">Początek usługi<span class="en">/Continuous service start</span></div></div>
+    <div><div class="value">2026-10-31</div><div class="label">Koniec usługi<span class="en">/Continuous service end</span></div></div>
+  </div>
+</div>
+
+<div class="parties">
+  <section class="party">
+    <div class="label">Nabywca<span class="en">/Buyer</span></div>
+    <div class="name">UAB Example</div>
+    <div><span class="label">Adres<span class="en">/Address</span>:</span> Gedimino pr. 1, 01103 Vilnius</div>
+    <div><span class="label">NIP<span class="en">/VAT Code</span>:</span> LT123456789</div>
+  </section>
+  <section class="party">
+    <div class="stamp"><span class="label">pieczęć firmy<span class="en">/company stamp</span></span></div>
+    <div class="label">Sprzedawca<span class="en">/Seller</span></div>
+    <div class="name">Jan Kowalski Software</div>
+    <div><span class="label">Adres<span class="en">/Address</span>:</span> ul. Prosta 1/2, 00-001 Warszawa</div>
+    <div><span class="label">NIP<span class="en">/VAT Code</span>:</span> 5555555555</div>
+    <div><span class="label">Numer telefonu<span class="en">/Phone number</span>:</span> 123456789</div>
+    <div><span class="label">E-mail:</span> jan@example.com</div>
+  </section>
+</div>
+
+<section class="payment">
+  <div><span class="label">Sposób płatności<span class="en">/Method of payment</span>:</span> Przelew<span class="en">/Bank transfer</span>
+    &nbsp;&nbsp; <span class="label">Termin płatności<span class="en">/Due date</span>:</span> <strong>2026-11-14</strong></div>
+  <div><span class="label">Bank:</span> Santander Bank Polska S.A. &nbsp;&nbsp; <span class="label">Swift:</span> WBKPPLPP</div>
+  <div><span class="label">Numer konta<span class="en">/Account no</span>:</span> <span class="account">PL61 1090 1014 0000 0712 1981 2874</span></div>
+</section>
+
+<table class="items">
+  <colgroup>
+    <col style="width: 6%"><col style="width: 27%"><col style="width: 6%"><col style="width: 8%"><col style="width: 11%">
+    <col style="width: 11%"><col style="width: 9%"><col style="width: 10%"><col style="width: 12%">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Lp.<span class="en">/No.</span></th>
+      <th>Nazwa<span class="en">/Name of service</span></th>
+      <th class="num">Ilość<span class="en">/Qty</span></th>
+      <th>Jm<span class="en">/Unit</span></th>
+      <th class="num">Cena netto<span class="en">/Unit net price</span></th>
+      <th class="num">Wartość netto<span class="en">/Total net price</span></th>
+      <th class="num">Stawka VAT<span class="en">/VAT rate</span></th>
+      <th class="num">Kwota VAT<span class="en">/VAT amount</span></th>
+      <th class="num">Wartość brutto<span class="en">/Total gross price</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>Software development services, October 2026</td>
+      <td class="num">1</td>
+      <td>service</td>
+      <td class="num">8 000,00</td>
+      <td class="num">8 000,00</td>
+      <td class="num">np./na.</td>
+      <td class="num">0,00</td>
+      <td class="num">8 000,00</td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="5" class="caption">Razem<span class="en">/Total</span>:</td>
+      <td class="num">8 000,00</td>
+      <td class="num">X</td>
+      <td class="num">0,00</td>
+      <td class="num">8 000,00</td>
+    </tr>
+    <tr class="rate">
+      <td colspan="5" class="caption">W tym<span class="en">/Tax rate</span>:</td>
+      <td class="num">8 000,00</td>
+      <td class="num">np./na.</td>
+      <td class="num">0,00</td>
+      <td class="num">8 000,00</td>
+    </tr>
+  </tfoot>
+</table>
+
+<div class="due">
+  <table>
+    <tr class="total"><td>Razem do zapłaty<span class="en">/Total due</span>:</td><td>8 000,00 EUR</td></tr>
+    <tr><td>Zapłacono<span class="en">/Paid</span>:</td><td>3 000,00 EUR</td></tr>
+    <tr><td>Pozostało do zapłaty<span class="en">/Outstanding</span>:</td><td>5 000,00 EUR</td></tr>
+  </table>
+</div>
+<div class="words"><span class="label">Słownie<span class="en">/In words</span>:</span> osiem tysięcy EUR 0/100<span class="en"> / Eight thousand EUR 0/100</span></div>
+<section class="notes">
+  <div class="label">Adnotacje<span class="en">/Notes</span></div>
+  <ul>
+    <li>Odwrotne obciążenie / Reverse charge</li>
+    <li>np – usługi, o których mowa w art. 100 ust. 1 pkt 4 ustawy o VAT / not subject to Polish VAT: services under art. 100(1)(4) of the Polish VAT Act</li>
+  </ul>
+</section>
+
+<section class="ksef">
+  <div class="warning">Faktura nie została wysłana do KSeF. To jest podgląd, nie faktura.<span class="en"> / The invoice was not sent to KSeF. This is a preview, not an invoice.</span></div>
+</section>
+
+<div class="signatures">
+  <div class="signature">
+    <div class="who"></div>
+    <div class="line">imię, nazwisko i podpis osoby upoważnionej do odebrania dokumentu<span class="en"> / Signature of the person authorised to receive the invoice</span></div>
+  </div>
+  <div class="signature">
+    <div class="who">Jan Kowalski</div>
+    <div class="line">imię, nazwisko i podpis osoby upoważnionej do wystawienia dokumentu<span class="en"> / Signature of the person authorised to issue the invoice</span></div>
+  </div>
+</div>
+</div>
+</body>
+</html>

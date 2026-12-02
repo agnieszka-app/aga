@@ -1,0 +1,7 @@
+{
+  "schema": "vat-refund/v1",
+  "month": "2026-11",
+  "amount": "3000",
+  "days": 40,
+  "recorded_on": "2026-12-05"
+}

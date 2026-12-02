@@ -1,0 +1,44 @@
+{
+  "schema": "sale-invoice/v1",
+  "number": "FV/2026/10/001",
+  "issue_date": "2026-11-03",
+  "service_period": {
+    "from": "2026-10-01",
+    "to": "2026-10-31"
+  },
+  "currency": "EUR",
+  "seller": {
+    "name": "Jan Kowalski",
+    "nip": "5555555555",
+    "address": "Warszawa"
+  },
+  "buyer": {
+    "name": "UAB Example",
+    "country": "LT",
+    "vat_id": "LT123456789",
+    "address": "Vilnius"
+  },
+  "items": [
+    {
+      "name": "Software development services",
+      "quantity": "1",
+      "unit": "service",
+      "net_price": "4000.00"
+    },
+    {
+      "name": "Najem sprzętu",
+      "quantity": "1",
+      "unit": "month",
+      "net_price": "1000.00"
+    }
+  ],
+  "net_total": "5000.00",
+  "vat_treatment": "reverse_charge",
+  "payment": {
+    "due_date": "2026-11-20"
+  },
+  "source": {
+    "file": "FV-2026-10-001.pdf",
+    "sha256": "65e10716f363b5a652c29abf06e4ec50b64951850bf239ce56e5ae4b278b2fbf"
+  }
+}

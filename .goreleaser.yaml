@@ -1,0 +1,98 @@
+# releases aga for macOS, Linux and Windows on a v* tag; on a stable tag the
+# Scoop manifest goes to bucket/ and the Homebrew cask to Casks/ of this
+# repository, which Scoop reads as a bucket and Homebrew as a tap:
+#   scoop bucket add aga https://github.com/agnieszka-app/aga
+#   brew tap agnieszka-app/aga https://github.com/agnieszka-app/aga
+version: 2
+
+project_name: aga
+
+# the completion scripts for the archives, written by a native build on the
+# release runner; the files are overwritten, so nothing is deleted
+before:
+  hooks:
+    - mkdir -p completions
+    - sh -c 'go run . completion bash >completions/aga.bash'
+    - sh -c 'go run . completion zsh >completions/aga.zsh'
+    - sh -c 'go run . completion fish >completions/aga.fish'
+    - sh -c 'go run . completion powershell >completions/aga.ps1'
+
+builds:
+  - binary: aga
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    # the same stamps as make build: aga version shows them
+    ldflags:
+      - -X github.com/agnieszka-app/aga/cmd.version={{.Tag}} -X github.com/agnieszka-app/aga/cmd.gitCommit={{.ShortCommit}} -X github.com/agnieszka-app/aga/cmd.buildDate={{.Date}}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    # files replaces GoReleaser's defaults, of which LICENSE and README.md are
+    # the ones here; the scripts are named, so a stale extra never ships
+    files:
+      - LICENSE
+      - README.md
+      - completions/aga.bash
+      - completions/aga.zsh
+      - completions/aga.fish
+      - completions/aga.ps1
+
+checksum:
+  name_template: checksums.txt
+
+release:
+  # the public repository whatever the checkout's origin is: the cask and the
+  # Scoop manifest take their download urls from it
+  github:
+    owner: agnieszka-app
+    name: aga
+  # v0.1.0-rc1 and the like are pre-releases
+  prerelease: auto
+
+# no depends on git: a second git from Scoop would sit next to one from
+# winget; the README asks for Git first, and aga says when it is missing
+scoops:
+  - name: aga
+    repository:
+      owner: agnieszka-app
+      name: aga
+      branch: main
+    directory: bucket
+    # a pre-release tag (v0.1.0-rc1) updates no manifest: Scoop offers stable
+    # versions only, and a release candidate is checked from its archives
+    skip_upload: auto
+    homepage: https://github.com/agnieszka-app/aga
+    description: Agnieszka - Polish ryczałt books, FA(3) invoices and KSeF 2.0 from the command line
+
+# one cask for macOS and Linux, amd64 and arm64; installed by its full name,
+# which trusts this cask and not the whole tap:
+#   brew install --cask agnieszka-app/aga/aga
+homebrew_casks:
+  - name: aga
+    repository:
+      owner: agnieszka-app
+      name: aga
+      branch: main
+    directory: Casks
+    # like the Scoop manifest: a pre-release tag updates no cask
+    skip_upload: auto
+    homepage: https://github.com/agnieszka-app/aga
+    description: Agnieszka - Polish ryczałt books, FA(3) invoices and KSeF 2.0 from the command line
+    completions:
+      bash: completions/aga.bash
+      zsh: completions/aga.zsh
+      fish: completions/aga.fish
+    # aga is not signed, and macOS refuses a quarantined unsigned binary; the
+    # hook clears the flag brew's download put on the staged binary, which
+    # brew links into its bin (the owner's choice, 2026-12-02)
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/aga"]
+          end

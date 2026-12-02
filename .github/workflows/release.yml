@@ -1,0 +1,42 @@
+# on a v* tag: the test workflow, then GoReleaser publishes the archives and,
+# on a stable tag, commits the Scoop manifest to bucket/ and the Homebrew cask
+# to Casks/ on main; only where the repository variable FULL_CI is true,
+# elsewhere a tag runs nothing
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: vars.FULL_CI == 'true'
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    # the skipped test already skips this job; kept for the reader
+    if: vars.FULL_CI == 'true'
+    # CGO_ENABLED=0 cross-compiles every archive the same from any runner; arm64 costs less
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          # the version the local checks use, so both write the same cask
+          version: v2.20.3
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

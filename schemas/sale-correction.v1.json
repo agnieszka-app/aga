@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agnieszka-app/aga/schemas/sale-correction.v1.json",
+  "title": "sale-correction/v1",
+  "description": "A correction invoice (faktura korygująca, FA(3) KOR) of a sale aga issued through KSeF, as aga books it: the change of each item's net amount and, for a correction of the buyer's name or address, the buyer after it. Money is decimal strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "number", "issue_date", "booked_on", "ksef_number", "corrects", "reason", "currency", "source"],
+  "properties": {
+    "schema": { "const": "sale-correction/v1" },
+    "number": { "type": "string", "minLength": 1 },
+    "issue_date": { "$ref": "#/$defs/date" },
+    "booked_on": { "$ref": "#/$defs/date", "description": "The day aga booked the correction: the entry date of its register line" },
+    "ksef_number": { "$ref": "#/$defs/ksef" },
+    "corrects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "issue_date", "ksef_number", "period"],
+      "properties": {
+        "number": { "type": "string", "minLength": 1 },
+        "issue_date": { "$ref": "#/$defs/date" },
+        "ksef_number": { "$ref": "#/$defs/ksef" },
+        "period": { "type": "string", "pattern": "^\\d{4}-\\d{2}$", "description": "The month of the original's services" }
+      }
+    },
+    "cause": {
+      "enum": ["mistake", "later"],
+      "description": "Set when amounts change: mistake corrects the original month (TypKorekty 1), later the month of the correction (TypKorekty 2)"
+    },
+    "reason": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "exchange_rate": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "a correction of a Polish invoice in another currency than PLN: the corrected invoice's printed rate (art. 31b ust. 1); absent otherwise" },
+    "items": {
+      "type": "array",
+      "description": "The items whose net amount changes, by their number on the original from 1",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "net_before", "net_after"],
+        "properties": {
+          "item": { "type": "integer", "minimum": 1 },
+          "net_before": { "$ref": "#/$defs/money" },
+          "net_after": { "$ref": "#/$defs/money" },
+          "vat_rate_before": { "enum": ["23", "8", "5"], "description": "a domestic line's rate before the correction; with vat_rate_after on every item of a correction with vat_before and vat_after" },
+          "vat_rate_after": { "enum": ["23", "8", "5"], "description": "its rate after; another than before for a correction of the rate itself, whose net may then stay the same" }
+        }
+      }
+    },
+    "vat_before": { "$ref": "#/$defs/rate_vat_list", "description": "a domestic sale's net and VAT per rate before the correction, as printed; absent on an np correction" },
+    "vat_after": { "$ref": "#/$defs/rate_vat_list", "description": "a domestic sale's net and VAT per rate after the correction, as printed" },
+    "renamed": {
+      "type": "array",
+      "description": "The items, by their number on the original from 1, whose text the correction changes without changing their net amount",
+      "items": { "type": "integer", "minimum": 1 }
+    },
+    "buyer": {
+      "type": "object",
+      "description": "The buyer's name and address after a correction of them (Podmiot2K); the VAT ID never changes",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "address": { "type": "string" }
+      }
+    },
+    "followed_by": { "type": "string", "minLength": 1, "description": "The new invoice replacing an invoice corrected to zero" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "sha256"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "$defs": {
+    "rate_vat_list": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rate", "net", "vat"],
+        "properties": {
+          "rate": { "enum": ["23", "8", "5"] },
+          "net": { "$ref": "#/$defs/money" },
+          "vat": { "$ref": "#/$defs/money" },
+          "vat_pln": { "$ref": "#/$defs/money", "description": "the rate's VAT in PLN, on a correction of an invoice in another currency than PLN" }
+        }
+      }
+    },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "money": { "type": "string", "pattern": "^\\d+(\\.\\d{1,2})?$" },
+    "ksef": { "type": "string", "pattern": "^\\d{10}-\\d{8}-[0-9A-F]{12}-[0-9A-F]{2}$" }
+  }
+}

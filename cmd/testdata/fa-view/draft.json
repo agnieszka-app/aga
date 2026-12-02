@@ -1,0 +1,75 @@
+{
+  "schema": "invoice-view/v1",
+  "number": "FV/2026/10/001",
+  "issue_date": "2026-10-31",
+  "service_period": {
+    "from": "2026-10-01",
+    "to": "2026-10-31"
+  },
+  "currency": "EUR",
+  "seller": {
+    "name": "Jan Kowalski Software",
+    "vat_id": "PL5555555555",
+    "nip": "5555555555",
+    "country": "PL",
+    "address": [
+      "ul. Prosta 1/2",
+      "00-001 Warszawa"
+    ]
+  },
+  "buyer": {
+    "name": "UAB Example",
+    "vat_id": "LT123456789",
+    "country": "LT",
+    "address": [
+      "Gedimino pr. 1",
+      "01103 Vilnius"
+    ]
+  },
+  "items": [
+    {
+      "number": 1,
+      "name": "Software development services, October 2026",
+      "quantity": "1",
+      "unit": "service",
+      "net_price": "8000.00",
+      "net_amount": "8000.00",
+      "vat_rate": "np",
+      "vat_amount": "0.00",
+      "gross_amount": "8000.00"
+    }
+  ],
+  "net_total": "8000.00",
+  "amount_due": "8000.00",
+  "vat_treatment": "reverse_charge",
+  "notes": [
+    "Odwrotne obciążenie / Reverse charge",
+    "np – usługi, o których mowa w art. 100 ust. 1 pkt 4 ustawy o VAT / not subject to Polish VAT: services under art. 100(1)(4) of the Polish VAT Act"
+  ],
+  "payment": {
+    "method": "transfer",
+    "due_date": "2026-11-14",
+    "bank_account": "PL61109010140000071219812874",
+    "swift": "WBKPPLPP",
+    "bank_name": "Santander Bank Polska S.A."
+  },
+  "ksef": {
+    "status": "draft"
+  },
+  "source": {
+    "file": "fv.xml",
+    "sha256": "a438753b4571438c135c31b775451502b86b3892e8ce4dd2f7e26f3ed66df532"
+  },
+  "rate_summary": [
+    {
+      "vat_rate": "np",
+      "net": "8000.00",
+      "vat": "0.00",
+      "gross": "8000.00"
+    }
+  ],
+  "amount_due_words": {
+    "pl": "osiem tysięcy EUR 0/100",
+    "en": "Eight thousand EUR 0/100"
+  }
+}

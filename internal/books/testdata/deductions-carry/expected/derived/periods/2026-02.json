@@ -1,0 +1,228 @@
+{
+  "schema": "period/v1",
+  "period": "2026-02",
+  "status": "open",
+  "inputs_hash": "16e705b478cb41154f4e51d3f5cbdec0ec731727c53809994071e2c873d60550",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2026-01",
+    "zus_type": "preferential",
+    "sickness_insurance": false,
+    "vat_method": "cash",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [],
+  "sales": [
+    {
+      "invoice": {
+        "schema": "sale-invoice/v1",
+        "number": "FV/2026/02/001",
+        "issue_date": "2026-03-02",
+        "service_period": {
+          "from": "2026-02-01",
+          "to": "2026-02-28"
+        },
+        "currency": "PLN",
+        "seller": {
+          "name": "Jan Kowalski",
+          "nip": "5555555555",
+          "address": "Warszawa"
+        },
+        "buyer": {
+          "name": "UAB Example",
+          "country": "LT",
+          "vat_id": "LT123456789",
+          "address": "Vilnius"
+        },
+        "items": [
+          {
+            "name": "Software development services",
+            "quantity": "1",
+            "unit": "service",
+            "net_price": "1000.00"
+          }
+        ],
+        "net_total": "1000.00",
+        "vat_treatment": "reverse_charge",
+        "payment": {
+          "due_date": "2026-10-20"
+        },
+        "source": {
+          "file": "FV-2026-02-001.pdf",
+          "sha256": "93c62aee4c3bd5254d364652543d3dcd525882261cbe5cff2846dce6e9f4cdc5"
+        }
+      },
+      "meta": {
+        "schema": "import-meta/v1",
+        "invoice": "FV/2026/02/001",
+        "imported_on": "2026-03-02",
+        "source_file": "FV-2026-02-001.pdf"
+      },
+      "ksef_number": "K-2",
+      "rates": [
+        {
+          "item": 1,
+          "name": "Software development services",
+          "quantity": "1",
+          "net_price": "1000.00",
+          "rate": "0.12",
+          "source": "default"
+        }
+      ],
+      "payments": null,
+      "paid": "0.00",
+      "pit_period": "2026-02",
+      "pit": {
+        "amount": "1000.00",
+        "rate": {
+          "table": "PLN",
+          "effective_date": "2026-02-28",
+          "rate": "1.0000"
+        },
+        "pln": "1000.00"
+      },
+      "pit_by_rate": [
+        {
+          "rate": "0.12",
+          "amount": "1000.00"
+        }
+      ],
+      "vat": [
+        {
+          "tax_point": "2026-02-28",
+          "period": "2026-02",
+          "cause": "completion",
+          "amount": "1000.00",
+          "rate": {
+            "table": "PLN",
+            "effective_date": "2026-02-28",
+            "rate": "1.0000"
+          },
+          "pln": "1000.00"
+        }
+      ],
+      "fx_differences": []
+    }
+  ],
+  "register": [
+    {
+      "lp": 1,
+      "entry_date": "2026-03-02",
+      "revenue_date": "2026-02-28",
+      "document": "FV/2026/02/001",
+      "rate": "0.12",
+      "amount": "1000.00"
+    }
+  ],
+  "pit": {
+    "period": "2026-02",
+    "status": "ok",
+    "rate": "0.12",
+    "revenue": "1000.00",
+    "social_paid": "1600.00",
+    "health_paid": "800.00",
+    "health_paid_half": "400.00",
+    "carry_in": "2000.00",
+    "base": "0",
+    "tax": "0",
+    "carry_out": "3000.00",
+    "due": "2026-03-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "1000.00",
+        "carry_in": "1000.00",
+        "social": "0.00",
+        "health": "0.00",
+        "base": "0",
+        "tax": "0.00"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2026-02",
+    "zus_type": "preferential",
+    "social_base": "1441.80",
+    "expected": {
+      "pension": "281.44",
+      "disability": "115.34",
+      "sickness": "0.00",
+      "accident": "24.08",
+      "social_total": "420.86",
+      "labour_fund": "0.00",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "0.00",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "1600.00",
+      "labour_fund": "0.00",
+      "health": "800.00"
+    },
+    "difference": {
+      "social": "1179.14",
+      "labour_fund": "0.00",
+      "health": "316.05"
+    },
+    "due": "2026-03-20"
+  },
+  "vat": {
+    "rows": [
+      {
+        "invoice": "FV/2026/02/001",
+        "ksef_number": "K-2",
+        "buyer_country": "LT",
+        "buyer_vat_id": "123456789",
+        "buyer_name": "UAB Example",
+        "issue_date": "2026-03-02",
+        "sale_date": "2026-02-28",
+        "tax_point": "2026-02-28",
+        "cause": "completion",
+        "k_11": "1000.00",
+        "k_12": "1000.00"
+      }
+    ],
+    "p_11": "1000",
+    "p_12": "1000",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2026-03-25"
+  },
+  "vat_ue": {
+    "services": [
+      {
+        "country": "LT",
+        "vat_id": "123456789",
+        "amount": "1000"
+      }
+    ],
+    "due": "2026-03-25"
+  },
+  "korekta_needed": [],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2026-03-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2026-03-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2026-03-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2026-03-25",
+      "nominal": true
+    }
+  ],
+  "problems": []
+}

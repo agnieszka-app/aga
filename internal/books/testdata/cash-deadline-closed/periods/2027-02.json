@@ -1,0 +1,312 @@
+{
+  "schema": "period/v1",
+  "period": "2027-02",
+  "status": "closed",
+  "version": 1,
+  "inputs_hash": "3f2154391650d0da33d7ea5d93b4556861bca834b6447fba1a7054eec85de3e4",
+  "input_commit": "golden",
+  "taxpayer_nip": "5555555555",
+  "settings": {
+    "from": "2025-01",
+    "zus_type": "full",
+    "sickness_insurance": true,
+    "vat_method": "accrual",
+    "eu_services_vat_tax_point": "completion"
+  },
+  "fx": [
+    {
+      "currency": "EUR",
+      "table": "21/A/NBP/2027",
+      "effective_date": "2027-01-29",
+      "rate": "4.2129",
+      "used_for": [
+        "pit"
+      ]
+    },
+    {
+      "currency": "EUR",
+      "table": "23/A/NBP/2027",
+      "effective_date": "2027-02-02",
+      "rate": "4.2202",
+      "used_for": [
+        "pit"
+      ]
+    }
+  ],
+  "sales": [
+    {
+      "invoice": {
+        "schema": "sale-invoice/v1",
+        "number": "FV/2025/01/001",
+        "issue_date": "2025-02-03",
+        "service_period": {
+          "from": "2025-01-01",
+          "to": "2025-01-31"
+        },
+        "currency": "EUR",
+        "seller": {
+          "name": "Jan Kowalski",
+          "nip": "5555555555",
+          "address": "Warszawa"
+        },
+        "buyer": {
+          "name": "UAB Example",
+          "country": "LT",
+          "vat_id": "LT123456789",
+          "address": "Vilnius"
+        },
+        "items": [
+          {
+            "name": "Software development services",
+            "quantity": "1",
+            "unit": "service",
+            "net_price": "1000.00"
+          }
+        ],
+        "net_total": "1000.00",
+        "vat_treatment": "reverse_charge",
+        "payment": {
+          "due_date": "2026-10-20"
+        },
+        "source": {
+          "file": "FV-2025-01-001.pdf",
+          "sha256": "bc4f19cb377a4b04a96f611cef9d3e02861939d7bc18b8362c4f48c2d0fca419"
+        }
+      },
+      "meta": {
+        "schema": "import-meta/v1",
+        "invoice": "FV/2025/01/001",
+        "imported_on": "2025-02-03",
+        "source_file": "FV-2025-01-001.pdf"
+      },
+      "rates": [
+        {
+          "item": 1,
+          "name": "Software development services",
+          "quantity": "1",
+          "net_price": "1000.00",
+          "rate": "0.12",
+          "source": "default"
+        }
+      ],
+      "payments": [
+        {
+          "schema": "payment/v1",
+          "invoice": "FV/2025/01/001",
+          "date": "2025-03-10",
+          "amount": "200.00",
+          "currency": "EUR",
+          "seq": 1
+        },
+        {
+          "schema": "payment/v1",
+          "invoice": "FV/2025/01/001",
+          "date": "2027-02-01",
+          "amount": "100.00",
+          "currency": "EUR",
+          "seq": 2
+        },
+        {
+          "schema": "payment/v1",
+          "invoice": "FV/2025/01/001",
+          "date": "2027-02-03",
+          "amount": "100.00",
+          "currency": "EUR",
+          "seq": 3
+        }
+      ],
+      "paid": "400.00",
+      "pit_method": "cash",
+      "pit_portions": [
+        {
+          "date": "2027-02-01",
+          "period": "2027-02",
+          "cause": "payment",
+          "amount": "100.00",
+          "rate": {
+            "table": "21/A/NBP/2027",
+            "effective_date": "2027-01-29",
+            "rate": "4.2129"
+          },
+          "pln": "421.29",
+          "by_rate": [
+            {
+              "rate": "0.12",
+              "amount": "421.29"
+            }
+          ],
+          "payment_seq": 2
+        },
+        {
+          "date": "2027-02-03",
+          "period": "2027-02",
+          "cause": "payment",
+          "amount": "100.00",
+          "rate": {
+            "table": "23/A/NBP/2027",
+            "effective_date": "2027-02-02",
+            "rate": "4.2202"
+          },
+          "pln": "422.02",
+          "by_rate": [
+            {
+              "rate": "0.12",
+              "amount": "422.02"
+            }
+          ],
+          "payment_seq": 3
+        },
+        {
+          "date": "2027-02-03",
+          "period": "2027-02",
+          "cause": "deadline",
+          "amount": "600.00",
+          "rate": {
+            "table": "23/A/NBP/2027",
+            "effective_date": "2027-02-02",
+            "rate": "4.2202"
+          },
+          "pln": "2532.12",
+          "by_rate": [
+            {
+              "rate": "0.12",
+              "amount": "2532.12"
+            }
+          ]
+        }
+      ],
+      "vat": [
+        {
+          "tax_point": "2025-01-31",
+          "period": "2025-01",
+          "cause": "completion",
+          "amount": "1000.00"
+        }
+      ],
+      "fx_differences": []
+    }
+  ],
+  "register": [
+    {
+      "lp": 1,
+      "entry_date": "2027-02-01",
+      "revenue_date": "2027-02-01",
+      "document": "FV/2025/01/001",
+      "rate": "0.12",
+      "amount": "421.29",
+      "notes": "wpłata 2027-02-01",
+      "pit_cause": "payment"
+    },
+    {
+      "lp": 2,
+      "entry_date": "2027-02-03",
+      "revenue_date": "2027-02-03",
+      "document": "FV/2025/01/001",
+      "rate": "0.12",
+      "amount": "2532.12",
+      "notes": "upływ 2 lat od wystawienia 2025-02-03",
+      "pit_cause": "deadline"
+    },
+    {
+      "lp": 3,
+      "entry_date": "2027-02-03",
+      "revenue_date": "2027-02-03",
+      "document": "FV/2025/01/001",
+      "rate": "0.12",
+      "amount": "422.02",
+      "notes": "wpłata 2027-02-03",
+      "pit_cause": "payment"
+    }
+  ],
+  "pit": {
+    "period": "2027-02",
+    "status": "ok",
+    "rate": "0.12",
+    "revenue": "3375.43",
+    "social_paid": "0.00",
+    "health_paid": "0.00",
+    "health_paid_half": "0.00",
+    "carry_in": "0.00",
+    "base": "3375",
+    "tax": "405",
+    "carry_out": "0.00",
+    "due": "2027-03-20",
+    "by_rate": [
+      {
+        "rate": "0.12",
+        "revenue": "3375.43",
+        "carry_in": "0.00",
+        "social": "0.00",
+        "health": "0.00",
+        "base": "3375",
+        "tax": "405.00"
+      }
+    ]
+  },
+  "zus": {
+    "period": "2027-02",
+    "zus_type": "full",
+    "social_base": "5652.00",
+    "expected": {
+      "pension": "1103.27",
+      "disability": "452.16",
+      "sickness": "138.47",
+      "accident": "94.39",
+      "social_total": "1788.29",
+      "labour_fund": "138.47",
+      "health": "483.95"
+    },
+    "health_bracket": {
+      "basis": "3375.43",
+      "up_to": "60000.00",
+      "base_fraction": "0.6"
+    },
+    "paid": {
+      "social": "0.00",
+      "labour_fund": "0.00",
+      "health": "0.00"
+    },
+    "difference": {
+      "social": "-1788.29",
+      "labour_fund": "-138.47",
+      "health": "-483.95"
+    },
+    "due": "2027-03-20"
+  },
+  "vat": {
+    "rows": [],
+    "p_11": "0",
+    "p_12": "0",
+    "vat_due": "0",
+    "pending": [],
+    "due": "2027-03-25"
+  },
+  "vat_ue": {
+    "services": [],
+    "due": "2027-03-25"
+  },
+  "korekta_needed": [],
+  "deadlines": [
+    {
+      "what": "PPE (ryczałt advance)",
+      "due": "2027-03-20",
+      "nominal": true
+    },
+    {
+      "what": "ZUS DRA",
+      "due": "2027-03-20",
+      "nominal": true
+    },
+    {
+      "what": "JPK_V7M",
+      "due": "2027-03-25",
+      "nominal": true
+    },
+    {
+      "what": "VAT-UE",
+      "due": "2027-03-25",
+      "nominal": true
+    }
+  ],
+  "problems": []
+}

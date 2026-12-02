@@ -1,0 +1,51 @@
+{
+  "schema": "fx-rates/v1",
+  "source": "nbp",
+  "currency": "USD",
+  "covered": {
+    "from": "2026-08-24",
+    "to": "2026-09-02"
+  },
+  "rates": [
+    {
+      "table": "161/A/NBP/2026",
+      "effective_date": "2026-08-24",
+      "rate": "3.8024"
+    },
+    {
+      "table": "162/A/NBP/2026",
+      "effective_date": "2026-08-25",
+      "rate": "3.8025"
+    },
+    {
+      "table": "163/A/NBP/2026",
+      "effective_date": "2026-08-26",
+      "rate": "3.8026"
+    },
+    {
+      "table": "164/A/NBP/2026",
+      "effective_date": "2026-08-27",
+      "rate": "3.8027"
+    },
+    {
+      "table": "165/A/NBP/2026",
+      "effective_date": "2026-08-28",
+      "rate": "3.8028"
+    },
+    {
+      "table": "166/A/NBP/2026",
+      "effective_date": "2026-08-31",
+      "rate": "3.8031"
+    },
+    {
+      "table": "167/A/NBP/2026",
+      "effective_date": "2026-09-01",
+      "rate": "3.8001"
+    },
+    {
+      "table": "168/A/NBP/2026",
+      "effective_date": "2026-09-02",
+      "rate": "3.8002"
+    }
+  ]
+}
