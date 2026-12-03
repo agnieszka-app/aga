@@ -91,7 +91,7 @@ needed.
 
 `.github/workflows/test.yml` runs `go vet ./...` for Linux, macOS and Windows, `go test ./...`
 and govulncheck. With the repository variable `FULL_CI` set to `true` it runs on every push to
-main and on a `v*` tag, on Linux, macOS and Windows; without it, by hand on ubuntu-24.04-arm
+main, on Linux, macOS and Windows; without it, by hand on ubuntu-24.04-arm
 only, and the suite on Windows runs in a Windows VM before a release, with
 `go test -timeout 40m ./...` as CI runs it: `cmd` alone takes about 15 minutes in an ARM64 VM,
 past `go test`'s default 10, and the step took 29 minutes on GitHub's Windows runner. The repository's `.gitattributes` checks every text file out with LF, so the goldens compare byte for byte under Git for Windows too. On Windows the e2e

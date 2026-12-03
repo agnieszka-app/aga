@@ -85,10 +85,10 @@ every suggested `books`, `invoice` and `ksef` command are explained by `explainA
 
 ## Releases
 
-Where the repository variable `FULL_CI` is `true`, a `v*` tag runs
-`.github/workflows/release.yml`: `go vet`, the tests and govulncheck on Linux, macOS and Windows
-(`.github/workflows/test.yml`, which also runs on every push to main and by hand),
-then GoReleaser (`.goreleaser.yaml`) builds the archives for the three systems, amd64 and arm64,
+Where the repository variable `FULL_CI` is `true`, every push to main runs `go vet`, the tests and
+govulncheck on Linux, macOS and Windows (`.github/workflows/test.yml`, also by hand), and a `v*`
+tag, put on a commit whose run passed, runs `.github/workflows/release.yml`, which does not test
+again: GoReleaser (`.goreleaser.yaml`) builds the archives for the three systems, amd64 and arm64,
 with the Makefile's version stamps and the bash, zsh, fish and PowerShell completion scripts
 (`aga completion`, run by a hook before the builds), publishes them on the GitHub release (a
 `-rc` tag as a pre-release), and, for a stable tag only, commits the Scoop manifest to

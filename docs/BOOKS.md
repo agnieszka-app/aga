@@ -2431,6 +2431,43 @@ aga books set-fx FV/2026/09/001 --payment 2026-10-14 --auto
 - **Refused:** a PLN invoice, a purchase, a payment before the books start, and with
   `--no-fx-difference` a payment beyond the invoice total.
 
+### A payment into a PLN account
+
+A buyer pays an invoice in EUR (or another currency) into an account kept in PLN: the bank buys
+the currency at its own rate and credits złoty. aga computes every difference at NBP's rate for
+the payment date, which is right for a payment that stays in the currency. Art. 24c ust. 2 and 3
+take the rate the bank actually applied, and NBP's only when there is none (ust. 4), so the
+difference of a converted payment is the złoty of the conversion less the same amount at the
+invoice's rate. Set it yourself:
+
+```bash
+# 1 000 EUR invoiced at NBP 4.3000 (4 300.00 PLN of revenue); the bank bought them at 4.2500
+aga books pay FV/2026/10/001 --date 2026-11-05 --amount 1000
+aga books set-fx FV/2026/10/001 --payment 2026-11-05 --difference -50.00 \
+  --reason "bank conversion: 1000 EUR at 4.2500 = 4250.00 PLN"
+```
+
+- **The amount** is what the buyer paid in the currency, so the invoice counts as paid: aga
+  takes the payment of an invoice in another currency in that currency (a Polish invoice's VAT
+  in PLN aside). Record the amount the buyer sent, also when the bank's fee leaves you less.
+- **The invoice's rate** is the NBP rate its revenue was converted at: `books period show` of
+  the month its revenue arose lists it with the invoices it was used for. A part payment
+  compares its own amount at that rate.
+- **The złoty** are the bank's conversion: the amount converted at its rate, as its confirmation
+  of the payment shows, before any fee it names on its own. A fee the bank names ("prowizja") is
+  no part of the difference, and under ryczałt no cost either. Its margin within the rate is
+  part of the rate actually applied: never work a fee out of the gap to NBP's rate. The same
+  4 250.00 PLN credited gives −50.00 when the confirmation says 1 000 EUR at 4.2500, and −20.00
+  when it says 1 000 EUR at 4.2800, 4 280.00 PLN, less a fee of 30.00. No ruling was found on the
+  bank's margin itself. The closest are 0115-KDIT3.4011.316.2026.1.KP, a ryczałt taxpayer whose
+  operator's rate had its fee built in (it decided other questions), and
+  0112-KDWL.4011.91.2023.2.JK, which compares with the złoty that reach the account.
+- **The account** for EUR invoices may be kept in PLN: `invoice profile set --bank-account`
+  takes it as given, and aga never asks what currency an account is kept in.
+- **Under kasowy PIT** the payment is revenue at NBP's rate and has no difference; `set-fx`
+  refuses one. Whether a bank's conversion gives one is an open question (see [Open questions
+  for your accountant](#open-questions-for-your-accountant)).
+
 ## Kasowy PIT
 
 By default revenue arises at the end of the service period (accrual). With kasowy PIT (art. 14c
@@ -2642,7 +2679,7 @@ All other commands refuse to run while the books directory has uncommitted chang
 | VAT-UE | part E, per buyer VAT ID, sum of net PLN in whole PLN, rounded once per buyer; an invoice cancelled in its own month (mistake corrections to exactly zero in the invoice currency) is left out, any other total at 0 or below is written; a correction is a VAT-UEK(5) with the buyers that differ from what was filed, as filed and as now | art. 100 ustawy o VAT; VAT-UE(5) and VAT-UEK(5) schemas (crd.gov.pl/wzor/2021/01/12/10293, /2021/01/26/10316) |
 | ZUS DRA file | KEDU 5.7: the DRA of a payer paying only for themselves, with a granted holiday's two RCA and a Mały ZUS Plus first month's cz. II; a korekta is the whole set again under a higher identifier (01–39); NIP, REGON and PESEL identify the payer | ZUS, EWD 2.27 and its Załącznik nr 1; ZUS guides "ZUS DRA – deklaracja rozliczeniowa", "Ogólne zasady wypełniania i korygowania dokumentów ubezpieczeniowych", the wakacje składkowe and cz. II instructions |
 | Ryczałt rate | per invoice item, from `--item-rate`, `--rate`, a settings rule or `ryczalt_rate`, stored at import; an invoice line is split by rate, each rate's net converted separately and reconciled to the invoice total | art. 12 ust. 1 ustawy o zryczałtowanym podatku (rates); every invoice is assumed to be business revenue |
-| Exchange differences (różnice kursowe) | for each payment, paid amount (up to the invoice total) × rate for the payment date − the same amount × the invoice's PIT rate; a register line in the payment month at the invoice's ryczałt rates (split in the proportion of its net per rate), booked on an internal document (dowód wewnętrzny) `DW/RK/P/<invoice>` (`/2`, `/3` for the later payments with a difference; a number filed in a closed month is never reused); negative differences reduce revenue; VAT is not affected; stored with the payment, where you may set your own (see [Exchange differences of payments](#exchange-differences-of-payments)); under kasowy PIT none for payments up to the two-year deadline, against the deadline rate for later ones | art. 24c ustawy o PIT, applied to ryczałt by art. 6 ust. 1c ustawy o zryczałtowanym podatku |
+| Exchange differences (różnice kursowe) | for each payment, paid amount (up to the invoice total) × rate for the payment date − the same amount × the invoice's PIT rate; a register line in the payment month at the invoice's ryczałt rates (split in the proportion of its net per rate), booked on an internal document (dowód wewnętrzny) `DW/RK/P/<invoice>` (`/2`, `/3` for the later payments with a difference; a number filed in a closed month is never reused); negative differences reduce revenue; VAT is not affected; stored with the payment, where you may set your own (see [Exchange differences of payments](#exchange-differences-of-payments)); the rate for the payment date is NBP's, right for a payment that stays in the currency; one the bank converts into PLN takes the rate it actually applied, which you set (see [A payment into a PLN account](#a-payment-into-a-pln-account)); under kasowy PIT none for payments up to the two-year deadline, against the deadline rate for later ones | art. 24c ust. 2–4 ustawy o PIT, applied to ryczałt by art. 6 ust. 1c ustawy o zryczałtowanym podatku |
 | PPE base | revenue of the month (register, including correction and exchange-difference lines) − social ZUS **paid** in the month − 50% of health **paid** in the month; deductions larger than the revenue carry to the next months of the year, from the carry a closed month was filed with | art. 11 ust. 1 ustawy o zryczałtowanym podatku |
 | Deductions with several rates | split in the ratio of the month's revenue per rate; each rate's base rounded to whole PLN, its tax = base × rate unrounded, the tax due the rounded sum | art. 11 ust. 3 ustawy o zryczałtowanym podatku (ratio in the tax year); the month's ratio as iFirma and inFakt apply it to advances |
 | Negative revenue at a rate | in a year with several rates, a month whose revenue at a rate is negative (typically an exchange loss with no new revenue at that rate) has no PPE and cannot close; only the deductions wait. A year with one rate carries a negative month with the deductions, as before | no source settles it; art. 6 ust. 1c sets only the tax year of an exchange loss |
@@ -2694,6 +2731,10 @@ All other commands refuse to run while the books directory has uncommitted chang
   service invoiced in a cash January, and the exchange difference of a payment after the two-year
   deadline, are aga's readings of art. 14c, art. 5 of Dz.U. 2024 poz. 1593 and art. 24c; no
   ruling was found for either.
+- **A bank's conversion under kasowy PIT:** a payment in the currency that the bank converts into
+  PLN is revenue at NBP's rate of the business day before it (art. 11a), and aga books no
+  exchange difference. Art. 24c compares the rate the bank actually applied with that rate, and
+  they may differ; no ruling was found. Is there a difference, and how is it booked?
 
 - **JPK_EWP rows aga derives:** an exchange difference on an internal document names no
   counterparty and no KSeF number (the 2025 register regulation, Dz.U. 2025 poz. 1294, leaves the

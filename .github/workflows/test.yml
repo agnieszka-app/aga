@@ -1,14 +1,12 @@
-# vet, test and govulncheck; the release workflow calls it on a v* tag before
-# it builds anything. With the repository variable FULL_CI set to true it runs
-# on every push to main, on every system aga ships for; without it it runs by
-# hand only, as one Linux job, and macOS and Windows are tested locally
+# vet, test and govulncheck. With the repository variable FULL_CI set to true
+# it runs on every push to main, on every system aga ships for; without it it
+# runs by hand only, as one Linux job, and macOS and Windows are tested locally
 name: test
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
