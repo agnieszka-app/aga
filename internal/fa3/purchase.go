@@ -400,7 +400,6 @@ func purchaseLines(rows []pWiersz, totals map[string]decimal.Decimal, corrects *
 	return lines, nil
 }
 
-// summaryLines is one line per rate from the totals, named name
 // CorrectionLineName names the line aga makes at each rate of a correction
 // read from KSeF, which gives only the differences per rate: stored in
 // English with the purchase, shown in the output language
@@ -408,6 +407,7 @@ func CorrectionLineName(number string) i18n.Msg {
 	return i18n.M("correction of invoice %s", number)
 }
 
+// summaryLines is one line per rate from the totals, named name
 func summaryLines(totals map[string]decimal.Decimal, name string) ([]books.PurchaseLine, error) {
 	var lines []books.PurchaseLine
 	for _, pr := range purchaseRates {

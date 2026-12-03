@@ -5,6 +5,9 @@ businesses abroad, in the EU and outside it, in any currency NBP publishes in ta
 Poland, with Polish VAT, in PLN or another currency, or exempt from VAT under art. 113: git-backed books, FA(3) invoices sent through KSeF 2.0, and the
 invoices issued to you in KSeF.
 
+Website: [agnieszka.app](https://agnieszka.app/en/), in Polish at
+[agnieszka.app](https://agnieszka.app/).
+
 > **Use at your own risk.** aga is not tax or legal advice and comes with no
 > warranty, as far as the law allows. Invoices sent to the production KSeF are
 > issued with legal effect.
