@@ -1142,8 +1142,9 @@ date you received it (art. 106na ust. 3):
   months the booking would change. The answers: `y` books it, `s` skips it (aga asks the reason),
   `N` or an empty line leaves it waiting, `q` stops the walk; changes such as
   `1=half 2=none 3=asset 4=noasset in=2026-12` (`in=earliest` for the first possible month) change
-  the lines and show the purchase again. Polish output takes its own letters too
-  (`t`, `p`, `k`). For one purchase the same changes are flags,
+  the lines and show the purchase again. The answers are the same in every output language:
+  Polish output names them too (`y`, `s`, `N`, `q`), and a yes/no question asks `[y/N]`, where
+  only `y` or `yes` is yes. For one purchase the same changes are flags,
   `--line N=full|half|none|asset|noasset`, `--fixed-asset N`, `--deduct-in YYYY-MM|earliest`, and
   `--yes` books it as shown; the walk takes neither, and piped answers drive it. The end of input
   leaves the purchase and ends the walk. Advance and settlement invoices, the margin scheme and

@@ -709,7 +709,7 @@ func confirmWith(s ioStreams, p cli.Painter, question string) bool {
 		return false
 	}
 	switch strings.ToLower(answer) {
-	case "y", "yes", "t", "tak": // yes in every output language
+	case "y", "yes": // the same in every output language
 		return true
 	}
 	return false

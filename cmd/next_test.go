@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/agnieszka-app/aga/internal/i18n"
 	"github.com/agnieszka-app/aga/internal/testenv"
 
 	"github.com/stretchr/testify/assert"
@@ -47,6 +48,18 @@ func TestNext_NoBooks(t *testing.T) {
 	assert.Contains(t, out, "$ aga next --books-dir "+userShell.path(missing)+"   # then see what comes after\n")
 	assert.Contains(t, out, "     --books-dir           directory for the new books, new or empty")
 	assert.NotContains(t, out, "~/books")
+}
+
+// Polish output links to the Polish start page's form, at the site's root
+func TestNext_NoBooksPolishForm(t *testing.T) {
+	testenv.SetHome(t, t.TempDir())
+	t.Chdir(t.TempDir())
+	withLanguage(t)
+	i18n.Set(i18n.PL)
+
+	out := runNext(t)
+	assert.Contains(t, out, "   formularz na https://agnieszka.app/start/#books-init pyta o Twoją działalność i tworzy Twoje polecenie books init, podając, skąd wziąć każdą wartość\n")
+	assert.NotContains(t, out, "/en/start/")
 }
 
 // on Windows the commands are PowerShell's: $HOME instead of ~, ; instead of

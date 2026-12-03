@@ -17,10 +17,10 @@ func TestParsePurchaseAnswer(t *testing.T) {
 		walk bool
 		want answerKind
 	}{
-		{"y", false, answerBook}, {"YES", false, answerBook}, {"t", false, answerBook}, {"tak", false, answerBook},
-		{"s", false, answerSkip}, {"p", false, answerSkip}, {"pomiń", false, answerSkip},
-		{"", false, answerLater}, {"N", false, answerLater}, {"nie", false, answerLater}, {"  ", false, answerLater},
-		{"q", true, answerStop}, {"k", true, answerStop},
+		{"y", false, answerBook}, {"YES", false, answerBook},
+		{"s", false, answerSkip}, {"Skip", false, answerSkip},
+		{"", false, answerLater}, {"N", false, answerLater}, {"no", false, answerLater}, {"  ", false, answerLater},
+		{"q", true, answerStop}, {"quit", true, answerStop},
 		{"1=half 2=asset, in=2026-12", false, answerChange},
 	} {
 		a, err := parsePurchaseAnswer(tc.text, tc.walk)
@@ -39,6 +39,11 @@ func TestParsePurchaseAnswer(t *testing.T) {
 	for _, word := range []string{"д", "п", "н", "стоп"} {
 		_, err = parsePurchaseAnswer(word, true)
 		assert.ErrorContains(t, err, `"`+word+`" is not an answer`, "Russian is no longer an output language")
+	}
+	// the answers are the english letters in every output language
+	for _, word := range []string{"t", "tak", "p", "pomiń", "nie", "k", "koniec"} {
+		_, err = parsePurchaseAnswer(word, true)
+		assert.ErrorContains(t, err, `"`+word+`" is not an answer`, "Polish words are not answers")
 	}
 	_, err = parsePurchaseAnswer("maybe", false)
 	assert.ErrorContains(t, err, `"maybe" is not an answer: give y, s, N or changes`)

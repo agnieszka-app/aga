@@ -112,6 +112,12 @@ never change with the language.
    Agnieszka appears only where the product itself is named (the root and version help, the
    README, the license, the `SystemInfo` of an invoice, the `program` element of a KEDU file);
    there it declines as a feminine given name in Polish ("kompilacji Agnieszki").
+7. **Answers are the same in every language.** A question takes the English letters and words
+   in Polish output too: a yes/no question asks `[y/N]` and takes only `y` or `yes` as yes; the
+   purchase walk takes `y`, `s`, `N` and `q` (and `yes`, `skip`, `no`, `quit`). The Polish prompt
+   names them with Polish words ("y tak, s pomiń, N nie teraz, q koniec"); Polish letters (`t`,
+   `p`, `k`) and words (`tak`, `nie`) are not answers. Decided on 2026-12-03 ("must be only yes
+   or no"); until then Polish output also took `t`, `tak`, `p`, `pomiń`, `nie`, `k` and `koniec`.
 
 ## Adding or changing a string
 

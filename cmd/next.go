@@ -210,15 +210,26 @@ func notBooksStep(dir, source string) books.Step {
 }
 
 // booksInitFormURL is the start page's books init form, which asks about the
-// business and builds its books init command; the page is English only for
-// now, so Polish output links to it too
+// business and builds its books init command: the English page, and the
+// Polish one at the site's root for Polish output (booksInitFormURLFor)
 const booksInitFormURL = "https://agnieszka.app/en/start/#books-init"
+
+// booksInitFormURLPL is the Polish start page's form
+const booksInitFormURLPL = "https://agnieszka.app/start/#books-init"
+
+// booksInitFormURLFor is the form's page in the output language
+func booksInitFormURLFor(l i18n.Lang) string {
+	if l == i18n.PL {
+		return booksInitFormURLPL
+	}
+	return booksInitFormURL
+}
 
 // createBooksStep shows how to create books, in --books-dir dirFlag when it
 // is set, and how to go on with next; the books get the language next speaks,
 // so a language other than the default Polish is passed on with --lang
 func createBooksStep(dirFlag, next string, why ...string) books.Step {
-	why = append(why, i18n.Sprintf("the form at %s asks about your business and builds your books init command, saying where to find each value", booksInitFormURL))
+	why = append(why, i18n.Sprintf("the form at %s asks about your business and builds your books init command, saying where to find each value", booksInitFormURLFor(i18n.Current())))
 	start := books.NewMonth(booksToday().Time().Year(), 1)
 	nip := i18n.T("<your NIP>")
 	dirOpt, langOpt := "", ""

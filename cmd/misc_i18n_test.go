@@ -11,12 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestConfirm_AcceptsYesInEveryLanguage(t *testing.T) {
-	for _, answer := range []string{"y", "YES", "t", "tak"} {
+// yes is y or yes in every output language: a Polish word is no
+func TestConfirm_OnlyYes(t *testing.T) {
+	for _, answer := range []string{"y", "YES", "yes"} {
 		s, _, _ := testStreams(answer + "\n")
 		assert.True(t, confirm(s, "? "), answer)
 	}
-	for _, answer := range []string{"n", "д", "Да"} {
+	for _, answer := range []string{"n", "t", "tak", "Tak", "д", "Да"} {
 		s, _, _ := testStreams(answer + "\n")
 		assert.False(t, confirm(s, "? "), answer)
 	}

@@ -1088,7 +1088,7 @@ func TestE2E_IssueThroughKSeF(t *testing.T) {
 	}
 	declined := exec.Command(agaBin, "--lang", "pl", "revert", pay)
 	declined.Stdin = strings.NewReader("n\n")
-	if out, err := declined.CombinedOutput(); err == nil || !strings.Contains(string(out), "Cofnąć je? [t/N]") {
+	if out, err := declined.CombinedOutput(); err == nil || !strings.Contains(string(out), "Cofnąć je? [y/N]") {
 		t.Errorf("a declined revert in Polish must ask and fail:\n%s", out)
 	}
 	if out := run("revert", pay, "--yes", "--reason", "wrong amount"); !strings.Contains(out, "✓ revert "+pay+" and 1 later change") {

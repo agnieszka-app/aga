@@ -24,7 +24,7 @@ func TestPrompter_OneReaderForEveryQuestion(t *testing.T) {
 
 	// a literal without a prompter still answers its question
 	var buf bytes.Buffer
-	assert.True(t, confirm(ioStreams{in: strings.NewReader("tak\n"), out: &buf}, "q? "))
+	assert.True(t, confirm(ioStreams{in: strings.NewReader("yes\n"), out: &buf}, "q? "))
 }
 
 func TestPrompter_Answer(t *testing.T) {

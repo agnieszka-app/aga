@@ -7,6 +7,7 @@ import (
 
 	"github.com/agnieszka-app/aga/internal/books"
 	"github.com/agnieszka-app/aga/internal/books/repo"
+	"github.com/agnieszka-app/aga/internal/i18n"
 	"github.com/agnieszka-app/aga/internal/ksef/fake"
 
 	"github.com/stretchr/testify/assert"
@@ -142,6 +143,19 @@ func TestInvoiceBook_CorrectionMarkDiffers(t *testing.T) {
 	lines := bookedLines(t, r, correctionID)
 	assert.Equal(t, books.DeductFull, lines[0].Deduct())
 	assert.False(t, lines[0].FixedAsset)
+}
+
+// the name aga gives a correction's line is stored in English, as data,
+// and shown in the output language
+func TestInvoiceBook_CorrectionLineNameTranslated(t *testing.T) {
+	r := correctedBooks(t, "--line", "1=none", "--line", "2=none")
+	withLanguage(t)
+	i18n.Set(i18n.PL)
+	out, err := runBook(t, r, correctionID, "", "--yes")
+	require.NoError(t, err)
+	assert.Contains(t, out, "  1. korekta faktury FV/0412/09/2026: netto -100.00, VAT -23.00 według 23, bez odliczenia (jak w FV/0412/09/2026)\n")
+	assert.NotContains(t, out, "correction of invoice")
+	assert.Equal(t, "correction of invoice FV/0412/09/2026", bookedLines(t, r, correctionID)[0].Name)
 }
 
 // one choice at the rate is inherited, with no note

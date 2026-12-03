@@ -12,6 +12,7 @@ import (
 	"github.com/agnieszka-app/aga/internal/books"
 	"github.com/agnieszka-app/aga/internal/books/repo"
 	"github.com/agnieszka-app/aga/internal/cli"
+	"github.com/agnieszka-app/aga/internal/fa3"
 	"github.com/agnieszka-app/aga/internal/i18n"
 
 	"github.com/spf13/cobra"
@@ -396,6 +397,18 @@ func printPurchaseToImport(out io.Writer, p cli.Painter, inv books.PurchaseInvoi
 	}
 }
 
+// shownLineName is a line's name in the output language: the name aga gives
+// each line of a correction read from KSeF is stored in English and shown
+// translated; a name from the invoice or the file is shown as it is
+func shownLineName(inv books.DomesticPurchase, l books.PurchaseLine) string {
+	if inv.Corrects != nil {
+		if m := fa3.CorrectionLineName(inv.Corrects.Number); l.Name == m.English() {
+			return m.String()
+		}
+	}
+	return l.Name
+}
+
 // printDomesticToImport shows a Polish purchase invoice and how it would be
 // deducted
 func printDomesticToImport(out io.Writer, p cli.Painter, state *booksState, inv books.DomesticPurchase, choices purchaseChoices) {
@@ -415,6 +428,7 @@ func printDomesticToImport(out io.Writer, p cli.Painter, state *booksState, inv 
 	}
 	hints := books.PurchaseHints(inv, choices.rows)
 	for i, l := range inv.Lines {
+		l.Name = shownLineName(inv, l)
 		printPurchaseLine(out, i+1, l, choices.lines[i])
 		for _, h := range hints {
 			if h.Line == i {

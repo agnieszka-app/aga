@@ -31,13 +31,13 @@ type purchaseAnswer struct {
 	changes lineChanges
 }
 
-// the answers in every output language: the English letters work in all of
-// them, as confirm takes y in all of them
+// the answers, the same in every output language: the English letters and
+// words, as confirm takes only y and yes; the Polish prompt names them too
 var (
-	bookWords  = map[string]bool{"y": true, "yes": true, "t": true, "tak": true}
-	skipWords  = map[string]bool{"s": true, "skip": true, "p": true, "pomiń": true}
-	laterWords = map[string]bool{"": true, "n": true, "no": true, "nie": true}
-	stopWords  = map[string]bool{"q": true, "quit": true, "k": true, "koniec": true}
+	bookWords  = map[string]bool{"y": true, "yes": true}
+	skipWords  = map[string]bool{"s": true, "skip": true}
+	laterWords = map[string]bool{"": true, "n": true, "no": true}
+	stopWords  = map[string]bool{"q": true, "quit": true}
 )
 
 // parsePurchaseAnswer reads one answer to the purchase question; stop is

@@ -206,12 +206,12 @@ func TestBooksImportPurchase_Polish(t *testing.T) {
 	withLanguage(t)
 	i18n.Set(i18n.PL)
 
-	out, err := runImportPurchase(t, r, "t\n", writeInvoice(t, purchaseJSON("INV-1", "Acme Software Inc.", "US", "", "199.00", acmePaid)))
+	out, err := runImportPurchase(t, r, "y\n", writeInvoice(t, purchaseJSON("INV-1", "Acme Software Inc.", "US", "", "199.00", acmePaid)))
 	require.NoError(t, err)
 	assert.Contains(t, out, "Zakup:      INV-1, wystawiony 2026-09-03, otrzymany 2026-09-03\n")
 	assert.Contains(t, out, "VAT:        23%, odliczany w tym samym miesiącu\n")
 	assert.Contains(t, out, "Obowiązek:  2026-09-03, zapłata 199.00 USD\n")
-	assert.Contains(t, out, "Zaimportować ten zakup? [t/N] ")
+	assert.Contains(t, out, "Zaimportować ten zakup? [y/N] ")
 
 	err = runPay(t, r, "INV-1", "--date", "2026-09-04", "--amount", "1")
 	assert.Equal(t, "zakup INV-1 od Acme Software Inc. podaje płatności na dokumencie; aby je zmienić, zaimportuj go ponownie z --replace", i18n.Localize(err))
@@ -295,7 +295,7 @@ func TestBooksImportPurchase_DomesticPolish(t *testing.T) {
 	r := newTestBooksWith(t, "--from", "2026-01", "--vat-method", "accrual")
 	withLanguage(t)
 	i18n.Set(i18n.PL)
-	out, err := runImportPurchase(t, r, "t\n", writeInvoice(t, domesticDoc("FV/0412/09/2026", "a")))
+	out, err := runImportPurchase(t, r, "y\n", writeInvoice(t, domesticDoc("FV/0412/09/2026", "a")))
 	require.NoError(t, err)
 	assert.Contains(t, out, "Dostawca:   Biuro Rachunkowe Sp. z o.o. (NIP 1234563218)\n")
 	assert.Contains(t, out, "  2. Fuel: netto 200.00, VAT 46.00 według 23, odliczenie 50% (art. 86a)\n")

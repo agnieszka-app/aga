@@ -2988,7 +2988,7 @@ Następne kroki:
 
 1. Utwórz swoje księgi
    katalog ksiąg ~/books (AGA_BOOKS_DIR) jeszcze nie istnieje: books init utworzy go razem z księgami
-   formularz na https://agnieszka.app/en/start/#books-init pyta o Twoją działalność i tworzy Twoje polecenie books init, podając, skąd wziąć każdą wartość
+   formularz na https://agnieszka.app/start/#books-init pyta o Twoją działalność i tworzy Twoje polecenie books init, podając, skąd wziąć każdą wartość
    $ aga books init --nip <twój NIP> --start 2026-01 --zus-type preferential --preferential-since RRRR-MM
    $ aga books init --nip <twój NIP> --start 2026-01 --zus-type full --sickness
    $ aga books init --nip <twój NIP> --zus-type preferential --business-start RRRR-MM-DD   # nowa działalność
