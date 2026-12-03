@@ -43,7 +43,9 @@ The cask lives in this repository (`Casks/aga.rb`), so there is no separate tap 
 and the full name `agnieszka-app/aga/aga` trusts this one cask rather than everything the tap
 holds. It installs the bash, zsh and fish completions. The binaries are not signed, and macOS
 refuses to run an unsigned binary that came from a download, so on macOS the cask clears the
-download's quarantine flag after installing. Homebrew offers stable versions only.
+download's quarantine flag after installing. Homebrew offers stable versions only. The cask is
+written for a current Homebrew: if brew says the cask is invalid, run `brew update` and install
+again.
 
 ### Windows
 
