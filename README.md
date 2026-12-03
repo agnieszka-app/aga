@@ -447,9 +447,9 @@ vulnerability reporting, not an issue: [SECURITY.md](SECURITY.md).
 ## 📄 License
 
 Agnieszka is source-available under the [Agnieszka License 1.0](LICENSE): you
-can read the source, build it and run it for your own records, but it is not
-open source, so GitHub shows "View license" rather than a license name. This
-is a summary; the LICENSE is what applies.
+can read the source, build it and run it for your own records. GitHub shows
+"View license" rather than a license name because the license is aga's own.
+This is a summary; the LICENSE is what applies.
 
 You may download, build and run aga to keep your own business's records, as
 a sole trader, a company or the partners of a spółka cywilna; anyone may try
