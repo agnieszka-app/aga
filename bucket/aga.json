@@ -1,0 +1,21 @@
+{
+    "version": "0.1.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/agnieszka-app/aga/releases/download/v0.1.0/aga_0.1.0_windows_amd64.zip",
+            "bin": [
+                "aga.exe"
+            ],
+            "hash": "f70ad18cea54cce0e8671085e51e68190ab8b77ce250c8458f2b35272bb5c1a2"
+        },
+        "arm64": {
+            "url": "https://github.com/agnieszka-app/aga/releases/download/v0.1.0/aga_0.1.0_windows_arm64.zip",
+            "bin": [
+                "aga.exe"
+            ],
+            "hash": "722095334542fbcc5af090b66a7fa0afe278985e6e722461385911ef50362877"
+        }
+    },
+    "homepage": "https://github.com/agnieszka-app/aga",
+    "description": "Agnieszka - Polish ryczałt books, FA(3) invoices and KSeF 2.0 from the command line"
+}
