@@ -33,7 +33,8 @@ archives:
       - goos: windows
         formats: [zip]
     # files replaces GoReleaser's defaults, of which LICENSE and README.md are
-    # the ones here; the scripts are named, so a stale extra never ships
+    # the ones here; the scripts are named, so a stale extra never ships. the
+    # two invoice parsers come along for an agent to run (docs/BOOKS.md)
     files:
       - LICENSE
       - README.md
@@ -41,6 +42,8 @@ archives:
       - completions/aga.zsh
       - completions/aga.fish
       - completions/aga.ps1
+      - scripts/parse-invoice.py
+      - scripts/parse-infakt-invoice.py
 
 checksum:
   name_template: checksums.txt

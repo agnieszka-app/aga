@@ -103,7 +103,8 @@ build date stays `unknown`, as Go records none.
 Every release tag on [GitHub Releases](https://github.com/agnieszka-app/aga/releases) has
 archives for macOS, Linux and Windows, amd64 and arm64
 (`aga_<version>_<os>_<arch>.tar.gz`, `.zip` for Windows), with `checksums.txt`. Each holds
-`aga` (`aga.exe` on Windows), the completion scripts in `completions/`, LICENSE and the README.
+`aga` (`aga.exe` on Windows), the completion scripts in `completions/`, the two invoice parsers
+in `scripts/` ([docs/BOOKS.md](docs/BOOKS.md#contracts)), LICENSE and the README.
 Put `aga` on your PATH.
 
 On macOS the binaries are not signed, and an archive downloaded in a browser is quarantined:

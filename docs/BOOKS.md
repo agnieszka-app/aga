@@ -161,6 +161,10 @@ Buyer:" layout, English or Polish/English): `scripts/parse-infakt-invoice.py fv.
 The service period is printed on the invoice. The KSeF number goes to stderr, to pass as
 `--ksef-number`.
 
+Both parsers read invoices to businesses in another EU country, in EUR, under reverse charge,
+and refuse any other. The release archives carry them in `scripts/`, next to `aga`; Homebrew
+and Scoop leave them in the folder they install aga into, off your PATH.
+
 Money values are decimal strings (`"5000.00"`), never JSON numbers. The parser output holds only
 facts printed on the invoice. aga derives everything else, such as PLN amounts, rates and
 periods.

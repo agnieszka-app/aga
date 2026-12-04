@@ -19,3 +19,7 @@ install:
 # runs all tests, e2e included (they build their own binary)
 test:
 	go test ./...
+
+# a Makefile.local next to this file adds targets of your own; make runs
+# without it
+-include Makefile.local
