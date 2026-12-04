@@ -159,7 +159,18 @@ Next steps:
      --ksef-number   number KSeF gave the invoice; leave it out if you get it later (books set-ksef)
      --yes           import without asking; the summary of the invoice is printed first
 
-4. Wait for 2026-01 to end
+4. If you paid ZUS for 2025-12 in 2026-01, record the payment
+   ZUS paid in 2026-01 lowers that month's PPE: the social contributions in full, the health contribution by half
+   aga does not compute the DRA for 2025-12, as no ZUS status is recorded for it: give the date and amounts of your payment, split as on the DRA your earlier bookkeeping filed
+   $ aga books zus-paid --date YYYY-MM-DD --for 2025-12 --social <amount> --labour-fund <amount> --health <amount>
+   Arguments:
+     --date         date you paid ZUS (YYYY-MM-DD); the deduction counts in this month's PPE
+     --for          month the contributions are for (YYYY-MM), as on the DRA
+     --social       social contributions paid (składki społeczne), without Fundusz Pracy
+     --labour-fund  Fundusz Pracy paid
+     --health       health contribution paid (składka zdrowotna)
+
+5. Wait for 2026-01 to end
    2026-01 ends on 2026-01-31; import its invoices as you issue them and its purchases as you receive them
    $ aga books period show 2026-01
    Arguments:
@@ -238,7 +249,18 @@ Next steps:
      --ksef-number   number KSeF gave the invoice; leave it out if you get it later (books set-ksef)
      --yes           import without asking; the summary of the invoice is printed first
 
-3. Wait for 2026-01 to end
+3. If you paid ZUS for 2025-12 in 2026-01, record the payment
+   ZUS paid in 2026-01 lowers that month's PPE: the social contributions in full, the health contribution by half
+   aga does not compute the DRA for 2025-12, as no ZUS status is recorded for it: give the date and amounts of your payment, split as on the DRA your earlier bookkeeping filed
+   $ aga books zus-paid --date YYYY-MM-DD --for 2025-12 --social <amount> --labour-fund <amount> --health <amount>
+   Arguments:
+     --date         date you paid ZUS (YYYY-MM-DD); the deduction counts in this month's PPE
+     --for          month the contributions are for (YYYY-MM), as on the DRA
+     --social       social contributions paid (składki społeczne), without Fundusz Pracy
+     --labour-fund  Fundusz Pracy paid
+     --health       health contribution paid (składka zdrowotna)
+
+4. Wait for 2026-01 to end
    2026-01 ends on 2026-01-31; import its invoices as you issue them and its purchases as you receive them
    $ aga books period show 2026-01
    Arguments:
@@ -298,7 +320,18 @@ Next steps:
      --ksef-number   number KSeF gave the invoice; leave it out if you get it later (books set-ksef)
      --yes           import without asking; the summary of the invoice is printed first
 
-2. Pay ZUS for 2026-01 and record it
+2. If you paid ZUS for 2025-12 in 2026-01, record the payment
+   ZUS paid in 2026-01 lowers that month's PPE: the social contributions in full, the health contribution by half
+   aga does not compute the DRA for 2025-12, as no ZUS status is recorded for it: give the date and amounts of your payment, split as on the DRA your earlier bookkeeping filed
+   $ aga books zus-paid --date YYYY-MM-DD --for 2025-12 --social <amount> --labour-fund <amount> --health <amount>
+   Arguments:
+     --date         date you paid ZUS (YYYY-MM-DD); the deduction counts in this month's PPE
+     --for          month the contributions are for (YYYY-MM), as on the DRA
+     --social       social contributions paid (składki społeczne), without Fundusz Pracy
+     --labour-fund  Fundusz Pracy paid
+     --health       health contribution paid (składka zdrowotna)
+
+3. Pay ZUS for 2026-01 and record it
    expected DRA for 2026-01 (due 2026-02-20): social contributions 420.86, Fundusz Pracy 0.00, health contribution 498.35
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --as-expected
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --social 420.86 --labour-fund 0.00 --health 498.35   # if you paid other amounts
@@ -310,7 +343,7 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-3. File 2026-01 and close it
+4. File 2026-01 and close it
    2026-01 has no invoices: if you issued none, it is complete; PPE and DRA are due on 2026-02-20, JPK_V7M on 2026-02-25
    $ aga invoice fetch                      # first: what KSeF has for the month
    $ aga books period show 2026-01          # the figures to file
@@ -351,7 +384,18 @@ Next steps:
      --date     date of the payment (YYYY-MM-DD): when the money arrived on your account, or when you paid a purchase
      --amount   amount paid, in the document currency (gross for a Polish purchase); a part payment is fine
 
-2. Pay ZUS for 2026-01 and record it
+2. If you paid ZUS for 2025-12 in 2026-01, record the payment
+   ZUS paid in 2026-01 lowers that month's PPE: the social contributions in full, the health contribution by half
+   aga does not compute the DRA for 2025-12, as no ZUS status is recorded for it: give the date and amounts of your payment, split as on the DRA your earlier bookkeeping filed
+   $ aga books zus-paid --date YYYY-MM-DD --for 2025-12 --social <amount> --labour-fund <amount> --health <amount>
+   Arguments:
+     --date         date you paid ZUS (YYYY-MM-DD); the deduction counts in this month's PPE
+     --for          month the contributions are for (YYYY-MM), as on the DRA
+     --social       social contributions paid (składki społeczne), without Fundusz Pracy
+     --labour-fund  Fundusz Pracy paid
+     --health       health contribution paid (składka zdrowotna)
+
+3. Pay ZUS for 2026-01 and record it
    expected DRA for 2026-01 (due 2026-02-20): social contributions 420.86, Fundusz Pracy 0.00, health contribution 498.35
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --as-expected
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --social 420.86 --labour-fund 0.00 --health 498.35   # if you paid other amounts
@@ -363,7 +407,7 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-3. File 2026-01 and close it
+4. File 2026-01 and close it
    2026-01 is complete: PPE and DRA are due on 2026-02-20, JPK_V7M and VAT-UE on 2026-02-25
    $ aga invoice fetch                      # first: what KSeF has for the month
    $ aga books period show 2026-01          # the figures to file
@@ -386,7 +430,18 @@ KSeF: prod · certificate until 2036-10-16 · NIP 5555555555
 
 Next steps:
 
-1. File 2026-01 and close it
+1. If you paid ZUS for 2025-12 in 2026-01, record the payment
+   ZUS paid in 2026-01 lowers that month's PPE: the social contributions in full, the health contribution by half
+   aga does not compute the DRA for 2025-12, as no ZUS status is recorded for it: give the date and amounts of your payment, split as on the DRA your earlier bookkeeping filed
+   $ aga books zus-paid --date YYYY-MM-DD --for 2025-12 --social <amount> --labour-fund <amount> --health <amount>
+   Arguments:
+     --date         date you paid ZUS (YYYY-MM-DD); the deduction counts in this month's PPE
+     --for          month the contributions are for (YYYY-MM), as on the DRA
+     --social       social contributions paid (składki społeczne), without Fundusz Pracy
+     --labour-fund  Fundusz Pracy paid
+     --health       health contribution paid (składka zdrowotna)
+
+2. File 2026-01 and close it
    2026-01 is complete: PPE and DRA are due on 2026-02-20, JPK_V7M and VAT-UE on 2026-02-25
    $ aga invoice fetch                      # first: what KSeF has for the month
    $ aga books period show 2026-01          # the figures to file

@@ -106,7 +106,7 @@ func TestBooksInit_PITMethod(t *testing.T) {
 	assert.Equal(t, books.PITCash, m.Method)
 
 	o := &booksInitOptions{}
-	parseOpts(t, o, "--nip", "5555555555", "--zus-type", "full", "--from", "2024-01", "--start", "2024-01", "--pit-method", "cash")
+	parseOpts(t, o, "--nip", "5555555555", "--zus-type", "full", "--start", "2024-01", "--pit-method", "cash")
 	_, err = o.parse()
 	assert.EqualError(t, err, "--pit-method: the books start in 2024, kasowy PIT exists from 2025 (record it later with books pit-method)")
 }

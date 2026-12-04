@@ -1000,6 +1000,11 @@ type Settings struct {
 	// payer, from which aga knows the 12 months of art. 99 ust. 3a pkt 1;
 	// optional
 	VATRegistration Month `json:"vat_registration,omitzero"`
+	// VATCashSince is the month the VAT cash method began, when that was
+	// before the books: invoices from before the books paid in them follow
+	// the cash method from then on; a settings period covering a month
+	// decides it instead. Optional
+	VATCashSince Month `json:"vat_cash_since,omitzero"`
 }
 
 // ZUSPayer is what a ZUS DRA identifies a sole trader paying only for
@@ -1503,13 +1508,16 @@ type Opening struct {
 	// YTDSocialPaid is the social contributions paid in the start year before
 	// the start, which reduce the revenue the health contribution follows
 	YTDSocialPaid Money `json:"ytd_social_paid,omitzero"`
-	// PrevYearRevenue and PrevYearSocialPaid are the revenue and the social
-	// contributions paid in the year before the start year, kept by the
-	// earlier bookkeeping: the health contribution of a year in the
-	// previous_year mode, and of the December before a January start, follows
-	// them
-	PrevYearRevenue    *Money `json:"prev_year_revenue,omitempty"`
-	PrevYearSocialPaid *Money `json:"prev_year_social_paid,omitempty"`
+	// PrevYearRevenueAfterSocial is the revenue of the year before the start
+	// year less the social contributions paid in it, as the earlier
+	// bookkeeping's DRAs show it (April's block XII 22, December's XI 13): the
+	// health contribution of a year in the previous_year mode, of the
+	// December before a January start, and the April rozliczenie roczne
+	// follow it. Books made before it hold PrevYearRevenue and
+	// PrevYearSocialPaid instead, read as their difference; never both forms
+	PrevYearRevenueAfterSocial *Money `json:"prev_year_revenue_after_social,omitempty"`
+	PrevYearRevenue            *Money `json:"prev_year_revenue,omitempty"`
+	PrevYearSocialPaid         *Money `json:"prev_year_social_paid,omitempty"`
 	// YTDHealthDeclared and PrevYearHealthDeclared are the health
 	// contributions the earlier bookkeeping declared in the start year and in
 	// the year before, for the months aga does not compute: the April
@@ -1533,11 +1541,14 @@ func (o Opening) Validate() []Problem {
 	if o.VATCarryIn.IsNegative() {
 		p.add(KindInvalidInput, i18n.M("vat_carry_in cannot be negative"))
 	}
-	for _, m := range []*Money{o.PrevYearRevenue, o.PrevYearSocialPaid, o.PrevYearHealthDeclared, o.YTDHealthDeclared, &o.YTDSocialPaid, o.DomesticSalesYTD} {
+	for _, m := range []*Money{o.PrevYearRevenueAfterSocial, o.PrevYearRevenue, o.PrevYearSocialPaid, o.PrevYearHealthDeclared, o.YTDHealthDeclared, &o.YTDSocialPaid, o.DomesticSalesYTD} {
 		if m != nil && m.IsNegative() {
-			p.add(KindInvalidInput, i18n.M("prev_year_revenue, prev_year_social_paid, prev_year_health_declared, ytd_social_paid and ytd_health_declared cannot be negative"))
+			p.add(KindInvalidInput, i18n.M("prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, prev_year_health_declared, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative"))
 			break
 		}
+	}
+	if o.PrevYearRevenueAfterSocial != nil && (o.PrevYearRevenue != nil || o.PrevYearSocialPaid != nil) {
+		p.add(KindInvalidInput, i18n.M("prev_year_revenue_after_social takes the place of prev_year_revenue and prev_year_social_paid: remove them"))
 	}
 	if o.RegisterLastLP < 0 || o.YTDRevenue.IsNegative() || o.PITCarry.IsNegative() {
 		p.add(KindInvalidInput, i18n.M("register_last_lp, ytd_revenue and pit_carry cannot be negative"))

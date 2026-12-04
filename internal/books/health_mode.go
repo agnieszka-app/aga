@@ -64,30 +64,29 @@ func (l *Ledger) healthBasis(m Month) (basis decimal.Decimal, year int, prob i18
 	if mode.Mode == HealthPreviousYear {
 		year, through = m.Year()-1, NewMonth(m.Year()-1, time.December)
 	}
-	revenue, social, ok := l.revenueLessSocial(through)
+	basis, ok = l.revenueLessSocial(through)
 	if !ok {
-		return decimal.Zero, year, i18n.M("the health contribution needs the revenue and the social contributions paid in %d: add prev_year_revenue and prev_year_social_paid to %s", year, OpeningFile)
-	}
-	basis = revenue.Sub(social)
-	if basis.IsNegative() {
-		basis = decimal.Zero
+		if f := l.Opening.legacyPrevYearField(); f != "" {
+			return decimal.Zero, year, i18n.M("the health contribution needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s in place of %s", year, OpeningFile, f)
+		}
+		return decimal.Zero, year, i18n.M("the health contribution needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s", year, OpeningFile)
 	}
 	return basis, year, i18n.Msg{}
 }
 
-// revenueLessSocial returns the register revenue and the social contributions
-// paid from January of m's year through m. Before the books, the opening
-// carries them: ytd_revenue and ytd_social_paid for the start year up to the
-// start, prev_year_revenue and prev_year_social_paid for the whole year
-// before. ok is false when the books cannot know them.
-func (l *Ledger) revenueLessSocial(m Month) (revenue, social decimal.Decimal, ok bool) {
+// revenueLessSocial returns the register revenue from January of m's year
+// through m less the social contributions paid in that time, never below 0.
+// Before the books, the opening carries it: ytd_revenue and ytd_social_paid
+// for the start year up to the start, prev_year_revenue_after_social for the
+// whole year before. ok is false when the books cannot know it.
+func (l *Ledger) revenueLessSocial(m Month) (basis decimal.Decimal, ok bool) {
 	if o := l.Opening; o != nil && o.Start.Year() > m.Year() {
-		if o.Start.Year() != m.Year()+1 || m != NewMonth(m.Year(), time.December) || o.PrevYearRevenue == nil || o.PrevYearSocialPaid == nil {
-			return decimal.Zero, decimal.Zero, false
+		if o.Start.Year() != m.Year()+1 || m != NewMonth(m.Year(), time.December) {
+			return decimal.Zero, false
 		}
-		return o.PrevYearRevenue.Decimal, o.PrevYearSocialPaid.Decimal, true
+		return o.prevYearAfterSocial()
 	}
-	revenue = l.ytdRevenue(m)
+	revenue, social := l.ytdRevenue(m), decimal.Zero
 	if o := l.Opening; o != nil && o.Start.Year() == m.Year() {
 		social = o.YTDSocialPaid.Decimal
 	}
@@ -96,7 +95,37 @@ func (l *Ledger) revenueLessSocial(m Month) (revenue, social decimal.Decimal, ok
 			social = social.Add(z.Social.Decimal)
 		}
 	}
-	return revenue, social, true
+	return decimal.Max(revenue.Sub(social), decimal.Zero), true
+}
+
+// prevYearAfterSocial returns the year before the start's revenue less the
+// social contributions paid in it, never below 0: prev_year_revenue_after_social,
+// or in books made before it the difference of prev_year_revenue and
+// prev_year_social_paid. ok is false when the opening has neither form whole.
+func (o *Opening) prevYearAfterSocial() (decimal.Decimal, bool) {
+	if o.PrevYearRevenueAfterSocial != nil {
+		return decimal.Max(o.PrevYearRevenueAfterSocial.Decimal, decimal.Zero), true
+	}
+	if o.PrevYearRevenue == nil || o.PrevYearSocialPaid == nil {
+		return decimal.Zero, false
+	}
+	return decimal.Max(o.PrevYearRevenue.Decimal.Sub(o.PrevYearSocialPaid.Decimal), decimal.Zero), true
+}
+
+// legacyPrevYearField names the half of the old pair an opening holds when
+// it has only one, for a message to say the new field goes in its place;
+// empty otherwise (a nil opening included)
+func (o *Opening) legacyPrevYearField() string {
+	if o == nil || o.PrevYearRevenueAfterSocial != nil {
+		return ""
+	}
+	switch {
+	case o.PrevYearRevenue != nil && o.PrevYearSocialPaid == nil:
+		return "prev_year_revenue"
+	case o.PrevYearSocialPaid != nil && o.PrevYearRevenue == nil:
+		return "prev_year_social_paid"
+	}
+	return ""
 }
 
 // previousYearCheck reports a previous_year mode for a year whose previous
@@ -169,13 +198,12 @@ func (l *Ledger) healthReconciliation(y int) (*HealthReconciliation, i18n.Msg) {
 		}
 		return nil, i18n.M("the rozliczenie roczne of %d needs the %d parameters (aga books params %d)", y, y, y)
 	}
-	revenue, social, ok := l.revenueLessSocial(NewMonth(y, time.December))
+	basis, ok := l.revenueLessSocial(NewMonth(y, time.December))
 	if !ok {
-		return nil, i18n.M("the rozliczenie roczne of %d needs the revenue and the social contributions paid in %d: add prev_year_revenue and prev_year_social_paid to %s", y, y, OpeningFile)
-	}
-	basis := revenue.Sub(social)
-	if basis.IsNegative() {
-		basis = decimal.Zero
+		if f := l.Opening.legacyPrevYearField(); f != "" {
+			return nil, i18n.M("the rozliczenie roczne of %d needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s in place of %s", y, y, OpeningFile, f)
+		}
+		return nil, i18n.M("the rozliczenie roczne of %d needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s", y, y, OpeningFile)
 	}
 	bracket := params.Health.Brackets[len(params.Health.Brackets)-1]
 	for _, b := range params.Health.Brackets {
@@ -278,7 +306,7 @@ func declaredField(l *Ledger, y int) string {
 // compute, or the opening's figures of the year before a January start
 func (l *Ledger) knowsYear(y int) bool {
 	if o := l.Opening; o != nil && o.Start.Year() == y+1 {
-		return o.PrevYearRevenue != nil || o.PrevYearHealthDeclared != nil
+		return o.PrevYearRevenueAfterSocial != nil || o.PrevYearRevenue != nil || o.PrevYearHealthDeclared != nil
 	}
 	for m := NewMonth(y, time.January); m.Year() == y; m = m.Next() {
 		if _, ok := l.ZUSStatusFor(m); ok && l.computesHealth(m) && l.inBooksOrPreStart(m) {

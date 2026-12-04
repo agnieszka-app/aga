@@ -192,7 +192,7 @@ func TestZUSDRAModel_Refused(t *testing.T) {
 	az, _ := rl.ExpectedZUS(apr)
 	az.HealthReconciliation = nil
 	_, err = rl.ZUSDRAModel(apr, az)
-	assert.EqualError(t, err, "the April DRA of 2027 needs the rozliczenie roczne of 2026, which aga cannot compute: add prev_year_revenue, prev_year_social_paid and prev_year_health_declared to inputs/opening.json")
+	assert.EqualError(t, err, "the April DRA of 2027 needs the rozliczenie roczne of 2026, which aga cannot compute: add prev_year_revenue_after_social and prev_year_health_declared to inputs/opening.json")
 	assert.Error(t, rl.DRAUncomputable(month("2025-09")), "no parameters for 2025 in this ledger")
 
 	// a business started that year has nothing to settle

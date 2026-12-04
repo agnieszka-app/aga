@@ -559,3 +559,22 @@ func TestBooksZUSDRA_HTMLCompare(t *testing.T) {
 	assert.EqualError(t, err, page+" is inside the books ("+r.Dir()+"): write it elsewhere, it is not part of the books", "the page is not kept in the books")
 	assert.False(t, r.Exists("dra.html"))
 }
+
+// books from June with --prev-month-zus compute May's DRA, paid in June, and
+// write and check its file, though their settings start in June; without the
+// flag May has no ZUS status and no DRA
+func TestBooksZUSDRA_MonthBeforeTheBooks(t *testing.T) {
+	r := newTestBooksWith(t, append([]string{"--start", "2026-06", "--prev-month-zus"}, jpkFlags...)...)
+	zusSettings(t, r, "Kowalski Uslugi IT")
+	out, err := runZUSDRA(t, r, "2026-05")
+	require.NoError(t, err, out)
+	out, err = runZUSDRA(t, r, "2026-05", "--check")
+	require.NoError(t, err, out)
+	out, err = runVerify(t, r)
+	require.NoError(t, err, out)
+
+	r = newTestBooksWith(t, append([]string{"--start", "2026-06"}, jpkFlags...)...)
+	zusSettings(t, r, "Kowalski Uslugi IT")
+	_, err = runZUSDRA(t, r, "2026-05")
+	assert.Error(t, err)
+}

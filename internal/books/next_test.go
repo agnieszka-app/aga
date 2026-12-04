@@ -37,7 +37,7 @@ func TestNextSteps_NewBooks(t *testing.T) {
 	in.ZUSStatuses = []ZUSStatus{{From: month("2026-01"), Type: ZUSPreferential}}
 
 	steps := Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{})
-	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "Issue or import your first invoice"}, titles(steps))
+	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "Issue or import your first invoice", "If you paid ZUS for 2025-12 in 2026-01, record the payment"}, titles(steps))
 
 	params := steps[0]
 	assert.Nil(t, params.File, "aga writes the parameters, nothing to copy")
@@ -65,7 +65,7 @@ func TestNextSteps_NewBooks(t *testing.T) {
 
 	// with an invoice profile aga next asks for each client's invoice instead
 	steps = Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{Issuing: true})
-	assert.Equal(t, []string{"Add the 2026 ZUS parameters"}, titles(steps))
+	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "If you paid ZUS for 2025-12 in 2026-01, record the payment"}, titles(steps))
 }
 
 func TestNextSteps_NoZUSStatus(t *testing.T) {
@@ -430,8 +430,18 @@ func TestNextSteps_MonthBeforeTheBooks(t *testing.T) {
 		assert.NotContains(t, s.Title, "2025", "nothing left for the month before the books")
 	}
 
-	// books whose settings start with the books ask nothing for the month before
+	// books whose ZUS status starts with the books ask, if it was paid in
+	// January, for the payment as made, until one is recorded
 	in = newBusinessInputs(t, ZUSStatus{Schema: SchemaZUSStatus, From: NewMonth(2026, time.January), Type: ZUSPreferential})
+	left = nil
+	for _, s := range Replay(in, nil, nil).NextSteps(mustDate("2026-04-15"), NextOptions{}) {
+		if strings.Contains(s.Title, "2025") {
+			left = append(left, s.Title)
+		}
+	}
+	assert.Equal(t, []string{"If you paid ZUS for 2025-12 in 2026-01, record the payment"}, left)
+	in.ZUS = append(in.ZUS, ZUSPayment{Date: mustDate("2026-01-20"), ForMonth: NewMonth(2025, time.December),
+		Social: NewMoney(dec("400.00")), LabourFund: NewMoney(dec("0")), Health: NewMoney(dec("300.00"))})
 	for _, s := range Replay(in, nil, nil).NextSteps(mustDate("2026-04-15"), NextOptions{}) {
 		assert.NotContains(t, s.Title, "2025")
 	}

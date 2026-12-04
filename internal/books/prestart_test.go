@@ -79,7 +79,7 @@ func TestPreStart_MissingRevenueOrSettings(t *testing.T) {
 	e, _ := l.PreStart()
 	require.Len(t, e.Problems, 1)
 	assert.Equal(t, "missing_revenue", e.Problems[0].Kind)
-	assert.Contains(t, e.Problems[0].String(), "the health contribution needs the revenue and the social contributions paid in 2025: add prev_year_revenue and prev_year_social_paid to inputs/opening.json")
+	assert.Contains(t, e.Problems[0].String(), "the health contribution needs the revenue of 2025 less the social contributions paid in it: add prev_year_revenue_after_social to inputs/opening.json")
 	assert.True(t, e.ZUS.Expected.Health.IsZero())
 	assert.False(t, e.ZUS.Expected.SocialTotal.IsZero(), "social contributions need no revenue")
 	assert.NotContains(t, joinProblems(l.Problems), "missing_revenue", "a problem of the pre-start view only")
@@ -109,7 +109,7 @@ func TestOpening_PrevYearRevenue(t *testing.T) {
 	assert.Empty(t, o.Validate(), "allowed with a January start")
 	neg := NewMoney(dec("-1"))
 	o.PrevYearRevenue = &neg
-	assert.Contains(t, joinProblems(o.Validate()), "prev_year_revenue, prev_year_social_paid, prev_year_health_declared, ytd_social_paid and ytd_health_declared cannot be negative")
+	assert.Contains(t, joinProblems(o.Validate()), "prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, prev_year_health_declared, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative")
 }
 
 func TestWritePreStartSummary(t *testing.T) {
@@ -142,8 +142,55 @@ func TestNextSteps_PreStartZUS(t *testing.T) {
 		assert.NotContains(t, st.Title, "2025-12")
 	}
 
-	// no status in force before the books: nothing to pay
-	plain := Replay(startInputs(t, NewMonth(2026, time.January)), nil, nil)
-	_, ok = plain.preStartZUSStep(map[string]bool{})
-	assert.False(t, ok)
+	// no status in force before the books: aga cannot compute the DRA, so it
+	// asks for the payment as made, if it was made in the books' first month
+	in = startInputs(t, NewMonth(2026, time.January))
+	s, ok = Replay(in, nil, nil).preStartZUSStep(map[string]bool{})
+	require.True(t, ok)
+	assert.Equal(t, "If you paid ZUS for 2025-12 in 2026-01, record the payment", s.Title)
+	assert.Equal(t, []string{
+		"ZUS paid in 2026-01 lowers that month's PPE: the social contributions in full, the health contribution by half",
+		"aga does not compute the DRA for 2025-12, as no ZUS status is recorded for it: give the date and amounts of your payment, split as on the DRA your earlier bookkeeping filed",
+	}, s.Why)
+	assert.Equal(t, []string{"aga books zus-paid --date YYYY-MM-DD --for 2025-12 --social <amount> --labour-fund <amount> --health <amount>"}, s.Commands)
+
+	noStep := func(name string, in Inputs) {
+		t.Helper()
+		_, ok := Replay(in, nil, nil).preStartZUSStep(map[string]bool{})
+		assert.False(t, ok, name)
+	}
+	started := startInputs(t, NewMonth(2026, time.January))
+	day := mustDate("2026-01-05")
+	started.ZUSStatuses = []ZUSStatus{{Schema: SchemaZUSStatus, From: NewMonth(2026, time.January), Type: ZUSStartRelief, BusinessStart: &day}}
+	noStep("a business started in the books' first month (ZUS status)", started)
+
+	exempt := startInputs(t, NewMonth(2026, time.January))
+	yes := true
+	exempt.VATStatuses = []VATStatus{{Schema: SchemaVATStatus, From: day, Status: VATStatusExempt, NoExcludedServices: &yes, BusinessStart: &day}}
+	noStep("a business started in the books' first month (VAT status)", exempt)
+
+	paid := startInputs(t, NewMonth(2026, time.January))
+	paid.ZUS = append(paid.ZUS, ZUSPayment{Date: mustDate("2026-01-12"), ForMonth: december2025,
+		Social: NewMoney(dec("1000.00")), LabourFund: NewMoney(dec("0")), Health: NewMoney(dec("400.00"))})
+	noStep("a payment for the month recorded", paid)
+
+	closed := Replay(startInputs(t, NewMonth(2026, time.January)), nil, nil)
+	closed.Closed = append(closed.Closed, Closed{Month: NewMonth(2026, time.January)})
+	_, ok = closed.preStartZUSStep(map[string]bool{})
+	assert.False(t, ok, "the books' first month closed")
+}
+
+// a payment for the month before the books, typed without a status there,
+// lowers the first month's PPE: the social contributions in full, the health
+// contribution by half
+func TestPreStart_TypedPaymentWithoutAStatus(t *testing.T) {
+	in := startInputs(t, NewMonth(2026, time.January))
+	before := Replay(in, nil, nil).Export(NewMonth(2026, time.January)).PIT
+	in.ZUS = append(in.ZUS, ZUSPayment{Date: mustDate("2026-01-12"), ForMonth: december2025,
+		Social: NewMoney(dec("1000.00")), LabourFund: NewMoney(dec("100.00")), Health: NewMoney(dec("400.00"))})
+	l := Replay(in, nil, nil)
+	assert.Empty(t, problemTexts(l))
+	after := l.Export(NewMonth(2026, time.January)).PIT
+	assert.Equal(t, "1000.00", after.SocialPaid.Sub(before.SocialPaid.Decimal).StringFixed(2))
+	assert.Equal(t, "200.00", after.HealthPaidHalf.Sub(before.HealthPaidHalf.Decimal).StringFixed(2))
 }

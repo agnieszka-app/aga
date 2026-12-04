@@ -21,11 +21,11 @@ func assertBeforeTheBooks(t *testing.T, want string, runs map[string]func() (str
 	}
 }
 
-// the month before the books has its ZUS DRA, as the settings start there,
-// but no JPK, VAT-UE or VAT-9M file of aga's: they are the earlier
-// bookkeeping's, however each flag reaches the month
+// the month before the books has its ZUS DRA, as the ZUS status starts there
+// with --prev-month-zus, but no JPK, VAT-UE or VAT-9M file of aga's: they are
+// the earlier bookkeeping's, however each flag reaches the month
 func TestBeforeTheBooks_NoFiles(t *testing.T) {
-	r := newTestBooksWith(t, append([]string{"--from", "2026-03", "--start", "2026-04"}, jpkFlags...)...)
+	r := newTestBooksWith(t, append([]string{"--start", "2026-04", "--prev-month-zus"}, jpkFlags...)...)
 	v7mSettings(t, r, true)
 
 	assertBeforeTheBooks(t, "2026-03 is before the books start 2026-04", map[string]func() (string, error){
@@ -65,7 +65,7 @@ func TestBeforeTheBooks_BusinessStartedEarlier(t *testing.T) {
 
 // exempt books file VAT-9M, not JPK_V7M; before their start neither
 func TestBeforeTheBooks_ExemptNoVAT9M(t *testing.T) {
-	r := newTestBooksWith(t, append([]string{"--from", "2026-03", "--start", "2026-04", "--vat-status", "exempt", "--no-excluded-services"}, jpkFlags...)...)
+	r := newTestBooksWith(t, append([]string{"--start", "2026-04", "--prev-month-zus", "--vat-status", "exempt", "--no-excluded-services"}, jpkFlags...)...)
 	v7mSettings(t, r, true)
 
 	assertBeforeTheBooks(t, "2026-03 is before the books start 2026-04", map[string]func() (string, error){

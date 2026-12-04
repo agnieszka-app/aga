@@ -251,14 +251,15 @@ func (l *Ledger) zusStep(m Month, covered map[string]bool) (Step, bool) {
 
 // preStartZUSStep asks to pay the DRA of the month before the books when a
 // status is in force there: it is paid in the books' first month and lowers
-// its PPE, so only until that month is closed
+// its PPE, so only until that month is closed. Without a status there, it
+// asks for the payment as made (preStartPaymentStep)
 func (l *Ledger) preStartZUSStep(covered map[string]bool) (Step, bool) {
 	pre, ok := l.PreStartMonth()
 	if !ok || l.Opening == nil || l.IsClosed(l.Opening.Start) {
 		return Step{}, false
 	}
 	if _, inForce := l.ZUSStatusFor(pre); !inForce {
-		return Step{}, false
+		return l.preStartPaymentStep(pre)
 	}
 	s, ok := l.zusStep(pre, covered)
 	if ok && l.writesZUSDRA(pre) {
@@ -272,6 +273,47 @@ func (l *Ledger) preStartZUSStep(covered map[string]bool) (Step, bool) {
 		}
 	}
 	return s, ok
+}
+
+// preStartPaymentStep asks, when no ZUS status is recorded for month pre
+// before the books, to record its payment if it was made in the books'
+// first month, where it lowers PPE; aga cannot compute that DRA, so the
+// amounts are the payment's. Nothing for a business known to have started
+// after pre, nor once any payment for pre is recorded
+func (l *Ledger) preStartPaymentStep(pre Month) (Step, bool) {
+	if l.startedAfterMonth(pre) {
+		return Step{}, false
+	}
+	for _, z := range l.ZUS {
+		if z.ForMonth == pre {
+			return Step{}, false
+		}
+	}
+	start := l.Opening.Start
+	date, amount := i18n.T("YYYY-MM-DD"), i18n.T("<amount>")
+	return Step{
+		Title: i18n.Sprintf("If you paid ZUS for %s in %s, record the payment", pre, start),
+		Why: []string{
+			i18n.Sprintf("ZUS paid in %s lowers that month's PPE: the social contributions in full, the health contribution by half", start),
+			i18n.Sprintf("aga does not compute the DRA for %s, as no ZUS status is recorded for it: give the date and amounts of your payment, split as on the DRA your earlier bookkeeping filed", pre),
+		},
+		Commands: []string{fmt.Sprintf("aga books zus-paid --date %s --for %s --social %s --labour-fund %s --health %s", date, pre, amount, amount, amount)},
+	}, true
+}
+
+// startedAfterMonth reports a business known to have started after month m:
+// by a ZUS status record's business start, or by the exempt VAT record of the
+// books' first year
+func (l *Ledger) startedAfterMonth(m Month) bool {
+	if l.startedAfter(m.LastDay()) != nil {
+		return true
+	}
+	if l.Opening != nil {
+		if b := l.BusinessStartIn(l.Opening.Start.Year()); b != nil && m.Before(b.Month()) {
+			return true
+		}
+	}
+	return false
 }
 
 // allProblems are the ledger's problems plus the per-month ones of every

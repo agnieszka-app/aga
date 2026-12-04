@@ -250,7 +250,7 @@ func TestInvoiceBookWalk_BookedBeforeFetched(t *testing.T) {
 // a purchase received before the books start is booked with the note that
 // it has no JPK_V7M row
 func TestInvoiceBook_BeforeTheBooksStart(t *testing.T) {
-	r := newTestBooksWith(t, "--from", "2026-01", "--start", "2026-11", "--vat-method", "accrual")
+	r := newTestBooksWith(t, "--start", "2026-11", "--vat-method", "accrual")
 	booksToday = func() books.Date { return books.NewDate(2026, 11, 10) }
 	f := withFakeKSeF(t, "prod")
 	seedPurchase(f, purchaseKSeF, "FV/0412/09/2026", purchaseFixture(t))

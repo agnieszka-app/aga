@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -163,7 +164,7 @@ func TestBooksInit_Verifies(t *testing.T) {
 		month string // the books' first month, which has a derived file; none without an opening
 	}{
 		{"january", []string{"--zus-type", "full", "--health-mode", "current-year", "--from", "2026-01"}, ""},
-		{"mid-year", []string{"--zus-type", "full", "--health-mode", "current-year", "--from", "2026-03", "--start", "2026-04", "--register-last-lp", "3", "--ytd-revenue", "63600"}, "2026-04"},
+		{"mid-year", []string{"--zus-type", "full", "--health-mode", "current-year", "--start", "2026-04", "--prev-month-zus", "--register-last-lp", "3", "--ytd-revenue", "63600"}, "2026-04"},
 		{"new business", []string{"--zus-type", "start-relief", "--health-mode", "current-year", "--business-start", "2026-02-16"}, "2026-02"},
 		{"no health mode", []string{"--zus-type", "full", "--start", "2026-04"}, "2026-04"},
 	} {
@@ -195,7 +196,12 @@ func TestBooksInit_Verifies(t *testing.T) {
 func runBooksInit(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	o := &booksInitOptions{}
-	parseOpts(t, o, append([]string{"--nip", "5555555555", "--zus-type", "full", "--health-mode", "current-year", "--from", "2026-01"}, args...)...)
+	base := []string{"--nip", "5555555555", "--zus-type", "full", "--health-mode", "current-year"}
+	// --from is the first month of books without --start only
+	if !slices.Contains(args, "--start") {
+		base = append(base, "--from", "2026-01")
+	}
+	parseOpts(t, o, append(base, args...)...)
 	in, err := o.parse()
 	require.NoError(t, err)
 	s, out, _ := testStreams("")
@@ -368,8 +374,8 @@ func TestBooksInit_Params(t *testing.T) {
 	}
 	october := books.NewDate(2026, 10, 6)
 	assert.Equal(t, []int{2026}, years(october, "--start", "2026-01"))
-	assert.Equal(t, []int{2025, 2026}, years(october, "--from", "2025-01", "--start", "2026-01"), "settings from 2025: the month before the books")
-	assert.Equal(t, []int{2025, 2026}, years(october, "--start", "2026-01", "--prev-year-revenue", "250000", "--prev-year-social-paid", "20000"),
+	assert.Equal(t, []int{2025, 2026}, years(october, "--start", "2026-01", "--prev-month-zus"), "a ZUS status from 2025: the month before the books")
+	assert.Equal(t, []int{2025, 2026}, years(october, "--start", "2026-01", "--prev-year-revenue-after-social", "230000"),
 		"the opening's 2025 figures: the rozliczenie roczne of 2025 in April")
 	assert.Equal(t, []int{2026}, years(books.NewDate(2026, 1, 20), "--start", "2026-01"))
 	assert.Nil(t, years(books.NewDate(2024, 3, 1), "--from", "2024-01"), "aga has no 2024 wages")
@@ -1023,13 +1029,19 @@ func TestBooksInit_StartValidation(t *testing.T) {
 	}{
 		{"carry with a January start", []string{"--start", "2026-01", "--pit-carry", "100"}, "a January start carries nothing over"},
 		{"balances without a start", []string{"--ytd-revenue", "1000"}, "need --start"},
-		{"settings after the start", []string{"--start", "2026-01", "--from", "2026-03"}, "settings must be in force when the books start"},
+		{"from with a start", []string{"--start", "2026-01", "--from", "2026-03"}, "--from is for books without --start: for the ZUS status of the month before --start give --prev-month-zus"},
+		{"from equal to the start", []string{"--start", "2026-01", "--from", "2026-01"}, "when --from is --start, leave it out"},
+		{"month before without a start", []string{"--prev-month-zus"}, "--prev-month-zus is for books with --start"},
+		{"month before with a business start", []string{"--start", "2026-04", "--prev-month-zus", "--business-start", "2025-05-12"}, "--business-start already sets where the ZUS status begins; leave out --prev-month-zus"},
 		{"bad carry", []string{"--start", "2026-07", "--pit-carry", "x"}, "invalid --pit-carry"},
 		{"VAT carry without a start", []string{"--vat-carry-in", "500"}, "the --ytd-* and --prev-year-* flags need --start"},
 		{"VAT carry in grosze", []string{"--start", "2026-07", "--vat-carry-in", "500.50"}, "invalid --vat-carry-in"},
 		{"negative VAT carry", []string{"--start", "2026-07", "--vat-carry-in", "-5"}, "vat_carry_in cannot be negative"},
 		{"domestic sales without a start", []string{"--domestic-sales-ytd", "1000"}, "--domestic-sales-ytd and the --ytd-* and --prev-year-* flags need --start"},
 		{"bad domestic sales", []string{"--start", "2026-07", "--domestic-sales-ytd", "x"}, "invalid --domestic-sales-ytd"},
+		{"last year's figure without a start", []string{"--prev-year-revenue-after-social", "230000"}, "the --ytd-* and --prev-year-* flags need --start"},
+		{"bad last year's figure", []string{"--start", "2026-01", "--prev-year-revenue-after-social", "x"}, "invalid --prev-year-revenue-after-social"},
+		{"negative last year's figure", []string{"--start", "2026-01", "--prev-year-revenue-after-social", "-1"}, "cannot be negative"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1040,9 +1052,20 @@ func TestBooksInit_StartValidation(t *testing.T) {
 		})
 	}
 
+	// the pair it replaced is gone
+	for _, flag := range []string{"--prev-year-revenue", "--prev-year-social-paid"} {
+		cmd := newBooksInitCmd()
+		assert.ErrorContains(t, cmd.ParseFlags([]string{flag, "1"}), "unknown flag: "+flag, flag)
+	}
 	o := &booksInitOptions{}
-	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-07", "--register-last-lp", "14", "--ytd-revenue", "126000", "--pit-carry", "0")
+	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-01", "--prev-year-revenue-after-social", "0")
 	in, err := o.parse()
+	require.NoError(t, err)
+	assert.Equal(t, "0.00", in.opening.PrevYearRevenueAfterSocial.StringFixed(2), "0 is a figure given")
+
+	o = &booksInitOptions{}
+	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-07", "--register-last-lp", "14", "--ytd-revenue", "126000", "--pit-carry", "0")
+	in, err = o.parse()
 	require.NoError(t, err)
 	assert.Equal(t, 14, in.opening.RegisterLastLP)
 
@@ -1099,17 +1122,22 @@ func TestBooksAdjust(t *testing.T) {
 }
 
 func TestBooksPeriodShow_MonthBeforeTheStart(t *testing.T) {
-	r := newTestBooksWith(t, "--from", "2025-12", "--start", "2026-01", "--prev-year-revenue", "250000", "--prev-year-social-paid", "20000")
+	r := newTestBooksWith(t, "--start", "2026-01", "--prev-month-zus", "--prev-year-revenue-after-social", "230000")
 	require.NoError(t, r.WriteFile(books.ParamsPath(2025), []byte(strings.Replace(testParamsJSON, `"year":2026`, `"year":2025`, 1))))
 	s, _, _ := testStreams("")
 	require.NoError(t, commitBooks(context.Background(), r, s, "params 2025", ""))
 
 	opening, err := r.ReadFile(books.OpeningFile)
 	require.NoError(t, err)
-	assert.Contains(t, string(opening), `"prev_year_revenue": "250000.00"`)
+	assert.Contains(t, string(opening), `"prev_year_revenue_after_social": "230000.00"`)
+	assert.NotContains(t, string(opening), `"prev_year_revenue":`)
 	settings, err := r.ReadFile(books.SettingsFile)
 	require.NoError(t, err)
-	assert.Contains(t, string(settings), `"from": "2025-12"`)
+	assert.Contains(t, string(settings), `"from": "2026-01"`, "the settings start with the books")
+	_, err = r.ReadFile(books.ZUSStatusPath(books.NewMonth(2025, time.December)))
+	require.NoError(t, err, "the ZUS status starts the month before")
+	_, err = r.ReadFile(books.HealthModePath(2025))
+	require.NoError(t, err, "December's health contribution needs 2025's mode")
 
 	show := &booksPeriodShowOptions{}
 	s, out, _ := testStreams("")
@@ -1125,6 +1153,9 @@ func TestBooksPeriodShow_MonthBeforeTheStart(t *testing.T) {
 	assert.Contains(t, out.String(), `"basis": "230000.00"`)
 
 	assert.EqualError(t, show.run(r, "2025-11", s), "2025-11 is before the books start 2026-01")
+
+	out2, err := runVerify(t, r)
+	require.NoError(t, err, out2)
 }
 
 func TestBooksHealthMode(t *testing.T) {
@@ -1161,17 +1192,18 @@ func TestBooksHealthMode(t *testing.T) {
 
 func TestBooksInit_HealthModeForEveryFirstYear(t *testing.T) {
 	o := &booksInitOptions{}
-	parseOpts(t, o, "--nip", "5555555555", "--from", "2025-11", "--start", "2026-01", "--health-mode", "current-year",
-		"--prev-year-revenue", "250000", "--prev-year-social-paid", "20000")
+	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-01", "--prev-month-zus", "--health-mode", "current-year",
+		"--prev-year-revenue-after-social", "230000")
 	in, err := o.parse()
 	require.NoError(t, err)
 	require.Len(t, in.healthModes, 2)
 	assert.Equal(t, "2025 2026", strconv.Itoa(in.healthModes[0].Year)+" "+strconv.Itoa(in.healthModes[1].Year))
-	assert.Equal(t, "20000.00", in.opening.PrevYearSocialPaid.StringFixed(2))
+	assert.Equal(t, "230000.00", in.opening.PrevYearRevenueAfterSocial.StringFixed(2))
+	assert.Nil(t, in.opening.PrevYearRevenue)
 	assert.Nil(t, in.opening.PrevYearHealthDeclared)
 
 	o = &booksInitOptions{}
-	parseOpts(t, o, "--nip", "5555555555", "--from", "2025-12", "--start", "2026-01", "--prev-year-health-declared", "8463.73")
+	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-01", "--prev-month-zus", "--prev-year-health-declared", "8463.73")
 	in, err = o.parse()
 	require.NoError(t, err)
 	assert.Equal(t, "8463.73", in.opening.PrevYearHealthDeclared.StringFixed(2))
@@ -1401,8 +1433,10 @@ func TestBooksInit_BusinessStartedBeforeTheBooks(t *testing.T) {
 	_, err = parse("--zus-type", "preferential", "--business-start", "2026-03-01", "--start", "2026-01")
 	assert.EqualError(t, err, "the books cannot start before the business (2026-03-01 is after 2026-01)")
 	_, err = parse("--zus-type", "preferential", "--business-start", "2026-03-01", "--start", "2026-01", "--from", "2026-03")
-	assert.EqualError(t, err, "the books cannot start before the business (2026-03-01 is after 2026-01)")
+	assert.ErrorContains(t, err, "--from is for books without --start", "--from with --start is refused before anything else")
 	_, err = parse("--zus-type", "preferential", "--business-start", "2025-05-12", "--start", "2026-01", "--from", "2025-06")
+	assert.ErrorContains(t, err, "--from is for books without --start")
+	_, err = parse("--zus-type", "preferential", "--business-start", "2025-05-12", "--from", "2025-06")
 	assert.EqualError(t, err, "the business started in 2025-05 (--business-start); --from 2025-06 must be that month")
 }
 

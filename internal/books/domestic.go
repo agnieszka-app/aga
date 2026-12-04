@@ -515,14 +515,11 @@ func (p DomesticPurchase) earliestMonth() Month {
 	return d.Month()
 }
 
-// cashMethod reports whether the deduction waits for payment: the taxpayer
-// settles VAT by the cash method, or the supplier does (art. 86 ust. 10e)
+// cashMethod reports whether the deduction waits for payment: the supplier
+// settles VAT by the cash method (art. 86 ust. 10e), or the taxpayer does in
+// the earliest deduction month
 func (l *Ledger) cashMethod(p DomesticPurchase) bool {
-	if p.CashMethod {
-		return true
-	}
-	sp, ok := l.settingsFor(p.earliestMonth())
-	return ok && sp.VATMethod == VATCash
+	return p.CashMethod || l.VATCash(p.earliestMonth())
 }
 
 // DeductInProblem is what is wrong with a purchase's deduct_in: not

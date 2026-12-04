@@ -48,8 +48,8 @@ first open month is shown. --json prints the period/v1 export
 
 The month before the books start shows only its expected ZUS DRA, which you
 file and pay in the start month; --json then prints just that month's zus
-block. Its settings and ZUS status must be in force from that month (books init
---from).`,
+block. A ZUS status must be in force in that month (books init --prev-month-zus
+or --business-start).`,
 		Example: `  aga books period show
   aga books period show 2026-09 --json > 2026-09.json`,
 		Args: cobra.MaximumNArgs(1),

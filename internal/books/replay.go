@@ -371,6 +371,14 @@ func Replay(in Inputs, loadProblems []Problem, closed []Closed) *Ledger {
 	return l
 }
 
+// settingsCashSince is the settings' vat_cash_since; zero without one
+func (l *Ledger) settingsCashSince() Month {
+	if l.Settings == nil {
+		return Month{}
+	}
+	return l.Settings.VATCashSince
+}
+
 // checkStart reports inputs that contradict the books start
 func (l *Ledger) checkStart() {
 	// the books' first month, the opening's start or else the first settings
@@ -380,6 +388,17 @@ func (l *Ledger) checkStart() {
 		if l.Settings != nil && l.Settings.Quarterly(start) && !start.IsQuarterStart() {
 			l.problem(KindBeforeStart, i18n.M("settings"), start.String(),
 				i18n.M("the books start %s inside a quarter filed quarterly (vat_filing): the quarter's VAT-7K needs its months before the books, which aga does not have; start the quarterly settings period with the next quarter, and file this quarter's declaration with the program that holds its first months", start))
+		}
+	}
+	// vat_cash_since covers months before the books only
+	if since := l.settingsCashSince(); !since.IsZero() {
+		switch {
+		case l.Opening == nil:
+			l.problem(KindInvalidInput, i18n.M("settings"), "",
+				i18n.M("vat_cash_since %s is for books with an opening (books init --start): it gives the VAT method of months before the books; record the cash method of months in the books as a settings period", since))
+		case !since.Before(l.Opening.Start):
+			l.problem(KindInvalidInput, i18n.M("settings"), "",
+				i18n.M("vat_cash_since %s is not before the books start %s: it gives the VAT method of months before the books; the settings periods give it from %s on", since, l.Opening.Start, l.Opening.Start))
 		}
 	}
 	if l.Opening == nil {
@@ -916,6 +935,28 @@ func (l *Ledger) settingsFor(m Month) (SettingsPeriod, bool) {
 		return SettingsPeriod{}, false
 	}
 	return l.Settings.For(m)
+}
+
+// vatMethodFor is the VAT method of month m and whether aga knows it: a
+// settings period covering m decides; a month before the books without one
+// is on the cash method from vat_cash_since on, and unknown otherwise
+func (l *Ledger) vatMethodFor(m Month) (string, bool) {
+	if sp, ok := l.settingsFor(m); ok {
+		return sp.VATMethod, true
+	}
+	if l.cashSince(m) {
+		return VATCash, true
+	}
+	return "", false
+}
+
+// cashSince reports a month before the books that vat_cash_since puts on
+// the cash method
+func (l *Ledger) cashSince(m Month) bool {
+	if l.Settings == nil || l.Opening == nil || l.Settings.VATCashSince.IsZero() {
+		return false
+	}
+	return !m.Before(l.Settings.VATCashSince) && m.Before(l.Opening.Start)
 }
 
 // vatPortions returns the amount taxable on each date: for a service to an

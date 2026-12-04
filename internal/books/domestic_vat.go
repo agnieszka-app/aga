@@ -197,18 +197,18 @@ func (l *Ledger) domesticPortions(s Sale) []VATPortion {
 	return out
 }
 
-// VATCash reports whether the books settle VAT by the cash method in month m
+// VATCash reports whether the books settle VAT by the cash method in month
+// m: by its settings, or before the books by vat_cash_since
 func (l *Ledger) VATCash(m Month) bool {
-	sp, ok := l.settingsFor(m)
-	return ok && sp.VATMethod == VATCash
+	method, _ := l.vatMethodFor(m)
+	return method == VATCash
 }
 
 // domesticCash reports a domestic sale whose service ends in a month of the
-// cash method: the settings of that month decide for the whole invoice,
+// cash method: the VAT method of that month decides for the whole invoice,
 // also after a resignation later
 func (l *Ledger) domesticCash(s Sale) bool {
-	sp, ok := l.settingsFor(s.Invoice.ServicePeriod.To.Month())
-	return ok && sp.VATMethod == VATCash
+	return l.VATCash(s.Invoice.ServicePeriod.To.Month())
 }
 
 // cashDeadline is day 180 of a cash-method domestic sale (art. 21 ust. 1
@@ -221,8 +221,9 @@ func (l *Ledger) cashDeadline(s Sale) (Date, bool) {
 }
 
 // checkCashMarker notes a domestic invoice whose "metoda kasowa" (P_16)
-// disagrees with the settings of its service-end month. The VAT follows the
-// settings; the note never blocks. It is raised while that month is open, and
+// disagrees with the VAT method of its service-end month: its settings, or
+// vat_cash_since before the books. The VAT follows the method; a month whose
+// method aga does not know gets no note; the note never blocks. It is raised while that month is open, and
 // for a closed one only while the sale has a VAT difference in a closed month
 // (a settings edit moved filed VAT), so it stands beside that difference and
 // goes with its korekta; a closed month carries no standing note
@@ -238,18 +239,22 @@ func (l *Ledger) checkCashMarker() {
 			continue
 		}
 		m := s.Invoice.ServicePeriod.To.Month()
-		sp, ok := l.settingsFor(m)
+		method, ok := l.vatMethodFor(m)
 		if !ok || (l.IsClosed(m) && !differs[s.Invoice.Number]) {
 			continue
 		}
 		subject := i18n.M("invoice %s", s.Invoice.Number)
-		switch cash := sp.VATMethod == VATCash; {
+		_, inSettings := l.settingsFor(m)
+		switch cash := method == VATCash; {
+		case cash && !s.Invoice.CashMethod && !inSettings:
+			l.problem(KindCashMarker, subject, m.String(),
+				i18n.M("vat_cash_since %s in settings.json puts %s on the cash method, but the invoice is not marked \"metoda kasowa\" (P_16); the books tax its VAT as it is paid. If vat_cash_since is wrong, fix it in settings.json: the VAT months change. If the invoice is wrong, its buyer may deduct the VAT at the wrong time: correct it in the program that issued it", l.Settings.VATCashSince, m))
 		case cash && !s.Invoice.CashMethod:
 			l.problem(KindCashMarker, subject, m.String(),
 				i18n.M("the settings of %s say vat_method cash, but the invoice is not marked \"metoda kasowa\" (P_16); the books tax its VAT as it is paid. If the settings are wrong, fix vat_method in settings.json: the VAT months change. If the invoice is wrong, its buyer may deduct the VAT at the wrong time: correct it in the program that issued it", m))
 		case !cash && s.Invoice.CashMethod:
 			l.problem(KindCashMarker, subject, m.String(),
-				i18n.M("the invoice is marked \"metoda kasowa\" (P_16), but the settings of %s say vat_method %s; the books tax its VAT when the services end. If the settings are wrong, fix vat_method in settings.json: the VAT months change. If the invoice is wrong, its buyer may deduct the VAT at the wrong time: correct it in the program that issued it", m, sp.VATMethod))
+				i18n.M("the invoice is marked \"metoda kasowa\" (P_16), but the settings of %s say vat_method %s; the books tax its VAT when the services end. If the settings are wrong, fix vat_method in settings.json: the VAT months change. If the invoice is wrong, its buyer may deduct the VAT at the wrong time: correct it in the program that issued it", m, method))
 		}
 	}
 }

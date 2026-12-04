@@ -25,11 +25,15 @@ type booksInitOptions struct {
 	address     string
 	ryczaltRate string
 	from        string
-	vatMethod   string
+	// prevMonthZUS applies the ZUS status to the month before --start too
+	prevMonthZUS bool
+	vatMethod    string
 	// vatFiling is the VAT filing form, monthly or quarterly; vatRegistration
 	// the month of the VAT registration (art. 99 ust. 3a)
 	vatFiling       string
 	vatRegistration string
+	// vatCashSince is the month the cash method began, before --start
+	vatCashSince string
 
 	start          string
 	registerLastLP int
@@ -43,8 +47,7 @@ type booksInitOptions struct {
 	domesticSalesYTD string
 	pitCarry         string
 	vatCarryIn       string
-	prevYearRev      string
-	prevYearSocial   string
+	prevYearAfter    string
 	prevYearHealth   string
 	ytdHealth        string
 	ytdSocialPaid    string
@@ -71,10 +74,13 @@ as the first inputs. The books go into --books-dir, else AGA_BOOKS_DIR, else
 the current directory, which must be new or empty; later commands find them
 the same way.
 
-The settings and the ZUS status take effect from --from (default: --start, else
-January of the current year; with --business-start, its month; the books start
-there too, or at --start when that is later). Change the ZUS status later with books zus-status, other
-settings by editing inputs/settings.json and running books replay.
+The settings and the ZUS status take effect from --start; without --start, from
+--from (default: January of the current year). With --business-start they take
+effect from its month, where the books start too, or at --start when that is
+later. --prev-month-zus applies the ZUS status to the month before --start as
+well: aga computes that month's DRA, paid in the books' first month. Change the
+ZUS status later with books zus-status, other settings by editing
+inputs/settings.json and running books replay.
 
 With --start the books cover months from then on only. Invoices from before
 (for example December's, paid in January) are imported normally: they give
@@ -129,7 +135,7 @@ func (o *booksInitOptions) bindFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&o.name, "name", "", "Your name or business name, for the header of the printed register")
 	cmd.Flags().StringVar(&o.address, "address", "", "Your business address, for the header of the printed register")
 	cmd.Flags().StringVar(&o.ryczaltRate, "ryczalt-rate", "12", "Ryczałt rate in percent")
-	cmd.Flags().StringVar(&o.from, "from", "", "Month the settings take effect (YYYY-MM, default: January this year)")
+	cmd.Flags().StringVar(&o.from, "from", "", "First month of books without --start: the settings and the ZUS status take effect then (YYYY-MM, default: January this year)")
 	cmd.Flags().StringVar(&o.zusType, "zus-type", books.ZUSFull, "ZUS status: full (pełny ZUS), preferential (preferencyjny ZUS), start-relief (ulga na start) or small-plus (Mały ZUS Plus)")
 	o.zusStatusFlags.bindFlags(cmd)
 	cmd.Flags().StringVar(&o.vatMethod, "vat-method", books.VATAccrual, "VAT method of your business: accrual, or cash (metoda kasowa) once you have notified the tax office; services to businesses abroad (art. 28b) are reported in the month of completion either way")
@@ -137,7 +143,9 @@ func (o *booksInitOptions) bindFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&o.vatStatus, "vat-status", books.VATStatusActive, "VAT status of the books' first day: active (czynny), or exempt under art. 113 (zwolnienie podmiotowe), with --no-excluded-services")
 	cmd.Flags().BoolVar(&o.noExcluded, "no-excluded-services", false, "With --vat-status exempt: your statement that you provide none of the services art. 113 ust. 13 excludes (legal, advisory, jewellery, debt collection)")
 	cmd.Flags().StringVar(&o.vatRegistration, "vat-registration", "", "Month of your VAT registration (YYYY-MM), from which the 12 months of monthly filing under art. 99 ust. 3a run")
+	cmd.Flags().StringVar(&o.vatCashSince, "vat-cash-since", "", "With --vat-method cash, the month your cash method began (YYYY-MM), when before --start: invoices from before the books paid in them follow it")
 	cmd.Flags().StringVar(&o.start, "start", "", "First month the books cover (YYYY-MM); earlier invoices are imported only for their later payments")
+	cmd.Flags().BoolVar(&o.prevMonthZUS, "prev-month-zus", false, "Your ZUS status was the same in the month before --start: aga computes that month's DRA, paid in the books' first month")
 	cmd.Flags().IntVar(&o.registerLastLP, "register-last-lp", 0, "Last register lp used this year before --start (mid-year start)")
 	cmd.Flags().StringVar(&o.ytdRevenue, "ytd-revenue", "0", "Register revenue this year before --start, in PLN (mid-year start)")
 	cmd.Flags().StringVar(&o.pitCarry, "pit-carry", "0", "Unused PPE deductions carried into --start, in PLN (mid-year start)")
@@ -145,8 +153,7 @@ func (o *booksInitOptions) bindFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&o.vatCarryIn, "vat-carry-in", "0", "VAT surplus your earlier bookkeeping carried into --start (its P_62), in whole PLN")
 	cmd.Flags().StringVar(&o.ytdHealth, "ytd-health-declared", "", "Health contributions declared this year before --start for the months aga does not compute, in PLN (mid-year start); for this year's rozliczenie roczne in the April DRA")
 	cmd.Flags().StringVar(&o.ytdSocialPaid, "ytd-social-paid", "0", "Social contributions paid this year before --start, in PLN (mid-year start); they reduce the revenue the health contribution follows")
-	cmd.Flags().StringVar(&o.prevYearRev, "prev-year-revenue", "", "Register revenue of the year before --start, in PLN, for the health contribution (previous-year mode, a January start's December)")
-	cmd.Flags().StringVar(&o.prevYearSocial, "prev-year-social-paid", "", "Social contributions paid in the year before --start, in PLN, with --prev-year-revenue")
+	cmd.Flags().StringVar(&o.prevYearAfter, "prev-year-revenue-after-social", "", "Revenue of the year before --start less the social contributions paid in it, in PLN (the April DRA's block XII 22, or December's block XI 13); for the health contribution (previous-year mode, a January start's December) and that year's rozliczenie roczne")
 	cmd.Flags().StringVar(&o.prevYearHealth, "prev-year-health-declared", "", "Health contributions declared in the year before --start for the months aga does not compute, in PLN; for that year's rozliczenie roczne in the April DRA")
 	cmd.Flags().StringVar(&o.healthMode, "health-mode", "", "Health contribution mode of the first year(s): current-year or previous-year (otherwise record it with books health-mode)")
 	cmd.Flags().StringVar(&o.pitMethod, "pit-method", "", "PIT method from the first year of the books: accrual or cash (kasowy PIT); without it accrual (see books pit-method)")
@@ -189,12 +196,26 @@ func (o *booksInitOptions) parse() (booksInitInput, error) {
 		return booksInitInput{}, err
 	}
 
+	// --from is the first month of books without --start; the month before
+	// --start has its own flag, which moves only the ZUS status
+	if o.from != "" && o.start != "" {
+		return booksInitInput{}, i18n.Errorf("--from is for books without --start: for the ZUS status of the month before --start give --prev-month-zus, for a VAT cash method begun before --start --vat-cash-since; when --from is --start, leave it out")
+	}
+	if o.prevMonthZUS {
+		switch {
+		case o.start == "":
+			return booksInitInput{}, i18n.Errorf("--prev-month-zus is for books with --start: it applies the ZUS status to the month before --start too")
+		case o.businessStart != "":
+			return booksInitInput{}, i18n.Errorf("--business-start already sets where the ZUS status begins; leave out --prev-month-zus")
+		}
+	}
+
 	opening, err := o.parseOpening()
 	if err != nil {
 		return booksInitInput{}, err
 	}
 
-	// settings default to the books start, else January this year
+	// settings start with the books, else January this year
 	from := books.NewMonth(booksToday().Time().Year(), 1)
 	if opening != nil {
 		from = opening.Start
@@ -231,8 +252,11 @@ func (o *booksInitOptions) parse() (booksInitInput, error) {
 				PITCarry: books.NewMoney(decimal.Zero), VATCarryIn: books.NewWholePLN(decimal.Zero), YTDSocialPaid: books.NewMoney(decimal.Zero)}
 		}
 	}
-	if opening != nil && opening.Start.Before(from) {
-		return booksInitInput{}, i18n.Errorf("--from %s is after --start %s: settings must be in force when the books start", from, opening.Start)
+	// the ZUS status starts with the settings, or a month before the books
+	// with --prev-month-zus, so aga computes the DRA paid in their first month
+	zusFrom := from
+	if o.prevMonthZUS {
+		zusFrom = opening.Start.Prev()
 	}
 
 	settings := books.Settings{
@@ -252,8 +276,8 @@ func (o *booksInitOptions) parse() (booksInitInput, error) {
 		// absent is monthly, as in books from before the field
 	case books.VATFilingQuarterly:
 		settings.Periods[0].VATFiling = books.VATFilingQuarterly
-		// the settings may start a month early for its ZUS DRA, but the
-		// books' first month files a whole quarter
+		// with --business-start the settings may start before the books,
+		// but the books' first month files a whole quarter
 		first := from
 		if opening != nil {
 			first = opening.Start
@@ -269,24 +293,29 @@ func (o *booksInitOptions) parse() (booksInitInput, error) {
 			return booksInitInput{}, i18n.Wrap(err, "--vat-registration: %v", err)
 		}
 	}
+	if o.vatCashSince != "" {
+		if settings.VATCashSince, err = o.cashSince(opening); err != nil {
+			return booksInitInput{}, err
+		}
+	}
 	if probs := settings.Validate(); len(probs) > 0 {
 		return booksInitInput{}, problemsError(probs)
 	}
 	if settings.JPK, err = o.jpk(); err != nil {
 		return booksInitInput{}, err
 	}
-	zus, err := o.doc(from)
+	zus, err := o.doc(zusFrom)
 	if err != nil {
 		return booksInitInput{}, err
 	}
 	if probs := zus.Validate(); len(probs) > 0 {
 		return booksInitInput{}, problemsError(probs)
 	}
-	modes, err := o.parseHealthModes(from, opening)
+	modes, err := o.parseHealthModes(zusFrom, opening)
 	if err != nil {
 		return booksInitInput{}, err
 	}
-	params, err := initParams(from, opening)
+	params, err := initParams(zusFrom, opening)
 	if err != nil {
 		return booksInitInput{}, err
 	}
@@ -320,6 +349,26 @@ func (o *booksInitOptions) parse() (booksInitInput, error) {
 		return booksInitInput{}, err
 	}
 	return booksInitInput{config: config, settings: settings, zus: zus, opening: opening, healthModes: modes, params: params, pitMethod: pitMethod, vatStatus: vatStatus}, nil
+}
+
+// cashSince parses --vat-cash-since: the month the cash method began, before
+// the books, so invoices from before them paid in them follow it
+func (o *booksInitOptions) cashSince(opening *books.Opening) (books.Month, error) {
+	since, err := books.ParseMonth(o.vatCashSince)
+	if err != nil {
+		return books.Month{}, i18n.Wrap(err, "--vat-cash-since: %v", err)
+	}
+	switch {
+	case o.businessStart != "":
+		return books.Month{}, i18n.Errorf("with --business-start the VAT method you give applies from the business's month, so leave out --vat-cash-since; if the method changed later, record the periods in inputs/settings.json and run books replay")
+	case opening == nil:
+		return books.Month{}, i18n.Errorf("--vat-cash-since is for books with --start: it gives the VAT method of the months before them")
+	case o.vatMethod != books.VATCash:
+		return books.Month{}, i18n.Errorf("--vat-cash-since is for --vat-method cash: it says since when you have been on the cash method")
+	case !since.Before(opening.Start):
+		return books.Month{}, i18n.Errorf("--vat-cash-since %s is not before --start %s: --vat-method gives the method of the books' months; leave out --vat-cash-since", since, opening.Start)
+	}
+	return since, nil
 }
 
 // firstVATStatus is the exempt record of the books' first day (the
@@ -367,7 +416,7 @@ func (o *booksInitOptions) firstVATStatus(from books.Month, opening *books.Openi
 func initParams(from books.Month, opening *books.Opening) ([]books.Params, error) {
 	first, last := healthModeYears(from, opening)
 	last = max(last, booksToday().Time().Year())
-	if o := opening; o != nil && (o.PrevYearRevenue != nil || o.PrevYearHealthDeclared != nil) && o.Start.Before(books.NewMonth(o.Start.Year(), time.May)) {
+	if o := opening; o != nil && (o.PrevYearRevenueAfterSocial != nil || o.PrevYearHealthDeclared != nil) && o.Start.Before(books.NewMonth(o.Start.Year(), time.May)) {
 		first = min(first, o.Start.Year()-1)
 	}
 	var params []books.Params
@@ -386,8 +435,8 @@ func initParams(from books.Month, opening *books.Opening) ([]books.Params, error
 }
 
 // healthModeYears are the years whose health contribution aga computes:
-// from the settings start, or the month before the books when the settings
-// start earlier, to the books start
+// from the first ZUS status, or the month before the books when the status
+// starts earlier, to the books start
 func healthModeYears(from books.Month, opening *books.Opening) (first, last int) {
 	first, last = from.Year(), from.Year()
 	if opening != nil {
@@ -402,7 +451,7 @@ func healthModeYears(from books.Month, opening *books.Opening) (first, last int)
 }
 
 // parseHealthModes records --health-mode for every year aga computes from
-// the settings start to the books start
+// the first ZUS status to the books start
 func (o *booksInitOptions) parseHealthModes(from books.Month, opening *books.Opening) ([]books.HealthMode, error) {
 	if o.healthMode == "" {
 		return nil, nil
@@ -426,7 +475,7 @@ func (o *booksInitOptions) parseHealthModes(from books.Month, opening *books.Ope
 // parseOpening builds the opening from --start and the opening balances
 func (o *booksInitOptions) parseOpening() (*books.Opening, error) {
 	if o.start == "" {
-		if o.registerLastLP != 0 || o.ytdRevenue != "0" || o.pitCarry != "0" || o.vatCarryIn != "0" || o.prevYearRev != "" || o.prevYearSocial != "" || o.prevYearHealth != "" || o.ytdHealth != "" || o.ytdSocialPaid != "0" || o.domesticSalesYTD != "" {
+		if o.registerLastLP != 0 || o.ytdRevenue != "0" || o.pitCarry != "0" || o.vatCarryIn != "0" || o.prevYearAfter != "" || o.prevYearHealth != "" || o.ytdHealth != "" || o.ytdSocialPaid != "0" || o.domesticSalesYTD != "" {
 			return nil, i18n.Errorf("--register-last-lp, --pit-carry, --vat-carry-in, --domestic-sales-ytd and the --ytd-* and --prev-year-* flags need --start")
 		}
 		return nil, nil
@@ -460,10 +509,7 @@ func (o *booksInitOptions) parseOpening() (*books.Opening, error) {
 		m := books.NewMoney(d)
 		return &m, nil
 	}
-	if opening.PrevYearRevenue, err = amount("prev-year-revenue", o.prevYearRev); err != nil {
-		return nil, err
-	}
-	if opening.PrevYearSocialPaid, err = amount("prev-year-social-paid", o.prevYearSocial); err != nil {
+	if opening.PrevYearRevenueAfterSocial, err = amount("prev-year-revenue-after-social", o.prevYearAfter); err != nil {
 		return nil, err
 	}
 	if opening.PrevYearHealthDeclared, err = amount("prev-year-health-declared", o.prevYearHealth); err != nil {
@@ -607,7 +653,7 @@ func (o *booksInitOptions) jpk() (*books.JPKTaxpayer, error) {
 }
 
 // vatFilingLine says how the books file VAT: quarterly from the books' first
-// month first (the settings may start a month earlier, for its ZUS DRA), or on
+// month (with --business-start the settings may start earlier), or on
 // the cash method when the 12 months of monthly filing from the VAT
 // registration end; empty for books filing monthly on the accrual method
 func vatFilingLine(st books.Settings, first books.Month) string {

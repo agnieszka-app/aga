@@ -206,11 +206,14 @@ Or name the directory: `aga books init --books-dir ~/books ...`, then `cd ~/book
 | `--vat-method` | `accrual` | `accrual`, or `cash` (metoda kasowa) once you have notified the tax office; for services to EU businesses it changes nothing, see [Rules](#rules-aga-assumes) |
 | `--vat-filing` | `monthly` | `monthly` (JPK_V7M) or `quarterly` (JPK_V7K), from a quarter's first month; see [JPK_V7K](#jpk_v7k-the-quarterly-form) |
 | `--vat-registration` | none | the month of your VAT registration (`YYYY-MM`), from which the 12 months of monthly filing under art. 99 ust. 3a run; with the cash method aga says when they end and reminds you before then |
+| `--vat-cash-since` | none | with `--start` and `--vat-method cash`: the month your cash method began (`YYYY-MM`), when before `--start`, written as `vat_cash_since`; invoices from before the books paid in them follow the cash method; refused with `--business-start` (see [`vat_cash_since`](#jpk_v7k-the-quarterly-form)) |
 | `--vat-status` | `active` | your VAT status on the books' first day: `active` (czynny), or `exempt` under art. 113 (zwolnienie podmiotowe), which needs `--no-excluded-services`; see [VAT exemption (art. 113)](#vat-exemption-art-113) |
 | `--no-excluded-services` | off | with `--vat-status exempt`: your statement that you provide none of the services art. 113 ust. 13 excludes |
 | `--pit-method` | | `accrual` or `cash` (kasowy PIT) from the first year of the books, written as `inputs/pit-method/<year>.json`; see [Kasowy PIT](#kasowy-pit) |
 | `--zus-type` | `full` | the first ZUS status: `full`, `preferential`, `start-relief` or `small-plus`, see [ZUS status](#zus-status) |
 | `--sickness` | off | voluntary sickness insurance (chorobowe) |
+| `--from` | January this year | books without `--start` only: their first month, where the settings and the ZUS status take effect; refused with `--start` |
+| `--prev-month-zus` | off | with `--start`: your ZUS status was the same in the month before, so the status, its health modes and parameters begin then and aga computes that month's DRA, paid in the books' first month; the settings still begin with `--start` (see [Starting books](#starting-books)) |
 | `--business-start` | | the date the business started, on `full`, `preferential` or `start-relief`: the settings and the first ZUS status start in its month; so do the books (an opening with nothing carried in, so the first DRA is due before the first invoice), or at `--start` when that is later (see [A business that started before the books](#a-business-that-started-before-the-books)) |
 | `--lang` | `pl` | the language of the books, saved in `config.json`; `aga next` passes on a `--lang` other than `pl` |
 | `--preferential-since` | | `preferential` only: its first full month, when it began before the books; written as `since` in the ZUS status |
@@ -362,9 +365,9 @@ the start still reach the books months:
   JPK_V7M rows, and later ones must have a number before their month closes.
 - **ZUS paid in January for December** is recorded with `zus-paid --for 2025-12`. It reduces
   January's PPE, because deductions count in the month paid. December's expected DRA is computed
-  only when the settings and ZUS status start in December (see
-  [the month before the start](#starting-books) below); otherwise it stays with your previous
-  bookkeeping.
+  only when the ZUS status starts in December (`--prev-month-zus`, see
+  [the month before the start](#starting-books) below); otherwise the DRA stays with your previous
+  bookkeeping, and `aga next` asks you to record the payment as you made it.
 - **A korekta of a month before the start** that you decide to carry into the current period is
   added with `books adjust`. It becomes a register line that counts in its month's PPE and does
   not affect VAT:
@@ -397,13 +400,15 @@ deductions of the previous year go to PIT-28.
 
 **The month before the start.** Its DRA is filed and paid in the start month, so aga computes
 it too, with that month's own yearly figures (`inputs/params/<year>.json`), whenever a ZUS status
-is in force in it; `aga next` then asks for that year's parameters and health mode. Let the
-settings and the ZUS status begin a month early (or give `--business-start`, below), and for a January start give the previous year's revenue
-and social contributions paid, which choose December's health bracket:
+is in force in it; `aga next` then asks for that year's parameters and health mode.
+`--prev-month-zus` says the status was the same then: the ZUS status, with its health modes and
+parameters, begins a month early, while the settings begin with `--start` (or give
+`--business-start`, below). For a January start give the previous year's revenue less the social
+contributions paid in it, which chooses December's health bracket (here 250000 − 20000):
 
 ```bash
-aga books init --nip 5555555555 --zus-type full --from 2025-12 --start 2026-01 \
-  --health-mode current-year --prev-year-revenue 250000 --prev-year-social-paid 20000 \
+aga books init --nip 5555555555 --zus-type full --start 2026-01 --prev-month-zus \
+  --health-mode current-year --prev-year-revenue-after-social 230000 \
   --prev-year-health-declared 8463.73     # January to November 2025, for the April rozliczenie
 aga books period show 2025-12        # ZUS DRA only; --json prints the zus block
 aga books zus-paid --date 2026-01-15 --for 2025-12 --social ... --health ...
@@ -413,9 +418,29 @@ For a mid-year start the month before uses `--ytd-revenue` and `--ytd-social-pai
 books: no register, PPE, JPK_V7M, JPK_V7K, VAT-UE or VAT-9M (`books jpk-v7m`, `jpk-v7k`, `vat-ue` and `vat-9m`
 refuse every month before the books, "2026-03 is before the books start 2026-04", even when the
 settings start there or earlier, with `--business-start`), and it is never closed. A quarterly
-filer gives the same `--from` (`--vat-filing quarterly --from 2026-03 --start 2026-04`): the books
-start with the quarter, and the month before files nothing of theirs. December's contributions paid in
-January reduce January's PPE; `aga next` asks you to record them until January is closed.
+filer gives the same `--prev-month-zus` (`--vat-filing quarterly --start 2026-04 --prev-month-zus`):
+the books start with the quarter, and the month before files nothing of theirs. December's
+contributions paid in January reduce January's PPE; `aga next` asks you to record them until
+January is closed.
+
+Without a ZUS status in the month before, aga cannot compute its DRA, but the payment still
+lowers the first month's PPE. Until that month is closed `aga next` asks for it conditionally
+("If you paid ZUS for 2025-12 in 2026-01, record the payment"), with the date and amounts of
+your transfer, split as on the DRA your previous bookkeeping filed:
+
+```bash
+aga books zus-paid --date 2026-01-15 --for 2025-12 --social 1788.29 --labour-fund 138.47 --health 498.35
+```
+
+Any payment recorded for that month ends the reminder, and a business known to have started
+after it (a ZUS status's or an exempt VAT record's business start) gets none.
+
+**`--from` with `--start`** is refused: `--from` is the first month of books without `--start`.
+`--prev-month-zus` replaces `--from <month before> --start <month>` for the ZUS status, and
+`--vat-cash-since` the other thing such a `--from` gave, a cash method in force before the books.
+A `--from` further back that stood for preferencyjny's first counted month (aga counts the 24
+months from the first status's month when it has no `since`) is `--preferential-since` now.
+Books made before keep their settings and replay as they did.
 
 **Books created without `--start`:** add `inputs/opening.json` by hand and run
 `aga books replay --reason "books start 2026-01"`:
@@ -448,6 +473,10 @@ books' year.
 This suits one ZUS status from the start. If it changed before the books (ulga na start, then
 preferential), record the later status with `books zus-status --from <month>`, before your first
 close. The month before the books has a status in force, so its DRA is computed (see above).
+
+The VAT method you give applies from the business's month too, so `--vat-cash-since` is refused
+with `--business-start`. A method changed between the business start and the books is recorded
+as two settings periods in `inputs/settings.json`, followed by `books replay`.
 
 ## ZUS status
 
@@ -554,8 +583,11 @@ aga books health-mode 2027 --mode previous-year
 | `previous-year` | the previous year's revenue less the social contributions paid in it, the same for every month; only for a business run through the whole previous year |
 
 The revenue is the register's; before the books it comes from `opening.json`: `ytd_revenue` and
-`ytd_social_paid` for the start year up to the start, `prev_year_revenue` and
-`prev_year_social_paid` for the year before.
+`ytd_social_paid` for the start year up to the start, `prev_year_revenue_after_social` for the
+year before (the revenue less the social contributions paid in it, never below 0). Books made
+before that field hold `prev_year_revenue` and `prev_year_social_paid`, read as their difference;
+an opening with both forms is a problem. An aga older than the field refuses an opening that has
+it.
 
 **Rozliczenie roczne.** The April DRA of the next year (due 20 May) settles the year in either
 mode: the year's revenue less its social contributions choose the bracket for all the year's
@@ -1024,7 +1056,7 @@ started). A Polish invoice issued in another program is booked from the XML KSeF
 [Invoices KSeF has for you](#invoices-ksef-has-for-you)).
 
 A domestic invoice whose "metoda kasowa" (`P_16`) disagrees with the books' settings of the month
-its services end, an invoice from another program or one of aga's issued before a settings edit,
+its services end (before the books, with `vat_cash_since`), an invoice from another program or one of aga's issued before a settings edit,
 is a note, not a problem: the VAT follows the settings, and the note says both ways out (fix
 `vat_method` if the settings are wrong; if the invoice is, its buyer may deduct the VAT at the
 wrong time, and the program that issued it corrects it). It shows in the booking preview,
@@ -1584,12 +1616,20 @@ VAT-7K names.
 
 - `vat_filing` is `monthly` or `quarterly`; absent is monthly, so books from before it read as they
   did. A change of form starts with a quarter's first month, and a quarter filed quarterly must
-  lie inside the books: its declaration needs all three months. The first settings period may
-  start a month before books that start with a quarter (its ZUS DRA is computed, its VAT is the
-  earlier bookkeeping's); the books' first month, the opening's start or else the first settings
-  period, is what must begin a quarter, and `books init` refuses a quarterly start inside one.
+  lie inside the books: its declaration needs all three months. The ZUS status may start a month
+  before books that start with a quarter (`--prev-month-zus`: its ZUS DRA is computed, its VAT is
+  the earlier bookkeeping's), and with `--business-start` the first settings period starts with
+  the business; the books' first month, the opening's start or else the first settings period, is
+  what must begin a quarter, and `books init` refuses a quarterly start inside one.
 - `vat_registration` (optional) is the month of your registration as a czynny VAT payer.
   `books init --vat-registration` writes it.
+- `vat_cash_since` (optional) is the month your cash method began, when before the books;
+  `books init --vat-cash-since` writes it. A month before the books that no settings period
+  covers is then on the cash method from it on: a domestic sale whose services ended then, or a
+  purchase whose deduction month was then, follows the cash method when paid in the books (its
+  VAT in the payment's month, day 180 for a buyer that is not a czynny VAT payer). A settings
+  period covering a month always decides it. It needs an opening and must be before its start.
+  An older aga refuses books that carry it, as it reads the settings strictly.
 - aga checks the pair, as warnings in `books jpk-v7m`, `books jpk-v7k` and `aga next`, never as
   problems: the cash method filed monthly after the 12 months from the registration, or without a
   registration month; quarterly filing inside the 12 months. It cannot verify the other cases of

@@ -77,8 +77,7 @@ func (s Sale) grossPayments() []grossPayment {
 // vatCash reports a domestic invoice whose service-end month is under the
 // cash method, as domesticCash does for a sale in the books
 func (l *Ledger) vatCash(inv SaleInvoice) bool {
-	sp, ok := l.settingsFor(inv.ServicePeriod.To.Month())
-	return ok && sp.VATMethod == VATCash
+	return l.VATCash(inv.ServicePeriod.To.Month())
 }
 
 // beforeInvoice tells why a payment of domestic sale inv on paid is refused

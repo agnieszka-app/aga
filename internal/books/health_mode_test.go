@@ -79,9 +79,10 @@ func TestHealthMode_PreviousYearFromTheOpening(t *testing.T) {
 	require.Empty(t, probs)
 	assert.Equal(t, "230000.00 2025", jan.HealthBracket.Basis.StringFixed(2)+" "+strconv.Itoa(jan.HealthBracket.BasisYear))
 
+	// half the legacy pair stays unknown, and the message says what replaces it
 	in.Opening.PrevYearSocialPaid = nil
 	_, probs = Replay(in, nil, nil).ExpectedZUS(NewMonth(2026, time.January))
-	assert.Contains(t, joinProblems(probs), "needs the revenue and the social contributions paid in 2025")
+	assert.Contains(t, joinProblems(probs), "needs the revenue of 2025 less the social contributions paid in it: add prev_year_revenue_after_social to inputs/opening.json in place of prev_year_revenue")
 }
 
 // reconciliationLedger has 2026 open through April 2027 with revenue crossing

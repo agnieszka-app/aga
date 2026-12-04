@@ -72,16 +72,17 @@ func TestBooksInit_VATFiling(t *testing.T) {
 	assert.NotContains(t, out, "VAT filing", "accrual and monthly: nothing to say")
 }
 
-// a quarterly filer's books start with a quarter, and the settings a month
+// a quarterly filer's books start with a quarter, and the ZUS status a month
 // earlier, so the DRA filed and paid in the first month is computed; that
 // month's VAT is the earlier bookkeeping's
 func TestBooksInit_QuarterlyFromTheMonthBefore(t *testing.T) {
-	out, r, err := initBooks(t, "--vat-filing", "quarterly", "--from", "2026-03", "--start", "2026-04")
+	out, r, err := initBooks(t, "--vat-filing", "quarterly", "--start", "2026-04", "--prev-month-zus")
 	require.NoError(t, err)
 	st := initSettings(t, r)
-	assert.Equal(t, "2026-03", st.Periods[0].From.String())
+	assert.Equal(t, "2026-04", st.Periods[0].From.String(), "the settings start with the books")
 	assert.Equal(t, books.VATFilingQuarterly, st.Periods[0].VATFiling)
-	assert.Contains(t, out, "VAT filing: quarterly (JPK_V7K) from 2026-04\n", "the books' first month, not the settings'")
+	assert.Contains(t, out, "VAT filing: quarterly (JPK_V7K) from 2026-04\n")
+	assert.Contains(t, out, "ZUS status: pełny ZUS from 2026-03\n")
 
 	state, err := loadBooks(r)
 	require.NoError(t, err)
@@ -100,7 +101,7 @@ func TestBooksInit_QuarterlyFromTheMonthBefore(t *testing.T) {
 func TestBooksInit_VATFilingRefused(t *testing.T) {
 	_, _, err := initBooks(t, "--from", "2026-11", "--vat-filing", "quarterly")
 	assert.ErrorContains(t, err, "the books start 2026-11 inside a quarter: quarterly VAT filing (--vat-filing quarterly) starts with January, April, July or October")
-	_, _, err = initBooks(t, "--from", "2026-04", "--start", "2026-05", "--vat-filing", "quarterly")
+	_, _, err = initBooks(t, "--start", "2026-05", "--prev-month-zus", "--vat-filing", "quarterly")
 	assert.ErrorContains(t, err, "the books start 2026-05 inside a quarter")
 	_, _, err = initBooks(t, "--business-start", "2026-02-16", "--vat-filing", "quarterly")
 	assert.ErrorContains(t, err, "the books start 2026-02 inside a quarter")
