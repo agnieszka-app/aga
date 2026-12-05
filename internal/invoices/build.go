@@ -33,6 +33,12 @@ type Existing struct {
 // invoices reports whether e invoices its client for its service period
 func (e Existing) invoices() bool { return !e.Correction && !e.Zeroed }
 
+// ItemChange is the quantity and net price of one item of a draft
+type ItemChange struct {
+	Qty   books.Fraction
+	Price books.Money
+}
+
 // SaleOptions are the choices of one invoice; zero values take the defaults
 type SaleOptions struct {
 	// Today is the default issue date
@@ -45,10 +51,17 @@ type SaleOptions struct {
 	Item  int
 	Price *books.Money
 	Qty   *books.Fraction
+	// Items set the quantity and net price of the template's items by
+	// position, as an invoice issued elsewhere has them: items past the
+	// template's are left out, the template's past them stay as they are
+	Items []ItemChange
 	// Booking overrides the record's booking choices that are set
 	Booking Booking
 	// Again allows a second invoice for the same client and service period
 	Again bool
+	// TakenNumberOK lets the draft take a number another sale holds, for a
+	// comparison that reports it rather than an invoice that is made
+	TakenNumberOK bool
 	// From is a one-off draft, taken as it is except for the number and dates
 	// the options give
 	From *fa3.Draft
@@ -234,8 +247,10 @@ func NewSale(p Profile, c Client, nip string, existing []Existing, o SaleOptions
 	if err := checkAgain(rec, c, existing, o.Again); err != nil {
 		return SaleRecord{}, err
 	}
-	if err := checkNumber(d.Number, numbers); err != nil {
-		return SaleRecord{}, err
+	if !o.TakenNumberOK {
+		if err := checkNumber(d.Number, numbers); err != nil {
+			return SaleRecord{}, err
+		}
 	}
 	return rec, validated(rec)
 }
@@ -398,8 +413,15 @@ func termDaysOf(p Profile, c *Client) int {
 	return termDays(p, *c)
 }
 
-// applyItem changes the price or quantity of the item o names
+// applyItem sets the items' quantities and prices o.Items gives, then
+// changes the price or quantity of the item o names
 func applyItem(d *fa3.Draft, o SaleOptions) error {
+	for i, ch := range o.Items {
+		if i == len(d.Items) {
+			break
+		}
+		d.Items[i].Quantity, d.Items[i].NetPrice = ch.Qty, ch.Price
+	}
 	if o.Price == nil && o.Qty == nil {
 		return nil
 	}

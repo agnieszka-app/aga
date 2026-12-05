@@ -2203,9 +2203,10 @@ func TestE2E_DocumentsPutBack(t *testing.T) {
 
 // TestE2E_SideBySide runs aga next to another program that issues the
 // invoices: read-only KSeF access drafts and sends nothing, the sale inFakt
-// issued comes in from KSeF, the month's JPK_V7M and VAT-UE are compared
-// with the other program's files and the month closes as filed by hand;
-// then a token that can issue is the switch
+// issued comes in from KSeF, invoicing is set up from it and the invoice is
+// compared with aga's, the month's JPK_V7M and VAT-UE are compared with the
+// other program's files and the month closes as filed by hand; then a token
+// that can issue is the switch
 func TestE2E_SideBySide(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
@@ -2288,6 +2289,36 @@ func TestE2E_SideBySide(t *testing.T) {
 	run("invoice", "book", "001/092026/1", "--yes", "--entered-on", "2026-10-05")
 	run("books", "fx-fetch")
 
+	// invoicing set up once from the inFakt invoice, read-only as it is; each
+	// invoice then compared with the one aga would issue, writing nothing
+	sales, err := filepath.Glob(filepath.Join(booksDir, "documents", "sales", "*", "*.xml"))
+	if err != nil || len(sales) != 1 {
+		t.Fatalf("the sale's XML from KSeF: %v %v", sales, err)
+	}
+	run("invoice", "setup", "--from", sales[0], "--client-id", "uab", "--numbering", "{nnn}/{mm:service}{yyyy:service}/1")
+	head := func() string {
+		t.Helper()
+		out, err := exec.Command("git", "-C", booksDir, "rev-parse", "HEAD").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out)
+	}
+	before := head()
+	want("invoice compare", run("invoice", "compare", "001/092026/1"),
+		"FA(3) 001/092026/1: 1 field(s) differ, 1 element(s) only in the other invoice; 4 field(s) written differently",
+		"  Fa/Adnotacje/P_16 (cash method): aga 2, the other invoice 1",
+		"  Fa/FaWiersz[1]/KursWaluty (exchange rate): only in the other invoice, 4.3745")
+	if head() != before {
+		t.Error("invoice compare made a commit")
+	}
+	if status, err := exec.Command("git", "-C", booksDir, "status", "--porcelain").Output(); err != nil || len(status) != 0 {
+		t.Errorf("invoice compare left the books changed: %v\n%s", err, status)
+	}
+	if n := ksefFake.Count("POST /sessions/online"); n != 0 {
+		t.Errorf("%d send sessions opened under read-only", n)
+	}
+
 	// JPK_V7M needs the email and the GTU decision for its file, added by hand
 	settingsPath := filepath.Join(booksDir, "inputs", "settings.json")
 	data, err := os.ReadFile(settingsPath)
@@ -2343,10 +2374,5 @@ func TestE2E_SideBySide(t *testing.T) {
 
 	// the switch: a token that can issue turns issuing on
 	want("ksef config --token", run("ksef", "config", "--token", token), "Issuing turned on: aga may draft and send invoices again")
-	sales, err := filepath.Glob(filepath.Join(booksDir, "documents", "sales", "*", "*.xml"))
-	if err != nil || len(sales) != 1 {
-		t.Fatalf("the sale's XML from KSeF: %v %v", sales, err)
-	}
-	run("invoice", "setup", "--from", sales[0], "--client-id", "uab", "--numbering", "{nnn}/{mm:service}{yyyy:service}/1")
 	want("invoice new", run("invoice", "new", "--client", "uab", "--period", "2026-10"), "001/102026/1")
 }

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/agnieszka-app/aga/internal/books"
 	"github.com/agnieszka-app/aga/internal/books/repo"
@@ -68,10 +69,14 @@ func saleJournal(r *repo.Repo, rec invoices.SaleRecord) (*ksef.Submission, error
 }
 
 // existingSales are the sales of the records and the books, for numbering
-// and the double-invoicing guard; except leaves out the sale being replaced
-func existingSales(recs invoices.Records, l *books.Ledger, except string) []invoices.Existing {
+// and the double-invoicing guard; except leaves out the sales being replaced
+// or compared, by number
+func existingSales(recs invoices.Records, l *books.Ledger, except ...string) []invoices.Existing {
 	var list []invoices.Existing
-	seen := map[string]bool{except: true}
+	seen := map[string]bool{}
+	for _, n := range except {
+		seen[n] = true
+	}
 	// an invoice corrected to zero invoices no month
 	zeroed := map[string]bool{}
 	for _, s := range l.Sales {
@@ -104,6 +109,45 @@ func existingSales(recs invoices.Records, l *books.Ledger, except string) []invo
 		}
 	}
 	return list
+}
+
+// laterSales are the numbers an invoice for k's sale is numbered without:
+// k's own and those of every sale issued after it, in the records or the
+// books. On k's issue date a sale KSeF accepted after k is later; one
+// without an acceptance time, or of a k without one, counts as earlier
+func laterSales(recs invoices.Records, l *books.Ledger, k invoices.KSeFSaleRecord) []string {
+	accepted := map[string]*time.Time{}
+	for _, r := range recs.KSeFSales {
+		accepted[r.Number] = r.AcceptedAt
+	}
+	later := func(number string, issue books.Date) bool {
+		if number == k.Number || issue.After(k.IssueDate) {
+			return true
+		}
+		if issue != k.IssueDate || k.AcceptedAt == nil {
+			return false
+		}
+		at := accepted[number]
+		return at != nil && at.After(*k.AcceptedAt)
+	}
+	out := []string{k.Number}
+	seen := map[string]bool{k.Number: true}
+	add := func(number string, issue books.Date) {
+		if !seen[number] && later(number, issue) {
+			seen[number] = true
+			out = append(out, number)
+		}
+	}
+	for _, r := range recs.Sales {
+		add(r.Number(), r.Draft.IssueDate)
+	}
+	for _, s := range l.Sales {
+		add(s.Invoice.Number, s.Invoice.IssueDate)
+	}
+	for _, r := range recs.KSeFSales {
+		add(r.Number, r.IssueDate)
+	}
+	return out
 }
 
 // invoiceBooks answers what the invoice states ask of the replayed books

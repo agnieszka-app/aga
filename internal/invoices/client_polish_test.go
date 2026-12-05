@@ -77,3 +77,13 @@ func joinTexts(texts []string) string {
 	}
 	return out
 }
+
+// every client that is the buyer, for a command that names them all
+func TestMatchClients(t *testing.T) {
+	twin := polishClient("acme-2", "5260250274")
+	clients := []Client{polishClient("acme", "5260250274"), polishClient("nowak", "1111111111"), twin}
+	assert.Empty(t, MatchClients(clients, fa3.Buyer{Country: "PL", NIP: "5555555555"}))
+	assert.Equal(t, []string{"nowak"}, MatchClients(clients, fa3.Buyer{Country: "PL", NIP: "1111111111"}))
+	assert.Equal(t, []string{"acme", "acme-2"}, MatchClients(clients, fa3.Buyer{Country: "PL", NIP: "5260250274"}))
+	assert.Empty(t, matchClient(clients, fa3.Buyer{Country: "PL", NIP: "5260250274"}), "two clients: none is the one")
+}

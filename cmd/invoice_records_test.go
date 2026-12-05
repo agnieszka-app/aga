@@ -7,9 +7,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/agnieszka-app/aga/internal/books"
 	"github.com/agnieszka-app/aga/internal/books/repo"
+	"github.com/agnieszka-app/aga/internal/fa3"
 	"github.com/agnieszka-app/aga/internal/invoices"
 
 	"github.com/spf13/cobra"
@@ -152,4 +154,49 @@ func TestExistingSales_IssuedElsewhere(t *testing.T) {
 		{Number: "INF/1", BuyerTaxID: "LT123456789012", IssueDate: issued},
 		{Number: "INF/2", BuyerTaxID: "LT123456789012"},
 	}, got, "a skipped sale keeps its number but tells no month")
+}
+
+// an invoice for a sale issued elsewhere is numbered as if it were issued
+// then: without the compared sale and those issued after it
+func TestLaterSales(t *testing.T) {
+	at := func(h int) *time.Time { v := time.Date(2026, 10, 31, h, 0, 0, 0, time.UTC); return &v }
+	oct31, nov3 := books.NewDate(2026, 10, 31), books.NewDate(2026, 11, 3)
+	buyer := invoices.KSeFSaleBuyer{Identifier: "NL123456789B01"}
+	k := invoices.KSeFSaleRecord{Number: "2/10/2026", IssueDate: oct31, Buyer: buyer, AcceptedAt: at(10)}
+	recs := invoices.Records{
+		KSeFSales: []invoices.KSeFSaleRecord{
+			{Number: "1/10/2026", IssueDate: oct31, Buyer: buyer, AcceptedAt: at(9)},
+			k,
+			{Number: "3/10/2026", IssueDate: oct31, Buyer: buyer, AcceptedAt: at(11)},
+			{Number: "4/10/2026", IssueDate: oct31, Buyer: buyer},
+			{Number: "1/11/2026", IssueDate: nov3, Buyer: buyer},
+		},
+		Sales: []invoices.SaleRecord{{Draft: fa3.Draft{Number: "FV/2026/11/001", IssueDate: nov3}}},
+	}
+	l := &books.Ledger{Sales: []books.Sale{
+		{Invoice: books.SaleInvoice{Number: "0/10/2026", IssueDate: books.NewDate(2026, 10, 1)}},
+		{Invoice: books.SaleInvoice{Number: "1/11/2026", IssueDate: nov3}},
+	}}
+	got := laterSales(recs, l, k)
+	assert.Equal(t, []string{"2/10/2026", "FV/2026/11/001", "1/11/2026", "3/10/2026"}, got,
+		"the compared one, one accepted later the same day and those issued later; one accepted earlier, one without an acceptance time and earlier days are kept")
+
+	// the 2nd invoice of October numbered as the 2nd, though the 3rd is booked
+	pattern, err := invoices.ParsePattern("{n}/{mm}/{yyyy}")
+	require.NoError(t, err)
+	var numbers []string
+	for _, e := range existingSales(recs, &books.Ledger{}, got...) {
+		numbers = append(numbers, e.Number)
+	}
+	assert.NotContains(t, numbers, "3/10/2026")
+	recs.KSeFSales = recs.KSeFSales[:3]
+	numbers = nil
+	for _, e := range existingSales(recs, &books.Ledger{}, laterSales(recs, &books.Ledger{}, k)...) {
+		numbers = append(numbers, e.Number)
+	}
+	assert.Equal(t, "2/10/2026", pattern.Next(oct31, oct31.Month(), numbers))
+
+	// without k's acceptance time a sale the same day counts as earlier
+	k.AcceptedAt = nil
+	assert.Equal(t, []string{"2/10/2026", "FV/2026/11/001"}, laterSales(recs, &books.Ledger{}, k))
 }

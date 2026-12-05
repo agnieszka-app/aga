@@ -1278,8 +1278,8 @@ aga ksef config --token "…"                 # the switch: a token that can iss
   `--cert --key`) as the way to start issuing. `aga next` offers `invoice fetch` and `invoice
   book` in place of drafts, sends and the first invoice, and marks its KSeF line read-only.
 - **What still works:** `invoice fetch`, `invoice book`, `invoice skip`, `invoice list`, `show` and
-  `print`, `invoice setup` and `invoice client` (to have the profile ready for the switch), `ksef
-  list` and `ksef show`, and every `books` command.
+  `print`, `invoice setup` and `invoice client` (to have the profile ready for the switch),
+  `invoice compare`, `ksef list` and `ksef show`, and every `books` command.
 - **The token:** one with only the permission to read invoices (`InvoiceRead`), made in the
   Aplikacja Podatnika KSeF, is enough; KSeF then refuses a send itself, with HTTP 403 when the
   send opens its session (`POST /sessions/online`), so nothing is sent even if aga had a bug.
@@ -1293,6 +1293,17 @@ aga ksef config --token "…"                 # the switch: a token that can iss
 - **When it is refused:** without stored credentials (store the token with it), and while the books
   hold an invoice aga drafted and has not finished sending: a draft, a send pending or unresolved,
   or one accepted without its UPO. Finish each with `invoice issue` or delete the draft first.
+
+Each invoice the other program issued compares with the one aga would issue for the same sale,
+once invoicing is set up from one of its invoices (`invoice setup --from documents/sales/…xml
+--numbering …`, with the other program's numbering): `aga invoice compare <number|id>` makes aga's
+FA(3) in memory, from the invoice's issue date, the month its services end and the quantities and
+net prices of its lines (as many as the client's template has), with the profile and the client of
+its buyer, numbered as if the invoices issued after it were not there yet (a number another invoice
+holds is said), and lists the elements whose values differ, those only the other invoice has and
+those only aga's has. An amount or a date written otherwise (8000 and 8000.00) is no difference,
+only dimmed; when and by which program each XML was made is left out. It writes nothing, and refuses
+aga's own invoices and corrections.
 
 Each month's files compare with the other program's: `books jpk-v7m`, `books vat-ue` and `books
 jpk-ewp` with `--compare` (see their sections), `books zus-dra --html --compare` (see [Seeing the

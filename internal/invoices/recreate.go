@@ -106,16 +106,22 @@ func recreateInvoice(number string, xml []byte, o RecreateOptions) (SaleRecord, 
 // (books.SameBuyer: by number, by name and country without one), empty when
 // none or several are
 func matchClient(clients []Client, b fa3.Buyer) string {
+	if match := MatchClients(clients, b); len(match) == 1 {
+		return match[0]
+	}
+	return ""
+}
+
+// MatchClients are the ids of the clients that are the buyer
+// (books.SameBuyer), in the order of clients
+func MatchClients(clients []Client, b fa3.Buyer) []string {
 	var match []string
 	for _, c := range clients {
 		if books.SameBuyer(c.Ref(), b.Ref()) {
 			match = append(match, c.ID)
 		}
 	}
-	if len(match) == 1 {
-		return match[0]
-	}
-	return ""
+	return match
 }
 
 func recreateCorrection(number string, xml []byte, recs Records, o RecreateOptions) (SaleRecord, error) {
