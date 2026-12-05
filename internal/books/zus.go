@@ -391,6 +391,106 @@ func (l *Ledger) ZUSRest(m Month) (ZUSPaid, ZUSMonth, error) {
 	}, z, nil
 }
 
+// ZUSCredited is what ZUS settled for month m from an overpayment: the
+// credits recorded for it
+func (l *Ledger) ZUSCredited(m Month) Money {
+	total := decimal.Zero
+	for _, z := range l.ZUS {
+		if z.ForMonth == m && z.Credit {
+			total = total.Add(z.Social.Add(z.LabourFund.Decimal).Add(z.Health.Decimal))
+		}
+	}
+	return NewMoney(total)
+}
+
+// ZUSCreditRoom is the most ZUS can settle for month m from the overpayments
+// the books show: what was paid in cash for each other month beyond what its
+// DRA asks, over all funds, less the credits recorded so far
+func (l *Ledger) ZUSCreditRoom(m Month) Money {
+	room := decimal.Zero
+	for _, o := range l.zusOverpaidMonths() {
+		if o.month != m {
+			room = room.Add(o.amount)
+		}
+	}
+	for _, z := range l.ZUS {
+		if z.Credit {
+			room = room.Sub(z.Social.Add(z.LabourFund.Decimal).Add(z.Health.Decimal))
+		}
+	}
+	return NewMoney(decimal.Max(room, decimal.Zero))
+}
+
+type zusOverpaidMonth struct {
+	month  Month
+	amount decimal.Decimal
+}
+
+// zusOverpaidMonths returns the months paid in cash beyond what their DRA
+// asks, over social, Fundusz Pracy and health, in month order: against a
+// closed month's frozen figures (the live ones for a holiday granted after
+// its close, until the amend), the live figures of any other month; a month
+// whose DRA aga cannot compute is left out
+func (l *Ledger) zusOverpaidMonths() []zusOverpaidMonth {
+	cash := map[Month]ZUSPaid{}
+	var months []Month
+	for _, z := range l.ZUS {
+		if z.Credit {
+			continue
+		}
+		p, seen := cash[z.ForMonth]
+		if !seen {
+			months = append(months, z.ForMonth)
+		}
+		cash[z.ForMonth] = ZUSPaid{Social: NewMoney(p.Social.Add(z.Social.Decimal)), LabourFund: NewMoney(p.LabourFund.Add(z.LabourFund.Decimal)), Health: NewMoney(p.Health.Add(z.Health.Decimal))}
+	}
+	slices.SortFunc(months, func(a, b Month) int { return a.Compare(b) })
+	var out []zusOverpaidMonth
+	for _, m := range months {
+		z, ok := l.zusCorrected(m)
+		if !ok {
+			continue
+		}
+		p := cash[m]
+		over := decimal.Max(p.Social.Sub(z.Expected.SocialTotal.Decimal), decimal.Zero).
+			Add(decimal.Max(p.LabourFund.Sub(z.Expected.LabourFund.Decimal), decimal.Zero)).
+			Add(decimal.Max(p.Health.Sub(z.HealthDue().Decimal), decimal.Zero))
+		if over.IsPositive() {
+			out = append(out, zusOverpaidMonth{m, over})
+		}
+	}
+	return out
+}
+
+// ZUSOverpaidMonths returns the months other than m the books show paid
+// beyond what their DRA asks
+func (l *Ledger) ZUSOverpaidMonths(m Month) []Month {
+	var out []Month
+	for _, o := range l.zusOverpaidMonths() {
+		if o.month != m {
+			out = append(out, o.month)
+		}
+	}
+	return out
+}
+
+// zusCorrected is the DRA month m's overpayment is measured against: a
+// closed month's frozen ZUS block, unless the year's holiday is granted for m
+// and the block does not have it yet, else the live figures
+func (l *Ledger) zusCorrected(m Month) (ZUSMonth, bool) {
+	for _, c := range l.Closed {
+		if c.Month != m || c.ZUS == nil {
+			continue
+		}
+		if h, ok := l.ZUSHolidays[m.Year()]; ok && h.Month == m && h.Confirmed() && c.ZUS.Holiday == nil {
+			break
+		}
+		return *c.ZUS, true
+	}
+	z, probs := l.ExpectedZUS(m)
+	return z, draUncomputable(z, probs) == nil
+}
+
 func (l *Ledger) zusPaid(m Month) ZUSPaid {
 	social, fund, health := decimal.Zero, decimal.Zero, decimal.Zero
 	for _, z := range l.ZUS {

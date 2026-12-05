@@ -109,3 +109,30 @@ func TestNext_ExplainsArguments(t *testing.T) {
 	assert.Contains(t, out, "     --nip                 Twój NIP")
 	assert.NotContains(t, out, "--lang", "Polish is the default of books init")
 }
+
+// zus-holiday's arguments: the month, its own --sickness (a value, not books
+// init's switch), --cancel as a switch
+func TestExplainArgs_ZUSHoliday(t *testing.T) {
+	args, unknown := explainArgs([]string{
+		"aga books zus-holiday 2026-10 --sickness exempt",
+		`aga books zus-holiday 2026-10 --cancel --reason "ZUS refused the RWS"`,
+	})
+	require.Empty(t, unknown)
+	var names []string
+	got := map[string]string{}
+	for _, a := range args {
+		names = append(names, a.Name)
+		got[a.Name] = a.Help
+	}
+	assert.Equal(t, []string{"<YYYY-MM>", "--sickness", "--cancel", "--reason"}, names, "exempt is --sickness's value, not a second month")
+	assert.Equal(t, "ZUS's answer on chorobowe: exempt when the grant exempts it, due when it leaves it to pay", got["--sickness"])
+	assert.NotContains(t, got["--sickness"], "voluntary sickness insurance", "not books init's --sickness")
+
+	args, _ = explainArgs([]string{"aga books init --sickness 2026-01"})
+	assert.Equal(t, "--sickness", args[0].Name, "books init's --sickness takes no value")
+
+	assert.False(t, isSwitch("zus-holiday", "--sickness"))
+	assert.True(t, isSwitch("init", "--sickness"))
+	assert.True(t, isSwitch("zus-holiday", "--cancel"))
+	assert.False(t, isSwitch("zus-holiday", "--reason"))
+}

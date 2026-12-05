@@ -174,7 +174,7 @@ func (l *Ledger) yearRates(year int) int {
 func (l *Ledger) pitMonth(m Month, carryIn decimal.Decimal) PITMonth {
 	social, health := decimal.Zero, decimal.Zero
 	for _, z := range l.ZUS {
-		if z.Date.Month() == m {
+		if z.Date.Month() == m && !z.Credit { // a credit pays nothing
 			social = social.Add(z.Social.Decimal)
 			health = health.Add(z.Health.Decimal)
 		}

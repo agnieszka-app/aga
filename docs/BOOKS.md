@@ -54,6 +54,7 @@ inputs/                                   source of truth; the only thing you or
   payments/2026/2026-10-14_FV-2026-09-001_01.json   payment/v1, with its stored exchange difference
   payments/2026/purchases/2026-10-05_cloud-ireland-ltd--IE-5501_01.json   payment/v1 for a purchase
   zus/2026/2026-10-18.json                zus-payment/v1
+  zus/2027/2027-03-08.credit.json         zus-payment/v1 with "credit": true (a part ZUS settled from an overpayment)
   fx/nbp/EUR/2026-09-29_2026-09-29.json   fx-rates/v1 (the rate used for a date, and the days after it without a table)
   corrections/2026-11-03_FV-2026-09-001_2026-09.json correction/v1
 invoices/                                 the invoice records; replay never reads them (see Invoices)
@@ -653,36 +654,95 @@ last year's revenue above `small_plus_revenue_limit`, and missing figures.
 ### Wakacje składkowe
 
 Once a calendar year you may take one month free of your own social contributions (art. 17a and
-17b ustawy o systemie ubezpieczeń społecznych, in force since 1 November 2024).
+17b ustawy o systemie ubezpieczeń społecznych, in force since 1 November 2024). aga follows it
+from before the application to what ZUS does with the money already paid:
 
-1. File the RWS on eZUS during the month before the holiday.
-2. Once ZUS has granted it, record the month with the decision on chorobowe:
+1. Check the month before you apply: `aga books zus-holiday 2027-01 --check`.
+2. File the RWS in eZUS during the month before the holiday, and record the day you filed it:
+   `aga books zus-holiday 2027-01 --applied 2026-12-05`. Until ZUS answers, the month is ordinary:
+   file its DRA and pay as usual.
+3. Record ZUS's answer, from your eZUS payer account (Wnioski i korespondencja):
 
 ```bash
-aga books zus-holiday 2026-12 --sickness exempt                        # ZUS granted it, chorobowe exempt
-aga books zus-holiday 2026-12 --cancel --reason "ZUS withdrew it"
+aga books zus-holiday 2027-01 --sickness exempt                          # granted, chorobowe exempt
+aga books zus-holiday 2027-01 --sickness due                             # granted, chorobowe left to pay
+aga books zus-holiday 2027-01 --cancel --reason "ZUS refused the RWS"    # refused
 ```
 
-It writes `inputs/zus-holiday/<year>.json`, one file per year:
+4. A grant after the month's DRA went out needs a DRA korekta, and what you paid for the month
+   beyond it is an overpayment, which ZUS sets against your next contributions unless you ask for
+   a refund. A part it settled for another month is recorded with `zus-paid --credit` (see
+   [Paying the DRA](#paying-the-dra)).
+
+It writes `inputs/zus-holiday/<year>.json`, one file per year: a filed RWS, then the same record
+once ZUS granted it:
 
 ```jsonc
-{"schema": "zus-holiday/v1", "month": "2026-12", "recorded_on": "2026-11-20", "granted_on": "2026-11-20", "sickness": "exempt"}
+{"schema": "zus-holiday/v1", "month": "2027-01", "recorded_on": "2026-12-05", "applied_on": "2026-12-05"}
+{"schema": "zus-holiday/v1", "month": "2027-01", "recorded_on": "2026-12-05", "applied_on": "2026-12-05", "granted_on": "2027-01-12", "sickness": "exempt"}
 ```
 
 | Field | Meaning |
 |---|---|
+| `applied_on` | the day you filed the RWS in eZUS; without `granted_on` the RWS is pending |
 | `granted_on` | the day aga recorded ZUS's grant |
 | `sickness` | the decision on chorobowe: `exempt` (the budget pays it) or `due` (you pay it) |
 
-**When the decision is late.** If the RWS is still undecided when the DRA is due (the 20th),
-file the month with ordinary contributions. Once the decision comes, record the holiday and file
-a DRA korekta (the month is closed by then: see [Changing it](#wakacje-składkowe)).
+An aga older than `applied_on` refuses books that carry it, as it reads the inputs strictly.
 
-**Records made before the decision.** Earlier versions of aga recorded the month and then asked
-for the RWS, so a record without `granted_on` may predate the decision. It still counts in the
-expected DRA, with chorobowe as the books show it. But aga writes no DRA file from it until you
-confirm it once with ZUS's decision: `aga books zus-holiday 2026-12 --sickness exempt` (or
-`due`).
+**The check.** `--check` reports on a month and records nothing; without a month it reports on
+next month, the only one you can apply for now. It shows:
+
+- the RWS window, the month before the holiday: open, to come or passed;
+- the year's record: an RWS pending or a holiday granted, for this month or another (one a year);
+- insurance two months before the holiday, from the ZUS status: none under ulga na start or with
+  no status; a month before the first status is assumed insured, and it says so;
+- an estimate of what the holiday takes off, the social contributions and Fundusz Pracy of the
+  month's status (with the Mały ZUS Plus base), from the year's figures; never the health
+  contribution, which stays due. Without the year's figures it says what is missing;
+- what only you can check, each with where to find it (see When it is allowed);
+- the command that records the RWS, when it fits, and a verdict: you can apply as far as the books
+  show, to confirm, ruled out by the books, the window passed, an RWS pending, or granted.
+
+**A pending RWS.** A record with `applied_on` and no `granted_on` changes nothing in the month: its
+DRA, its PPE and `zus-dra` stay ordinary. `--applied` takes a day of the month before the holiday
+(ZUS considers no other) that is not in the future; recording another day for it needs
+`--reason`. `aga next` reminds you of each pending RWS, oldest first: where ZUS answers, from
+the 1st of the next month the ordinary DRA by the usual deadline (until aga knows it is filed), a
+doubt the books raise about insurance two months before, and ZUS's three answers as
+alternatives, with `--reason` when the month is closed.
+
+**A refusal.** `--cancel --reason` clears aga's record of a pending RWS; the month's DRA was
+ordinary all along, so nothing needs correcting, even in a closed month. An RWS ZUS has not decided
+yet is withdrawn in eZUS (Wycofanie wniosku), not by cancelling it in aga. A refusal is a decyzja
+you can appeal; meanwhile the month stays ordinary, and a later reversal is a late grant.
+
+**A late grant.** ZUS may answer after the month's DRA went out. The grant's own output says what
+that DRA needs, by its state:
+
+- not written yet: `zus-dra` writes it with the holiday;
+- written by aga and not sent: write it again with `--replace`; if you sent it, record that with
+  `--filed` first and then write the korekta;
+- recorded as filed in an open month (`zus-dra --filed`): write the korekta with `zus-dra
+  --validate`; closing the month records it;
+- in a closed month: the grant needs `--reason`, then the korekta and `aga books period amend`;
+- a closed month whose DRA was filed outside aga: correct it in eZUS, or write the korekta with
+  `--identifier` (the next after the last one sent);
+- books without a `zus` block: correct the DRA in eZUS.
+
+The korekta sends the DRA and the holiday's two RCA again (see [ZUS DRA: the monthly
+file](#zus-dra-the-monthly-file)).
+
+**The overpayment.** After a grant, what you paid for the holiday month beyond what its DRA with
+the holiday asks is an overpayment. aga counts it per fund, from the holiday's share: what was
+paid less what the corrected DRA asks, never below zero and never more than the holiday takes
+off. The corrected figures are a closed month's filed ones once they have the holiday, else aga's
+own. Until aga knows the DRA with the holiday is filed (a korekta recorded by `period amend`, or
+the DRA recorded as filed), it is shown as a preview. It is computed when shown and never stored:
+in `period show` (closed months and the month before the books too, never in `--json`), after the
+grant and after `period amend`, and as a line of `aga next`'s korekta step. ZUS applies it to
+arrears and to the next contributions unless you ask for a refund (RZS-P in eZUS); your eZUS
+balance shows what it did, and RD-3 lists it.
 
 In that month's DRA:
 
@@ -713,16 +773,38 @@ insured, with that status's sickness insurance, and `zus-holiday` says so. A rec
 is not allowed is a `zus_holiday_not_allowed` problem that blocks closing its month; the DRA
 stays in full until you cancel it.
 
-aga cannot check the rest: at most 10 insured persons (you included) in the month before the
-RWS, the de minimis limit (300 000 EUR in 3 years), and no business for a former employer.
-ZUS's decision settles them: record the month only once it is granted. The revenue limit (2 mln EUR in one of the two previous years) holds for anyone on
-ryczałt.
+aga cannot check the rest: the RWS asks you to declare it, and `--check` lists each with where to
+find it:
 
-**Changing it.** Moving the year's holiday to another month, or changing a recorded decision,
-needs `--reason`. If ZUS later withdraws it, cancel the record with `--cancel --reason ...`, and
-the full DRA is due again. In a closed month, recording or cancelling a holiday needs `--reason`, then a DRA korekta
-and `aga books period amend` (see [Closed months](#closed-months)); the year's holiday cannot move
-away from a closed month until it is cancelled.
+- at most 10 persons insured, you included, two months before the holiday (eZUS: the insured on
+  your payer account);
+- revenue of at most 2 mln EUR in one of the two years before the year you file, or none in both,
+  at NBP's euro rate of the last working day of the year before you file (your revenue registers
+  of those years). The ryczałt limit converts at another rate, so being on ryczałt does not prove
+  it;
+- no business, in the year you file and the year before, for a former employer whose work you did
+  as their employee in the year you started or the year before;
+- de minimis aid of the last three years (300 000 EUR) that leaves room for the month's social
+  contributions, counted from the certificates of the bodies that granted it, not from a SUDOP
+  printout;
+- the main PKD and any linked enterprises, which go on the form (CEIDG shows your PKD): PKD 2025
+  codes, PKD 2007 only on an RWS filed by 31 December 2026; and the enterprise size, which you
+  choose on the form.
+
+ZUS's decision settles them.
+
+**Records made before the decision.** Earlier versions of aga recorded the month and then asked
+for the RWS, so a record with neither `applied_on` nor `granted_on` may predate the decision. It
+still counts in the expected DRA, with chorobowe as the books show it. But aga writes no DRA file
+from it until you confirm it once with ZUS's decision: `aga books zus-holiday 2026-12 --sickness
+exempt` (or `due`).
+
+**Changing it.** One record a year: another month, pending or granted, is refused until you cancel
+the record with `--cancel --reason ...`. Changing a recorded decision needs `--reason`. If ZUS later
+withdraws a grant, cancel the record with `--cancel --reason ...`, and the full DRA is due again.
+In a closed month, recording or cancelling a holiday needs `--reason`, then a DRA korekta and
+`aga books period amend` (see [Closed months](#closed-months)); a pending RWS cancelled there needs
+neither.
 
 ### Paying the DRA
 
@@ -743,6 +825,28 @@ month with nothing recorded is not paid yet: `period close` closes it and warns,
 about an overpaid part. Closed months are not checked, so arrears paid after a close are just
 payments. Existing books with a short open month get the problem on the next `books replay`,
 which also refreshes the derived files `books verify` compares.
+
+**A credit from an overpayment.** When ZUS settled part of a month's contributions from an
+overpayment (a holiday granted late, or any month paid beyond its DRA), record that part with
+`--credit`, dated the day ZUS applied it, the amounts per part as your eZUS balance shows them;
+`--as-expected` then records what you paid in cash:
+
+```bash
+aga books zus-paid --date 2027-03-08 --for 2027-02 --credit --social 1803.48 --labour-fund 139.65 --health 0.00
+aga books zus-paid --date 2027-03-08 --for 2027-02 --as-expected
+```
+
+A credit has a file of its own, `inputs/zus/<year>/<date>.credit.json` with `"credit": true`, so a
+credit and a payment can share a day. It counts towards the month's dues, so it settles a
+`zus_underpaid` like a payment, but no money was paid: it lowers neither the PPE nor the revenue
+the health bracket and the rozliczenie roczne follow. The payment that became the overpayment
+stays deducted in the month you made it (see [Open questions for your
+accountant](#open-questions-for-your-accountant)). `--credit` refuses `--as-expected`, and more
+than the overpayments the books show for the other months, over all funds, less the credits
+already recorded; it checks that once, when you record it, so a holiday cancelled later leaves the
+credit as it is. `period show` names the month's credits, computed when shown like the
+overpayment, and `aga next`'s step to pay the rest of a month names `--credit` when another month
+shows an overpayment. An aga older than `credit` refuses books that carry one.
 
 ### Closed months
 
@@ -1957,8 +2061,9 @@ carries the current document too; a new passport changes no filed DRA.
 **What stops it.**
 
 - a DRA aga cannot compute;
-- a wakacje składkowe record made before ZUS's decision (confirm it with
-  `aga books zus-holiday M --sickness exempt|due`);
+- an undated wakacje składkowe record, which an older aga wrote before ZUS's decision (confirm it
+  with `aga books zus-holiday M --sickness exempt|due`); a pending RWS stops nothing, as the DRA
+  stays ordinary until the grant;
 - a sale without its PLN revenue in a month that feeds the DRA: the month, January to it (the
   bracket), and the year before in the previous-year mode, for a cz. II and in April;
 - the problems of those months that can change revenue or the ZUS figures.
@@ -2746,7 +2851,8 @@ All other commands refuse to run while the books directory has uncommitted chang
 | Partial first month | a business that starts on `full` or `preferential` after the 1st: minimum base × days from the start to the month end ÷ the calendar days of the month, rounded to grosze once; every contribution on that base; health is not reduced | art. 18 ust. 9 and art. 20 ust. 1 ustawy o systemie ubezpieczeń społecznych; art. 259 ust. 1, art. 265 ust. 1 ustawy o rynku pracy i służbach zatrudnienia; art. 79 ust. 2, art. 81 ust. 2f ustawy o świadczeniach |
 | Preferential ZUS | at most 24 full calendar months after a partial first month, counted from what the records show (a `business_start`, the end of ulga na start), else from `since` or the first record of an unbroken preferential run | art. 18a ustawy o systemie ubezpieczeń społecznych |
 | Mały ZUS Plus | one record per calendar year; at least 60 business days in the income year; revenue of the income year up to `small_plus_revenue_limit` × business days ÷ the days of the year; at most 36 months in 60; for ryczałt, the income is the revenue × 0.5 | art. 18c ust. 1, 7, 12 and 13 ustawy o systemie ubezpieczeń społecznych (Dz.U. 2026 poz. 199); ZUS guide "ZUS DRA cz. II / ZUS RCA cz. II" (45 000 → 22 500) |
-| Wakacje składkowe | one month per calendar year (`zus-holiday`), recorded once ZUS has granted it; emerytalne, rentowe, wypadkowe and Fundusz Pracy off the DRA, chorobowe as the decision says, health due; allowed when insured in emerytalne, rentowe and wypadkowe two months before the holiday; the waived amounts are tax-free and not deducted | art. 17a, 17b, 32 ust. 2 ustawy o systemie ubezpieczeń społecznych (Dz.U. 2024 poz. 863); art. 21 ust. 1 pkt 160 ustawy o PIT with art. 10 ustawy o zryczałtowanym podatku |
+| Wakacje składkowe | one month per calendar year (`zus-holiday`); an RWS filed (`--applied`) leaves the month ordinary until ZUS grants it; once granted, emerytalne, rentowe, wypadkowe and Fundusz Pracy off the DRA, chorobowe as the decision says, health due; allowed when insured in emerytalne, rentowe and wypadkowe two months before the holiday; the waived amounts are tax-free and not deducted; a grant after the DRA went out needs a korekta, and what was paid beyond it is an overpayment, per fund at most what the holiday takes off | art. 17a, 17b, 32 ust. 2 ustawy o systemie ubezpieczeń społecznych (Dz.U. 2024 poz. 863); art. 21 ust. 1 pkt 160 ustawy o PIT with art. 10 ustawy o zryczałtowanym podatku; ZUS on the RWS, a refusal and a late grant (PARP event 3495, 2026) |
+| ZUS credit | a part of a month's contributions ZUS settled from an overpayment (`zus-paid --credit`): counted for the month's dues, neither deducted in the PPE nor counted in the revenue the health bracket follows; at most the overpayments the books show for other months, less the credits recorded | no ruling aga knows on a credited overpayment; see the open questions |
 | Health (ryczałt) | bracket chosen by revenue less the social contributions paid: `current-year` mode from January through the month, `previous-year` mode the whole previous year; amount = rate × (bracket fraction × Q4 average wage of the previous year, rounded to grosze), all from the month's own calendar year: for ryczałt the new GUS figure applies from the January contribution (January 2026 uses Q4 2025), unlike the February–January health year of skala and liniowy; settled in the April DRA of the next year, on an annual base of months × fraction × wage rounded once | art. 79 ust. 1 pkt 4, art. 81 ust. 2h, 2i ustawy o świadczeniach; ZUS guide "ZUS DRA – deklaracja rozliczeniowa" (2026 edition) |
 | DRA korekta | a closed month's DRA is corrected for a status, holiday, rate, parameter or health-mode change, a previous-year-mode revenue change, or a changed April settlement; revenue found late in the `current-year` mode is counted in the next DRA and the rozliczenie roczne instead, and the closed month keeps its filed health | ZUS, "Zasady korygowania składki zdrowotnej wykazanej w dokumentach miesięcznych i w rocznym rozliczeniu" |
 | Books start | months before `opening.json` `start` are outside the books: their invoices give no register line, but payments from the start on give exchange differences; ZUS paid from the start on is deducted in its payment month; register lp, PPE carry and health basis continue from the opening balances | |
@@ -2840,6 +2946,11 @@ All other commands refuse to run while the books directory has uncommitted chang
 - **Labour Fund on Mały ZUS Plus:** aga charges it only on a base of at least the minimum wage.
 - **Preferential to Mały ZUS Plus:** aga allows it in any month; usually it is January or right
   after the 24 months end.
+- **An overpayment after a late holiday grant:** aga deducts social contributions in the month
+  you paid them and never deducts a credit, so a payment for a holiday month stays deducted after
+  the grant turns it into an overpayment, and the contributions ZUS settles from it for a later
+  month are deducted nowhere. Should the overpayment be added back to revenue, when ZUS credits it
+  and when it refunds it? No ruling aga knows settles it; aga records no refund.
 - **Wakacje składkowe before the books:** for the two months before a holiday that come before the
   first ZUS status, aga assumes you were insured, with that status's sickness insurance; sickness
   insurance counts by whole months.
@@ -2937,5 +3048,6 @@ All other commands refuse to run while the books directory has uncommitted chang
 - ZUS: proportional contributions for a partial month other than the business's first (closing,
   suspension), sickness insurance from a day inside a month, DRA title codes for a right to a pension
   or a disability, ZUS documents for other insured persons (RCA, RSA, RPA), sending a KEDU file
-  and reading its UPD, Labour Fund
+  and reading its UPD, filing the RWS, a refund of an overpayment (RZS-P) and adding a refunded
+  contribution back to revenue, Labour Fund
   exemptions other than the base rule (age, after parental leave), collaborators

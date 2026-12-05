@@ -25,6 +25,15 @@ func granted(m, sickness string) ZUSHoliday {
 	return h
 }
 
+// pendingRWS is a pending holiday record: an RWS filed on applied, not yet
+// answered by ZUS
+func pendingRWS(m, applied string) ZUSHoliday {
+	h := zusHoliday(m)
+	day := mustDate(applied)
+	h.AppliedOn = &day
+	return h
+}
+
 // ZUS's decision on chorobowe wins over what the books show, both ways; a
 // record without one is not confirmed
 func TestZUSHoliday_SicknessDecision(t *testing.T) {
@@ -70,6 +79,20 @@ func TestZUSHoliday_Validate(t *testing.T) {
 		{"a day without the decision", func() ZUSHoliday { h := granted("2026-07", HolidaySicknessDue); h.Sickness = ""; return h }(),
 			"granted_on and sickness go together: they record ZUS's decision"},
 		{"another verdict", granted("2026-07", "maybe"), "sickness must be exempt or due"},
+		{"pending", pendingRWS("2026-07", "2026-06-10"), ""},
+		{"granted after the RWS", func() ZUSHoliday {
+			h := granted("2026-07", HolidaySicknessDue)
+			d := mustDate("2026-06-10")
+			h.AppliedOn = &d
+			return h
+		}(), ""},
+		{"granted before the RWS", func() ZUSHoliday {
+			h := granted("2026-07", HolidaySicknessDue)
+			d := mustDate("2026-06-25")
+			h.AppliedOn = &d
+			return h
+		}(),
+			"granted_on 2026-06-20 is before applied_on 2026-06-25"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -364,8 +387,145 @@ func TestCheckNewZUSHoliday(t *testing.T) {
 	in.ZUSHolidays = []ZUSHoliday{zusHoliday("2026-05")}
 	in.ZUSStatuses[0].BusinessStart = nil
 	l = Replay(in, nil, nil)
-	assert.NoError(t, l.CheckNewZUSHoliday(zusHoliday("2026-07")), "an open recorded month can be moved")
-	l.Closed = []Closed{{Month: month("2026-05")}}
 	assert.EqualError(t, l.CheckNewZUSHoliday(zusHoliday("2026-07")),
-		"wakacje składkowe of 2026 are recorded for 2026-05, which is closed; if ZUS withdrew them, cancel them first: aga books zus-holiday 2026-05 --cancel --reason ...")
+		"wakacje składkowe of 2026 are recorded for 2026-05; cancel that record first: aga books zus-holiday 2026-05 --cancel --reason ...",
+		"another month only after a cancel, open or closed")
+	assert.NoError(t, l.CheckNewZUSHoliday(zusHoliday("2026-05")), "the same month")
+
+	in.ZUSHolidays = []ZUSHoliday{pendingRWS("2026-07", "2026-06-10")}
+	l = Replay(in, nil, nil)
+	assert.EqualError(t, l.CheckNewZUSHoliday(zusHoliday("2026-08")),
+		"an RWS for 2026-07 is recorded as pending; cancel that record first: aga books zus-holiday 2026-07 --cancel --reason ...")
+}
+
+// a pending RWS leaves its month ordinary: the expected DRA in full, nothing
+// against the DRA file; an undated record still counts and still blocks it,
+// and a granted one counts without blocking
+func TestZUSHoliday_Pending(t *testing.T) {
+	in := newBusinessInputs(t, ZUSStatus{Schema: SchemaZUSStatus, From: month("2026-05"), Type: ZUSPreferential, BusinessStart: ptrDate("2026-05-01")})
+	july := month("2026-07")
+	ordinary, _ := Replay(in, nil, nil).ExpectedZUS(july)
+	holidayBlocker := func(l *Ledger) string {
+		for _, b := range l.ZUSDRABlockers(july) {
+			if strings.Contains(b, "wakacje składkowe") {
+				return b
+			}
+		}
+		return ""
+	}
+
+	in.ZUSHolidays = []ZUSHoliday{pendingRWS("2026-07", "2026-06-10")}
+	l := Replay(in, nil, nil)
+	z, _ := l.ExpectedZUS(july)
+	assert.Nil(t, z.Holiday)
+	assert.Equal(t, amountsLine(ordinary.Expected), amountsLine(z.Expected))
+	assert.Empty(t, holidayProblems(l.Problems))
+	assert.Empty(t, l.PendingHolidayDoubts())
+	assert.Empty(t, holidayBlocker(l))
+
+	in.ZUSHolidays = []ZUSHoliday{zusHoliday("2026-07")}
+	l = Replay(in, nil, nil)
+	z, _ = l.ExpectedZUS(july)
+	require.NotNil(t, z.Holiday, "an undated record counts as before")
+	assert.Contains(t, holidayBlocker(l), "recorded before ZUS's decision")
+
+	g := granted("2026-07", HolidaySicknessExempt)
+	applied := mustDate("2026-06-10")
+	g.AppliedOn = &applied
+	in.ZUSHolidays = []ZUSHoliday{g}
+	l = Replay(in, nil, nil)
+	z, _ = l.ExpectedZUS(july)
+	require.NotNil(t, z.Holiday)
+	assert.Equal(t, "0.00", z.Expected.SocialTotal.StringFixed(2))
+	assert.Empty(t, holidayBlocker(l))
+}
+
+// a pending RWS for a month the books rule out is a doubt to show, not a
+// problem: the month's DRA is ordinary and no month is blocked
+func TestZUSHoliday_PendingDoubt(t *testing.T) {
+	in := reliefInputs(t, "2026-09")
+	in.ZUSHolidays = []ZUSHoliday{pendingRWS("2026-09", "2026-08-05")}
+	l := Replay(in, nil, nil)
+	assert.Empty(t, holidayProblems(l.Problems))
+	assert.Equal(t, []HolidayDoubt{{Month: month("2026-09"), Insured: month("2026-07")}}, l.PendingHolidayDoubts())
+	for _, m := range []Month{month("2026-09"), month("2026-10")} {
+		assert.Empty(t, holidayProblems(l.Export(m).Problems), m.String())
+		for _, b := range l.ZUSDRABlockers(m) {
+			assert.NotContains(t, b, "wakacje składkowe", m.String())
+		}
+	}
+	z, _ := l.ExpectedZUS(month("2026-09"))
+	assert.Nil(t, z.Holiday)
+}
+
+// a pending RWS gets its own reminder in aga next: where ZUS answers, the
+// ordinary DRA meanwhile, and ZUS's three answers as Ways
+func TestNextSteps_PendingRWS(t *testing.T) {
+	in := testInputs(t)
+	in.Settings.ZUS = zusBlock()
+	in.Settings.JPK = jpkBlock()
+	in.ZUSHolidays = []ZUSHoliday{pendingRWS("2026-10", "2026-09-10")}
+	october := month("2026-10")
+	const filedOn = "RWS filed on 2026-09-10; ZUS answers in your eZUS payer account (Wnioski and correspondence), including any request for missing information"
+
+	s := stepTitled(t, Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{}), "Check the RWS for 2026-10 in eZUS")
+	assert.Equal(t, []string{filedOn,
+		"if ZUS has not answered when you file the DRA of 2026-10, file the ordinary DRA and pay as usual; a grant after you sent it needs a DRA korekta",
+	}, s.Why)
+	require.Len(t, s.Ways, 3)
+	assert.Equal(t, "granted, chorobowe exempt", s.Ways[0].Title)
+	assert.Equal(t, []string{"aga books zus-holiday 2026-10 --sickness exempt"}, s.Ways[0].Commands)
+	assert.Equal(t, "granted, chorobowe not exempt", s.Ways[1].Title)
+	assert.Equal(t, []string{"aga books zus-holiday 2026-10 --sickness due"}, s.Ways[1].Commands)
+	assert.Equal(t, "refused", s.Ways[2].Title)
+	assert.Equal(t, []string{`aga books zus-holiday 2026-10 --cancel --reason "ZUS refused the RWS"`}, s.Ways[2].Commands)
+
+	// from the 1st of the next month: file it by the usual deadline
+	l := Replay(in, nil, nil)
+	s = stepTitled(t, l.NextSteps(mustDate("2026-11-02"), NextOptions{}), "Check the RWS for 2026-10 in eZUS")
+	assert.Equal(t, "if ZUS has not answered, file the DRA of 2026-10 by the usual deadline (2026-11-20) as an ordinary DRA and pay as usual; a grant after you sent it needs a DRA korekta", s.Why[1])
+
+	// the DRA recorded as filed: the guidance goes, the reminder stays
+	l.ZUSDRA = map[Month][]ZUSDRARecord{october: {{FilingHeader: FilingHeader{Period: october, Version: 1, Status: FilingFiled, WrittenOn: mustDate("2026-11-03")}, Documents: []string{DocDRA}}}}
+	s = stepTitled(t, l.NextSteps(mustDate("2026-11-05"), NextOptions{}), "Check the RWS for 2026-10 in eZUS")
+	assert.Equal(t, []string{filedOn}, s.Why)
+	require.Len(t, s.Ways, 3)
+
+	// a closed month: the grants need a reason
+	l = Replay(in, nil, nil)
+	l.Closed = append(l.Closed, Closed{Month: october})
+	s = stepTitled(t, l.NextSteps(mustDate("2026-11-25"), NextOptions{}), "Check the RWS for 2026-10 in eZUS")
+	assert.Equal(t, []string{filedOn}, s.Why)
+	assert.Equal(t, []string{`aga books zus-holiday 2026-10 --sickness exempt --reason "ZUS granted it after the DRA was filed"`}, s.Ways[0].Commands)
+	assert.Equal(t, []string{`aga books zus-holiday 2026-10 --sickness due --reason "ZUS granted it after the DRA was filed"`}, s.Ways[1].Commands)
+
+	// a granted record has no reminder
+	in.ZUSHolidays = []ZUSHoliday{granted("2026-10", HolidaySicknessExempt)}
+	assert.NotContains(t, strings.Join(titles(Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{})), "\n"), "Check the RWS")
+}
+
+func TestNextSteps_PendingRWSSortedAndBeforeTheBooks(t *testing.T) {
+	l := zusLedger(t, nil)
+	l.ZUSHolidays = map[int]ZUSHoliday{2027: pendingRWS("2027-01", "2026-12-03"), 2026: pendingRWS("2026-12", "2026-11-03")}
+	var rws []string
+	for _, title := range titles(l.NextSteps(mustDate("2026-12-05"), NextOptions{})) {
+		if strings.HasPrefix(title, "Check the RWS") {
+			rws = append(rws, title)
+		}
+	}
+	assert.Equal(t, []string{"Check the RWS for 2026-12 in eZUS", "Check the RWS for 2027-01 in eZUS"}, rws)
+
+	// the month before the books
+	in := beforeTheBooks(t)
+	in.Params[2025] = in.Params[2026]
+	in.ZUSHolidays = []ZUSHoliday{pendingRWS("2025-12", "2025-11-10")}
+	stepTitled(t, Replay(in, nil, nil).NextSteps(mustDate("2026-01-10"), NextOptions{}), "Check the RWS for 2025-12 in eZUS")
+}
+
+// a doubt the books raise about a pending RWS is one more line, not a problem
+func TestNextSteps_PendingRWSDoubt(t *testing.T) {
+	in := reliefInputs(t, "2026-09")
+	in.ZUSHolidays = []ZUSHoliday{pendingRWS("2026-09", "2026-08-05")}
+	s := stepTitled(t, Replay(in, nil, nil).NextSteps(mustDate("2026-08-10"), NextOptions{}), "Check the RWS for 2026-09 in eZUS")
+	assert.Contains(t, s.Why, "the books show no social insurance in 2026-07, which wakacje składkowe in 2026-09 need: ZUS's answer settles it")
 }

@@ -128,6 +128,7 @@ func (l *Ledger) NextSteps(today Date, o NextOptions) []Step {
 			covered[l.ksefBlocker(s)] = true
 		}
 	}
+	steps = append(steps, l.pendingHolidaySteps(today)...)
 	if s, ok := l.preStartZUSStep(covered); ok {
 		steps = append(steps, s)
 	}
@@ -242,11 +243,20 @@ func (l *Ledger) zusStep(m Month, covered map[string]bool) (Step, bool) {
 	}
 	why := MessageText(under[0])
 	covered[why] = true
-	return Step{
+	s := Step{
 		Title:    i18n.Sprintf("Pay the rest of ZUS for %s and record it", m),
 		Why:      []string{why},
 		Commands: []string{asExpected(date), typed(date, rest)},
-	}, true
+	}
+	if over := l.ZUSOverpaidMonths(m); len(over) > 0 {
+		names := make([]string, len(over))
+		for i, o := range over {
+			names[i] = o.String()
+		}
+		s.Why = append(s.Why, i18n.Sprintf("if ZUS settled part of it from the overpayment of %s, record that part: aga books zus-paid --date YYYY-MM-DD --for %s --credit --social ... --labour-fund ... --health ...",
+			strings.Join(names, ", "), m))
+	}
+	return s, true
 }
 
 // preStartZUSStep asks to pay the DRA of the month before the books when a
@@ -373,11 +383,18 @@ type closedKorekty struct {
 	// dra are the DRA korekty; month are the files of a month of its own (a
 	// VAT-9M, the first JPK_V7M after a change of side), then its amend
 	dra, month []string
+	// overpaid are the overpayments of the holiday months among them
+	overpaid []string
 }
 
 // closedKorektyOf works out the commands of the korekty the problems need
 func (l *Ledger) closedKorektyOf(probs []Problem) closedKorekty {
 	k := closedKorekty{dra: l.zusDRAKorekty(probs)}
+	for _, m := range l.closedZUSMonths(probs) {
+		if o, ok := l.HolidayOverpaid(m); ok {
+			k.overpaid = append(k.overpaid, o.Line())
+		}
+	}
 	side, vat9M := map[Month]sideDifference{}, map[Month]vat9MDifference{}
 	for _, d := range l.sideDiffs {
 		side[d.Period] = d
@@ -461,6 +478,7 @@ func fixInputsStep(probs []Problem, writesJPK bool, k closedKorekty) (Step, bool
 			i18n.T("<invoice>"), i18n.T("YYYY-MM"), i18n.T("<why it changed>")))
 	}
 	if kinds[KindClosedZUSChanged] {
+		s.Why = append(s.Why, k.overpaid...)
 		s.Commands = append(s.Commands, k.dra...)
 		s.Commands = append(s.Commands, fmt.Sprintf(`aga books period amend %s --reason "%s"`, i18n.T("YYYY-MM"), i18n.T("DRA korekta filed")))
 	}
@@ -1286,6 +1304,52 @@ func (l *Ledger) writesZUSDRA(m Month) bool {
 	return !m.Before(ZUSDRAStart) && l.Settings != nil && l.Settings.ZUS != nil
 }
 
+// pendingHolidaySteps reminds of each RWS recorded as pending, oldest year
+// first: where ZUS answers, what to file meanwhile (until aga knows the
+// month's DRA is filed), a doubt the books raise, and the three answers as
+// Ways. Built from the records, so a closed month and the month before the
+// books get it too.
+func (l *Ledger) pendingHolidaySteps(today Date) []Step {
+	doubts := map[Month]Month{}
+	for _, d := range l.PendingHolidayDoubts() {
+		doubts[d.Month] = d.Insured
+	}
+	var steps []Step
+	for _, y := range l.holidayYears() {
+		h := l.ZUSHolidays[y]
+		if !h.Pending() {
+			continue
+		}
+		m := h.Month
+		s := Step{Title: i18n.Sprintf("Check the RWS for %s in eZUS", m)}
+		s.Why = append(s.Why, i18n.Sprintf("RWS filed on %s; ZUS answers in your eZUS payer account (Wnioski and correspondence), including any request for missing information", *h.AppliedOn))
+		closed := l.IsClosed(m)
+		switch {
+		case closed || l.ZUSDRAFiling(m) == DRAFiled:
+		case today.Before(m.Next().FirstDay()):
+			s.Why = append(s.Why, i18n.Sprintf("if ZUS has not answered when you file the DRA of %s, file the ordinary DRA and pay as usual; a grant after you sent it needs a DRA korekta", m))
+		default:
+			s.Why = append(s.Why, i18n.Sprintf("if ZUS has not answered, file the DRA of %s by the usual deadline (%s) as an ordinary DRA and pay as usual; a grant after you sent it needs a DRA korekta", m, m.Next().Day(20)))
+		}
+		if insured, ok := doubts[m]; ok {
+			s.Why = append(s.Why, i18n.Sprintf("the books show no social insurance in %s, which wakacje składkowe in %s need: ZUS's answer settles it", insured, m))
+		}
+		grant := func(sickness string) []string {
+			if closed {
+				return []string{fmt.Sprintf(`aga books zus-holiday %s --sickness %s --reason "%s"`, m, sickness, i18n.T("ZUS granted it after the DRA was filed"))}
+			}
+			return []string{fmt.Sprintf("aga books zus-holiday %s --sickness %s", m, sickness)}
+		}
+		s.Ways = []Way{
+			{Title: i18n.T("granted, chorobowe exempt"), Commands: grant(HolidaySicknessExempt)},
+			{Title: i18n.T("granted, chorobowe not exempt"), Commands: grant(HolidaySicknessDue)},
+			{Title: i18n.T("refused"), Commands: []string{fmt.Sprintf(`aga books zus-holiday %s --cancel --reason "%s"`, m, i18n.T("ZUS refused the RWS"))}},
+		}
+		steps = append(steps, s)
+	}
+	return steps
+}
+
 // zusDRANotes says where month m's ZUS DRA stands, for the close step: in
 // books with a zus block, what the settings lack, the file to write, or the
 // file written and whether it still says what the books say, with the
@@ -1325,8 +1389,11 @@ func (l *Ledger) zusDRANotes(m Month) (why, commands []string) {
 	case matches:
 		return []string{i18n.Sprintf("%s is written: import it in ePłatnik, then close the month", file)}, nil
 	case current.IsFiled():
-		return []string{i18n.Sprintf("%s, filed, no longer matches the books: file its korekta before closing", file)},
-			[]string{fmt.Sprintf("aga books zus-dra %s --validate   # %s", m, i18n.T("the DRA to import in ePłatnik"))}
+		why := []string{i18n.Sprintf("%s, filed, no longer matches the books: file its korekta before closing", file)}
+		if o, ok := l.HolidayOverpaid(m); ok {
+			why = append(why, o.Line())
+		}
+		return why, []string{fmt.Sprintf("aga books zus-dra %s --validate   # %s", m, i18n.T("the DRA to import in ePłatnik"))}
 	}
 	return []string{i18n.Sprintf("%s, written on %s, no longer matches the books: write it again, or record it as filed if you filed it (aga books zus-dra %s --filed)", file, current.WrittenOn, m)},
 		[]string{fmt.Sprintf("aga books zus-dra %s --replace    # %s", m, i18n.T("if you did not file the one written before"))}
@@ -1338,16 +1405,10 @@ func (l *Ledger) zusDRANotes(m Month) (why, commands []string) {
 // the month's DRA was filed outside aga
 func (l *Ledger) zusDRAKorekty(probs []Problem) []string {
 	var out []string
-	seen := map[Month]bool{}
-	for _, p := range probs {
-		if p.Kind != KindClosedZUSChanged {
+	for _, m := range l.closedZUSMonths(probs) {
+		if !l.writesZUSDRA(m) {
 			continue
 		}
-		m, err := ParseMonth(strings.TrimPrefix(p.Subject, "ZUS "))
-		if err != nil || seen[m] || !l.writesZUSDRA(m) {
-			continue
-		}
-		seen[m] = true
 		cmd := fmt.Sprintf("aga books zus-dra %s --validate   # %s", m, i18n.T("the DRA korekta to file"))
 		if cur, ok := l.ZUSDRACurrent(m); ok && !cur.IsFiled() {
 			cmd = fmt.Sprintf("aga books zus-dra %s --replace    # %s", m, i18n.T("the DRA korekta to file"))
@@ -1355,6 +1416,25 @@ func (l *Ledger) zusDRAKorekty(probs []Problem) []string {
 			cmd = fmt.Sprintf("aga books zus-dra %s --identifier %s   # %s", m, i18n.T("NN"), i18n.T("the DRA korekta, the next number after the last one sent"))
 		}
 		out = append(out, cmd)
+	}
+	return out
+}
+
+// closedZUSMonths returns the closed months whose ZUS figures changed
+// (closed_zus_changed), each once, in the problems' order
+func (l *Ledger) closedZUSMonths(probs []Problem) []Month {
+	var out []Month
+	seen := map[Month]bool{}
+	for _, p := range probs {
+		if p.Kind != KindClosedZUSChanged {
+			continue
+		}
+		m, err := ParseMonth(strings.TrimPrefix(p.Subject, "ZUS "))
+		if err != nil || seen[m] {
+			continue
+		}
+		seen[m] = true
+		out = append(out, m)
 	}
 	return out
 }

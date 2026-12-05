@@ -768,6 +768,10 @@ func (pay Payment) Validate() []Problem {
 
 // ZUSPayment is zus-payment/v1: contributions actually paid to ZUS.
 // Social excludes the Labour Fund, which is not deductible from ryczałt revenue.
+// Credit marks a part of the month's dues ZUS settled from an overpayment
+// (dated the day ZUS applied it): it counts towards the month's dues, and
+// neither in the PPE nor in the revenue the health bracket follows, as no
+// money was paid.
 type ZUSPayment struct {
 	Schema     string `json:"schema"`
 	Date       Date   `json:"date"`
@@ -775,6 +779,7 @@ type ZUSPayment struct {
 	Social     Money  `json:"social"`
 	LabourFund Money  `json:"labour_fund"`
 	Health     Money  `json:"health"`
+	Credit     bool   `json:"credit,omitempty"`
 }
 
 func (ZUSPayment) schemaName() string { return SchemaZUSPayment }

@@ -375,6 +375,43 @@ func ParseZUSDRARecordPath(rel string) (m Month, version int, ok bool) {
 // ZUSDRACurrent returns month m's newest KEDU file, if any
 func (l *Ledger) ZUSDRACurrent(m Month) (ZUSDRARecord, bool) { return CurrentFiling(l.ZUSDRA[m]) }
 
+// DRAFiling is where month m's DRA stands, for a change made after it may
+// have been sent
+type DRAFiling int
+
+const (
+	// DRANotByAga: the books write no DRA for the month (no zus block, or a
+	// month before ZUSDRAStart): it is filed and corrected outside aga
+	DRANotByAga DRAFiling = iota
+	// DRANone: the month is open and aga has written no file for it
+	DRANone
+	// DRAWritten: the month's newest file is not recorded as filed: the first
+	// file of an open month, or a korekta, sent or not
+	DRAWritten
+	// DRAFiled: the month's newest file is filed
+	DRAFiled
+	// DRAFiledElsewhere: the month is closed without an aga file, so its DRA
+	// was filed outside aga, as the snapshot froze it
+	DRAFiledElsewhere
+)
+
+// ZUSDRAFiling returns where month m's DRA stands
+func (l *Ledger) ZUSDRAFiling(m Month) DRAFiling {
+	if !l.writesZUSDRA(m) {
+		return DRANotByAga
+	}
+	cur, written := l.ZUSDRACurrent(m)
+	switch {
+	case written && !cur.IsFiled():
+		return DRAWritten
+	case written:
+		return DRAFiled
+	case l.IsClosed(m):
+		return DRAFiledElsewhere
+	}
+	return DRANone
+}
+
 // ZUSDRANextVersion returns the version the next KEDU file of month m takes
 func (l *Ledger) ZUSDRANextVersion(m Month) int { return NextFilingVersion(l.ZUSDRA[m]) }
 

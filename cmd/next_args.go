@@ -32,6 +32,7 @@ var positionalArgs = map[string][]string{
 	"vat-ue":          {"<YYYY-MM>"},
 	"vat-9m":          {"<YYYY-MM>"},
 	"zus-dra":         {"<YYYY-MM>"},
+	"zus-holiday":     {"<YYYY-MM>"},
 	"invoice issue":   {"<number>"},
 	"invoice correct": {"<number>"},
 	"invoice book":    {"<number|id>"},
@@ -118,6 +119,10 @@ var argHelp = map[string]string{
 	"zus-dra --check":      explain("build and validate the file without recording it in the books; what the zus or jpk block lacks is a warning"),
 	"zus-dra --identifier": explain("the identifier of the korekta, 02 to 39: the next number after the last DRA you sent for the month, which aga cannot know when you filed it outside aga"),
 	"health-mode --mode":   explain("current-year: by this year's revenue, month by month; previous-year: by last year's revenue for the whole year"),
+
+	// books zus-holiday
+	"zus-holiday --sickness": explain("ZUS's answer on chorobowe: exempt when the grant exempts it, due when it leaves it to pay"),
+	"zus-holiday --cancel":   explain("remove aga's record of the RWS or of the holiday, when ZUS refused or withdrew it"),
 
 	// books params
 	"--minimum-wage":          explain("the minimum wage of the year, in PLN: the Rada Ministrów regulation in Dziennik Ustaw, published by 15 September of the year before"),
@@ -216,7 +221,7 @@ func explainArgs(commands []string) (out []argExplanation, unknown []string) {
 				continue
 			}
 			// a value right after a flag belongs to the flag
-			if i > 0 && strings.HasPrefix(rest[i-1], "--") && !isSwitch(rest[i-1]) {
+			if i > 0 && strings.HasPrefix(rest[i-1], "--") && !isSwitch(sub, rest[i-1]) {
 				continue
 			}
 			if names := positionalArgs[sub]; pos < len(names) {
@@ -228,9 +233,16 @@ func explainArgs(commands []string) (out []argExplanation, unknown []string) {
 	return out, unknown
 }
 
-// isSwitch reports whether a flag takes no value
-func isSwitch(flag string) bool {
-	return flag == "--sickness" || flag == "--json" || flag == "--yes" || flag == "--as-expected"
+// isSwitch reports whether a flag of subcommand sub takes no value; --sickness
+// is a switch except after zus-holiday, where it takes ZUS's answer
+func isSwitch(sub, flag string) bool {
+	switch flag {
+	case "--sickness":
+		return sub != "zus-holiday"
+	case "--json", "--yes", "--as-expected", "--cancel":
+		return true
+	}
+	return false
 }
 
 // spanKind is what a piece of a suggested command line is

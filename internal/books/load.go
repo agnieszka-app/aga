@@ -116,6 +116,13 @@ func ZUSPath(date Date) string {
 	return fmt.Sprintf("inputs/zus/%d/%s.json", date.Time().Year(), date)
 }
 
+// ZUSCreditPath returns the path of a credit ZUS applied on date: a file of
+// its own, so a month settled part by credit and part in cash on one day
+// records both
+func ZUSCreditPath(date Date) string {
+	return fmt.Sprintf("inputs/zus/%d/%s.credit.json", date.Time().Year(), date)
+}
+
 // ZUSStatusPath returns the path of the ZUS status record starting in from
 func ZUSStatusPath(from Month) string { return fmt.Sprintf("inputs/zus-status/%s.json", from) }
 

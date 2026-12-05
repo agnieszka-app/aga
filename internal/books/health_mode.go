@@ -91,7 +91,7 @@ func (l *Ledger) revenueLessSocial(m Month) (basis decimal.Decimal, ok bool) {
 		social = o.YTDSocialPaid.Decimal
 	}
 	for _, z := range l.ZUS {
-		if z.Date.Time().Year() == m.Year() && !m.Before(z.Date.Month()) && l.inBooks(z.Date.Month()) {
+		if z.Date.Time().Year() == m.Year() && !m.Before(z.Date.Month()) && l.inBooks(z.Date.Month()) && !z.Credit {
 			social = social.Add(z.Social.Decimal)
 		}
 	}

@@ -82,6 +82,7 @@ func (o *booksPeriodShowOptions) run(r *repo.Repo, month string, s ioStreams) er
 			return err
 		}
 		books.WritePreStartSummaryStyled(s.out, pre, summaryStyle(cli.PainterFor(s.out)))
+		writeHolidayOverpaid(s, state.ledger, pre.Period)
 		return nil
 	}
 	export, err := state.export(month)
@@ -100,7 +101,20 @@ func (o *booksPeriodShowOptions) run(r *repo.Repo, month string, s ioStreams) er
 	if line, ok := limitLine(state.ledger, export.Period); ok {
 		fmt.Fprint(s.out, line)
 	}
+	writeHolidayOverpaid(s, state.ledger, export.Period)
 	return nil
+}
+
+// writeHolidayOverpaid shows the overpayment of holiday month m and what ZUS
+// settled for m from an overpayment, computed live (no snapshot keeps them),
+// when there are any
+func writeHolidayOverpaid(s ioStreams, l *books.Ledger, m books.Month) {
+	if o, ok := l.HolidayOverpaid(m); ok {
+		fmt.Fprintf(s.out, "\n%s\n%s\n", o.Line(), o.Advice())
+	}
+	if c := l.ZUSCredited(m); c.IsPositive() {
+		i18n.Fprintf(s.out, "\nZUS for %s: %s settled by ZUS from an overpayment, not deducted\n", m, c.StringFixed(2))
+	}
 }
 
 // limitLine is the art. 113 count by the end of month m, computed live (no
@@ -298,6 +312,11 @@ func (o *booksPeriodAmendOptions) run(ctx context.Context, r *repo.Repo, month s
 		return err
 	}
 	printFiledConfirmed(s, confirmed)
+	after, err := loadBooks(r)
+	if err != nil {
+		return err
+	}
+	writeHolidayOverpaid(s, after.ledger, m)
 	return nil
 }
 

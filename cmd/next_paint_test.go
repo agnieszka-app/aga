@@ -300,3 +300,11 @@ func TestPaintProse_CatalogStripsBack(t *testing.T) {
 	}
 	assert.Greater(t, painted, 100, "the commands in hints and problems are painted")
 }
+
+func TestPaintCommand_ZUSHolidayWays(t *testing.T) {
+	in := `aga books zus-holiday 2026-10 --cancel --reason "ZUS refused the RWS"`
+	want := prog("aga") + " " + prog("books") + " " + prog("zus-holiday") + " 2026-10 " + flg("--cancel") + " " + flg("--reason") + ` "ZUS refused the RWS"`
+	assert.Equal(t, want, paintCommand(cli.NewPainter(true), in))
+	in = "aga books zus-holiday 2026-10 --sickness exempt"
+	assert.Equal(t, prog("aga")+" "+prog("books")+" "+prog("zus-holiday")+" 2026-10 "+flg("--sickness")+" exempt", paintCommand(cli.NewPainter(true), in))
+}

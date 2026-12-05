@@ -143,6 +143,30 @@ A Mały ZUS Plus first month with its cz. II, the April rozliczenie roczne and l
 closed current-year month are covered by the books tests and the `internal/kedu` golden files. The
 forms' pages and the comparison are covered by the `internal/formview` golden pages, built from
 those files and from ZUS's own Płatnik samples.
+
+### TestE2E_Holiday* (`e2e_holiday_test.go`)
+
+Books from September 2026 on pełny ZUS with sickness, with a `zus` block added by hand.
+
+- **TestE2E_HolidayLatePath**, an RWS ZUS answers after the month's DRA went out:
+  - `books zus-holiday --check` on 2026-09-10 names October as the month to apply for now, its
+    window open, August before the first status as an assumption, the estimate, and the
+    `--applied` command; `books verify` finds nothing written;
+  - `--applied` records the RWS; `aga next` reminds of it with ZUS's three answers as Ways and
+    explains `--sickness`, in English and in Polish;
+  - from 1 November the reminder asks for October's ordinary DRA by the usual deadline; the DRA is
+    written, paid and closed, and the guidance goes;
+  - the grant after the close names the korekta and the amend, and the overpayment as a preview;
+    the korekta 02 carries the two RCA, and the amend shows the overpayment as filed, as does
+    `period show` (in Polish too), never `--json`;
+  - November's social contributions and Fundusz Pracy are recorded with `zus-paid --credit`, the
+    health contribution in cash on the same day; `period show` names the credit, and November
+    closes.
+- **TestE2E_HolidayGrantOpenMonth:** a grant in an open month whose DRA was recorded with
+  `zus-dra --filed`: the korekta, recorded as filed by the close.
+- **TestE2E_HolidayRefused:** a pending RWS cancelled after its month closed with the ordinary
+  DRA: no korekta and no amend, the reminder gone, `books verify` clean.
+
 ### TestE2E_Next_* (`e2e_next_test.go`)
 
 Walkthroughs of `aga next`: each runs `aga next`, asserts its whole output,

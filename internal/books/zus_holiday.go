@@ -17,17 +17,22 @@ const SchemaZUSHoliday = "zus-holiday/v1"
 // applications opened on 1 November 2024, for the month after
 var zusHolidayFirst = NewMonth(2024, time.December)
 
-// ZUSHoliday is zus-holiday/v1: the month of its year ZUS granted as wakacje
-// składkowe, free of the business's own social contributions (art. 17a, 17b
-// ustawy o systemie ubezpieczeń społecznych). GrantedOn and Sickness record
-// ZUS's decision on the RWS: the day it was recorded as granted, and whether
-// it exempts chorobowe or leaves it due. Records written before them were
-// made before the decision (aga used to ask for the RWS after recording the
-// month), so they need the decision once before aga writes a DRA from them.
+// ZUSHoliday is zus-holiday/v1: the month of its year for wakacje składkowe,
+// free of the business's own social contributions (art. 17a, 17b ustawy o
+// systemie ubezpieczeń społecznych). It has three shapes:
+//   - pending: AppliedOn without GrantedOn, an RWS filed and not yet answered;
+//     the month stays ordinary until ZUS grants it
+//   - granted: GrantedOn and Sickness record ZUS's decision on the RWS, the day
+//     it was recorded as granted and whether it exempts chorobowe or leaves it
+//     due; AppliedOn when the RWS was recorded first
+//   - undated: neither date, a record older aga wrote before the decision (it
+//     asked for the RWS after recording the month); it counts as a holiday but
+//     needs the decision once before aga writes a DRA from it
 type ZUSHoliday struct {
 	Schema     string `json:"schema"`
 	Month      Month  `json:"month"`
 	RecordedOn Date   `json:"recorded_on"`
+	AppliedOn  *Date  `json:"applied_on,omitempty"`
 	GrantedOn  *Date  `json:"granted_on,omitempty"`
 	Sickness   string `json:"sickness,omitempty"`
 	Reason     string `json:"reason,omitempty"`
@@ -41,6 +46,10 @@ const (
 
 // Confirmed reports whether the record holds ZUS's decision
 func (h ZUSHoliday) Confirmed() bool { return h.GrantedOn != nil }
+
+// Pending reports whether the record is an RWS filed and not yet answered:
+// no holiday until ZUS grants it
+func (h ZUSHoliday) Pending() bool { return h.AppliedOn != nil && h.GrantedOn == nil }
 
 func (ZUSHoliday) schemaName() string { return SchemaZUSHoliday }
 
@@ -63,6 +72,8 @@ func (h ZUSHoliday) Validate() []Problem {
 		p.add(KindInvalidInput, i18n.M("sickness must be exempt or due"))
 	case (h.GrantedOn == nil) != (h.Sickness == ""):
 		p.add(KindInvalidInput, i18n.M("granted_on and sickness go together: they record ZUS's decision"))
+	case h.AppliedOn != nil && h.GrantedOn != nil && h.GrantedOn.Before(*h.AppliedOn):
+		p.add(KindInvalidInput, i18n.M("granted_on %s is before applied_on %s", *h.GrantedOn, *h.AppliedOn))
 	}
 	return p.list
 }
@@ -138,10 +149,11 @@ func (l *Ledger) sicknessInsuredBefore(m Month) bool {
 }
 
 // holidayApplies reports whether wakacje składkowe take social contributions
-// off month m: the year's record names m and the books show nothing against it
+// off month m: the year's record names m, is not a pending RWS, and the books
+// show nothing against it
 func (l *Ledger) holidayApplies(m Month) bool {
 	h, ok := l.ZUSHolidays[m.Year()]
-	if !ok || h.Month != m {
+	if !ok || h.Month != m || h.Pending() {
 		return false
 	}
 	_, insured := l.holidayInsured(m)
@@ -166,15 +178,14 @@ func exemptHoliday(expected ZUSAmounts, sicknessExempt bool) (*ZUSHolidayMonth, 
 }
 
 // checkZUSHolidays reports records for months the books show are not eligible;
-// the problem blocks closing that month, whose DRA stays in full
+// the problem blocks closing that month, whose DRA stays in full. A pending
+// RWS is left to PendingHolidayDoubts: its month is ordinary anyway.
 func (l *Ledger) checkZUSHolidays() {
-	years := make([]int, 0, len(l.ZUSHolidays))
-	for y := range l.ZUSHolidays {
-		years = append(years, y)
-	}
-	slices.Sort(years)
-	for _, y := range years {
+	for _, y := range l.holidayYears() {
 		h := l.ZUSHolidays[y]
+		if h.Pending() {
+			continue
+		}
 		if insured, ok := l.holidayInsured(h.Month); !ok {
 			l.problem(KindZUSHolidayNotAllowed, i18n.M("wakacje składkowe %d", y), h.Month.String(),
 				i18n.M("wakacje składkowe in %s need social insurance in %s, the month before the RWS is filed; cancel the record: aga books zus-holiday %s --cancel --reason ...",
@@ -183,9 +194,44 @@ func (l *Ledger) checkZUSHolidays() {
 	}
 }
 
+// holidayYears returns the years with a wakacje składkowe record, sorted
+func (l *Ledger) holidayYears() []int {
+	years := make([]int, 0, len(l.ZUSHolidays))
+	for y := range l.ZUSHolidays {
+		years = append(years, y)
+	}
+	slices.Sort(years)
+	return years
+}
+
+// HolidayDoubt is a pending RWS whose month the books no longer show as
+// eligible: Insured is the month social insurance was missing
+type HolidayDoubt struct {
+	Month   Month
+	Insured Month
+}
+
+// PendingHolidayDoubts returns the pending RWS whose month the books rule out.
+// They are advice, not problems: the month's DRA is ordinary until ZUS grants
+// it, and ZUS's decision settles it.
+func (l *Ledger) PendingHolidayDoubts() []HolidayDoubt {
+	var out []HolidayDoubt
+	for _, y := range l.holidayYears() {
+		h := l.ZUSHolidays[y]
+		if !h.Pending() {
+			continue
+		}
+		if insured, ok := l.holidayInsured(h.Month); !ok {
+			out = append(out, HolidayDoubt{Month: h.Month, Insured: insured})
+		}
+	}
+	return out
+}
+
 // CheckNewZUSHoliday reports why h cannot be recorded: it is invalid on its
 // own, aga computes no DRA for its month, the books show it is not eligible,
-// or it would replace the year's holiday in a closed month, whose DRA is filed
+// or the year holds a record for another month, pending or granted, which is
+// cancelled first (one RWS is followed at a time)
 func (l *Ledger) CheckNewZUSHoliday(h ZUSHoliday) error {
 	if probs := h.Validate(); len(probs) > 0 {
 		return i18n.NewError("%v", probs[0].msg)
@@ -196,8 +242,12 @@ func (l *Ledger) CheckNewZUSHoliday(h ZUSHoliday) error {
 	if insured, ok := l.holidayInsured(h.Month); !ok {
 		return i18n.NewError("wakacje składkowe in %s need social insurance in %s, the month before the RWS is filed", h.Month, insured)
 	}
-	if old, ok := l.ZUSHolidays[h.Month.Year()]; ok && old.Month != h.Month && l.IsClosed(old.Month) {
-		return i18n.NewError("wakacje składkowe of %d are recorded for %s, which is closed; if ZUS withdrew them, cancel them first: aga books zus-holiday %s --cancel --reason ...",
+	if old, ok := l.ZUSHolidays[h.Month.Year()]; ok && old.Month != h.Month {
+		if old.Pending() {
+			return i18n.NewError("an RWS for %s is recorded as pending; cancel that record first: aga books zus-holiday %s --cancel --reason ...",
+				old.Month, old.Month)
+		}
+		return i18n.NewError("wakacje składkowe of %d are recorded for %s; cancel that record first: aga books zus-holiday %s --cancel --reason ...",
 			h.Month.Year(), old.Month, old.Month)
 	}
 	return nil

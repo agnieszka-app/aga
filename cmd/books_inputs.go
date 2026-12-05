@@ -510,6 +510,7 @@ type booksZUSPaidOptions struct {
 	labourFund string
 	health     string
 	asExpected bool
+	credit     bool
 }
 
 func newBooksZUSPaidCmd() *cobra.Command {
@@ -523,9 +524,16 @@ Fundusz Pracy does not, so it is recorded separately.
 
 With --as-expected aga records the rest of the month's expected DRA (all of
 it when nothing is recorded yet) and writes those amounts into the payment, so
-a later change to the expected DRA shows as a difference.`,
+a later change to the expected DRA shows as a difference.
+
+With --credit you record a part ZUS settled from an overpayment, as your eZUS
+balance shows it: --date is the day ZUS applied it, the amounts per part as ZUS
+settled them. It counts towards the month's dues, but nothing was paid, so it
+lowers neither the PPE nor the revenue the health contribution follows. It
+cannot exceed the overpayments the books show, less the credits recorded.`,
 		Example: `  aga books zus-paid --date 2026-10-18 --for 2026-10 --as-expected
-  aga books zus-paid --date 2026-10-18 --for 2026-10 --social 1788.29 --labour-fund 138.47 --health 806.58`,
+  aga books zus-paid --date 2026-10-18 --for 2026-10 --social 1788.29 --labour-fund 138.47 --health 806.58
+  aga books zus-paid --date 2026-11-20 --for 2026-11 --credit --social 1000.00 --labour-fund 0.00 --health 0.00`,
 		Args: cobra.NoArgs,
 	}
 	cmd.RunE = runOnBooks(o.run)
@@ -542,6 +550,7 @@ func (o *booksZUSPaidOptions) bindFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&o.labourFund, "labour-fund", "", "Fundusz Pracy paid")
 	cmd.Flags().StringVar(&o.health, "health", "", "Health contribution paid")
 	cmd.Flags().BoolVar(&o.asExpected, "as-expected", false, "Record the rest of the expected DRA instead of typed amounts")
+	cmd.Flags().BoolVar(&o.credit, "credit", false, "A part ZUS settled from an overpayment, not paid: counted for the month, not deducted")
 }
 
 func (o *booksZUSPaidOptions) run(ctx context.Context, r *repo.Repo, s ioStreams) error {
@@ -553,10 +562,20 @@ func (o *booksZUSPaidOptions) run(ctx context.Context, r *repo.Repo, s ioStreams
 	if err != nil {
 		return err
 	}
-	if r.Exists(books.ZUSPath(date)) {
-		return i18n.Errorf("a ZUS payment on %s is already recorded (edit %s and run books replay)", date, books.ZUSPath(date))
+	path := books.ZUSPath(date)
+	if o.credit {
+		path = books.ZUSCreditPath(date)
+		if o.asExpected {
+			return i18n.Errorf("--credit records what ZUS settled, as your eZUS balance shows it: give the amounts; --as-expected records the cash rest after it")
+		}
 	}
-	doc := books.ZUSPayment{Schema: books.SchemaZUSPayment, Date: date, ForMonth: forMonth}
+	if r.Exists(path) {
+		if o.credit {
+			return i18n.Errorf("a ZUS credit on %s is already recorded (edit %s and run books replay)", date, path)
+		}
+		return i18n.Errorf("a ZUS payment on %s is already recorded (edit %s and run books replay)", date, path)
+	}
+	doc := books.ZUSPayment{Schema: books.SchemaZUSPayment, Date: date, ForMonth: forMonth, Credit: o.credit}
 	if o.asExpected {
 		if err := o.restOfDRA(r, &doc, s); err != nil {
 			return err
@@ -575,9 +594,21 @@ func (o *booksZUSPaidOptions) run(ctx context.Context, r *repo.Repo, s ioStreams
 		}
 		doc.Social, doc.LabourFund, doc.Health = amounts["social"], amounts["labour-fund"], amounts["health"]
 	}
+	subject := commitf("zus-paid %s for %s", date, forMonth)
+	if o.credit {
+		state, err := loadBooks(r)
+		if err != nil {
+			return err
+		}
+		total := doc.Social.Add(doc.LabourFund.Decimal).Add(doc.Health.Decimal)
+		if room := state.ledger.ZUSCreditRoom(forMonth); total.GreaterThan(room.Decimal) {
+			return i18n.Errorf("ZUS can settle at most %s from the overpayments the books show, not %s; if your eZUS balance says otherwise, record the payment that made the overpayment first", room.StringFixed(2), books.NewMoney(total).StringFixed(2))
+		}
+		subject = commitf("zus-paid %s for %s (credit)", date, forMonth)
+	}
 	return recordBooksChange(ctx, r, s, booksChange{
-		subject: commitf("zus-paid %s for %s", date, forMonth),
-		write:   func() error { return writeDocument(r, books.ZUSPath(date), doc, doc.Validate()) },
+		subject: subject,
+		write:   func() error { return writeDocument(r, path, doc, doc.Validate()) },
 	})
 }
 

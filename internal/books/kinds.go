@@ -397,17 +397,18 @@ func (l *Ledger) zusDRAFeeds(m Month, z ZUSMonth) []Month {
 }
 
 // ZUSDRABlockers returns why month m's DRA cannot be written yet: a DRA aga
-// cannot compute, a wakacje składkowe record made before ZUS's decision, a
-// sale whose PLN revenue in a month that feeds the DRA is missing, and the
-// problems of those months (or of no month) whose kind touches the DRA,
-// except those a korekta of m or of a later month clears
+// cannot compute, an undated wakacje składkowe record made before ZUS's
+// decision (a pending RWS leaves the DRA ordinary), a sale whose PLN revenue
+// in a month that feeds the DRA is missing, and the problems of those months
+// (or of no month) whose kind touches the DRA, except those a korekta of m or
+// of a later month clears
 func (l *Ledger) ZUSDRABlockers(m Month) []string {
 	z, probs := l.ExpectedZUS(m)
 	var out []string
 	if err := draUncomputable(z, probs); err != nil {
 		out = append(out, err.Error())
 	}
-	if h, ok := l.ZUSHolidays[m.Year()]; ok && h.Month == m && !h.Confirmed() {
+	if h, ok := l.ZUSHolidays[m.Year()]; ok && h.Month == m && !h.Confirmed() && !h.Pending() {
 		out = append(out, i18n.Sprintf("wakacje składkowe %s were recorded before ZUS's decision; once ZUS has granted them, confirm them with the decision on chorobowe: aga books zus-holiday %s --sickness exempt or --sickness due", m, m))
 	}
 	feeds := l.zusDRAFeeds(m, z)
