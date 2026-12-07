@@ -154,7 +154,7 @@ func (o *booksInitOptions) bindFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&o.ytdHealth, "ytd-health-declared", "", "Health contributions declared this year before --start for the months aga does not compute, in PLN (mid-year start); for this year's rozliczenie roczne in the April DRA")
 	cmd.Flags().StringVar(&o.ytdSocialPaid, "ytd-social-paid", "0", "Social contributions paid this year before --start, in PLN (mid-year start); they reduce the revenue the health contribution follows")
 	cmd.Flags().StringVar(&o.prevYearAfter, "prev-year-revenue-after-social", "", "Revenue of the year before --start less the social contributions paid in it, in PLN (the April DRA's block XII 22, or December's block XI 13); for the health contribution (previous-year mode, a January start's December) and that year's rozliczenie roczne")
-	cmd.Flags().StringVar(&o.prevYearHealth, "prev-year-health-declared", "", "Health contributions declared in the year before --start for the months aga does not compute, in PLN; for that year's rozliczenie roczne in the April DRA")
+	cmd.Flags().StringVar(&o.prevYearHealth, "prev-year-health-declared", "", "Health contributions declared for the whole year before --start, in PLN: the April DRA's block XII field 25, or the sum of that year's monthly DRAs; with a January start whose December's DRA aga makes, leave it out and record it later with books health-declared")
 	cmd.Flags().StringVar(&o.healthMode, "health-mode", "", "Health contribution mode of the first year(s): current-year or previous-year (otherwise record it with books health-mode)")
 	cmd.Flags().StringVar(&o.pitMethod, "pit-method", "", "PIT method from the first year of the books: accrual or cash (kasowy PIT); without it accrual (see books pit-method)")
 	cmd.Flags().StringVar(&o.firstName, "first-name", "", "Your first name, for JPK files such as JPK_EWP")
@@ -178,6 +178,9 @@ type booksInitInput struct {
 	// vatStatus is the exempt record of the books' first day; nil when
 	// they start active, which needs no record
 	vatStatus *books.VATStatus
+	// healthDeclared is the whole year's health contributions declared for
+	// the year before --start, with --prev-year-health-declared
+	healthDeclared *books.HealthDeclared
 }
 
 // firstMonth is the books' first month: the opening's start, else the
@@ -315,7 +318,11 @@ func (o *booksInitOptions) parse() (booksInitInput, error) {
 	if err != nil {
 		return booksInitInput{}, err
 	}
-	params, err := initParams(zusFrom, opening)
+	declared, err := o.parseHealthDeclared(opening, zusFrom)
+	if err != nil {
+		return booksInitInput{}, err
+	}
+	params, err := initParams(zusFrom, opening, declared != nil)
 	if err != nil {
 		return booksInitInput{}, err
 	}
@@ -348,7 +355,76 @@ func (o *booksInitOptions) parse() (booksInitInput, error) {
 	if err != nil {
 		return booksInitInput{}, err
 	}
-	return booksInitInput{config: config, settings: settings, zus: zus, opening: opening, healthModes: modes, params: params, pitMethod: pitMethod, vatStatus: vatStatus}, nil
+	in := booksInitInput{config: config, settings: settings, zus: zus, opening: opening, healthModes: modes, params: params, pitMethod: pitMethod, vatStatus: vatStatus, healthDeclared: declared}
+	if err := in.checkHealthDeclared(); err != nil {
+		return booksInitInput{}, err
+	}
+	return in, nil
+}
+
+// parseHealthDeclared records --prev-year-health-declared: the whole year
+// before --start, for books that write the April DRA settling it
+func (o *booksInitOptions) parseHealthDeclared(opening *books.Opening, zusFrom books.Month) (*books.HealthDeclared, error) {
+	if o.prevYearHealth == "" {
+		return nil, nil
+	}
+	// parseOpening refuses the flag without --start, so the opening is there
+	d, err := decimal.NewFromString(o.prevYearHealth)
+	if err != nil {
+		return nil, i18n.Errorf("invalid --%s %q", "prev-year-health-declared", o.prevYearHealth)
+	}
+	y := opening.Start.Year() - 1
+	if !settlesPrevYear(opening.Start, zusFrom) {
+		return nil, i18n.Errorf("--prev-year-health-declared is for books that write the April DRA of %d, which settles %d: a start by April, or in May with --prev-month-zus", y+1, y)
+	}
+	if o.businessStart != "" {
+		if bs, err := books.ParseDate(o.businessStart); err == nil && bs.After(books.NewDate(y, time.December, 31)) {
+			return nil, i18n.Errorf("--prev-year-health-declared: the business started on %s, after %d", bs, y)
+		}
+	}
+	doc := books.HealthDeclared{Schema: books.SchemaHealthDeclared, Year: y, Amount: books.NewMoney(d), RecordedOn: booksToday()}
+	if probs := doc.Validate(); len(probs) > 0 {
+		return nil, problemsError(probs)
+	}
+	return &doc, nil
+}
+
+// settlesPrevYear reports whether books from start write the April DRA that
+// settles the year before: April is a books month, or the month before a May
+// start whose ZUS status is in force from April
+func settlesPrevYear(start, zusFrom books.Month) bool {
+	april := books.NewMonth(start.Year(), time.April)
+	return !april.Before(start) || (start == april.Next() && !april.Before(zusFrom))
+}
+
+// checkHealthDeclared replays the books init is about to write and refuses a
+// health-declared record their replay finds wrong, such as a year one month
+// short, before anything is written
+func (in booksInitInput) checkHealthDeclared() error {
+	if in.healthDeclared == nil {
+		return nil
+	}
+	inputs := books.Inputs{Settings: &in.settings, Params: map[int]books.Params{}, Opening: in.opening,
+		ZUSStatuses: []books.ZUSStatus{in.zus}, HealthModes: in.healthModes, HealthDeclared: []books.HealthDeclared{*in.healthDeclared}}
+	if in.vatStatus != nil {
+		inputs.VATStatuses = []books.VATStatus{*in.vatStatus}
+	}
+	if in.pitMethod != nil {
+		inputs.PITMethods = []books.PITMethod{*in.pitMethod}
+	}
+	for _, p := range in.params {
+		inputs.Params[p.Year] = p
+	}
+	var probs []books.Problem
+	for _, p := range books.Replay(inputs, nil, nil).Problems {
+		if p.Kind == books.KindHealthDeclared {
+			probs = append(probs, p)
+		}
+	}
+	if len(probs) > 0 {
+		return i18n.Errorf("--prev-year-health-declared: %w", problemsError(probs))
+	}
+	return nil
 }
 
 // cashSince parses --vat-cash-since: the month the cash method began, before
@@ -410,13 +486,14 @@ func (o *booksInitOptions) firstVATStatus(from books.Month, opening *books.Openi
 }
 
 // initParams are aga's ZUS parameters for the years the new books need:
-// those aga computes up to this year, and the year before a start by April
-// whose opening has that year's figures for the rozliczenie roczne in April.
-// Years aga has no wages for are left to books params
-func initParams(from books.Month, opening *books.Opening) ([]books.Params, error) {
+// those aga computes up to this year, and the year before when the books
+// write the April DRA settling it and have that year's figures (the opening's
+// revenue, or declared, the health-declared record). Years aga has no wages
+// for are left to books params
+func initParams(from books.Month, opening *books.Opening, declared bool) ([]books.Params, error) {
 	first, last := healthModeYears(from, opening)
 	last = max(last, booksToday().Time().Year())
-	if o := opening; o != nil && (o.PrevYearRevenueAfterSocial != nil || o.PrevYearHealthDeclared != nil) && o.Start.Before(books.NewMonth(o.Start.Year(), time.May)) {
+	if o := opening; o != nil && (o.PrevYearRevenueAfterSocial != nil || declared) && settlesPrevYear(o.Start, from) {
 		first = min(first, o.Start.Year()-1)
 	}
 	var params []books.Params
@@ -512,9 +589,6 @@ func (o *booksInitOptions) parseOpening() (*books.Opening, error) {
 	if opening.PrevYearRevenueAfterSocial, err = amount("prev-year-revenue-after-social", o.prevYearAfter); err != nil {
 		return nil, err
 	}
-	if opening.PrevYearHealthDeclared, err = amount("prev-year-health-declared", o.prevYearHealth); err != nil {
-		return nil, err
-	}
 	if opening.DomesticSalesYTD, err = amount("domestic-sales-ytd", o.domesticSalesYTD); err != nil {
 		return nil, err
 	}
@@ -567,6 +641,11 @@ func (o *booksInitOptions) run(ctx context.Context, dir, source string, in books
 	}
 	if m := in.pitMethod; m != nil {
 		if files[books.PITMethodPath(m.Year)], err = books.MarshalDocument(m); err != nil {
+			return err
+		}
+	}
+	if h := in.healthDeclared; h != nil {
+		if files[books.HealthDeclaredPath(h.Year)], err = books.MarshalDocument(*h); err != nil {
 			return err
 		}
 	}

@@ -126,27 +126,90 @@ func TestHealthReconciliation_JanuaryStart(t *testing.T) {
 	in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026)
 	l := Replay(in, nil, nil)
 	_, probs := l.ExpectedZUS(NewMonth(2026, time.April))
-	assert.Contains(t, joinProblems(probs), "needs the health contributions declared for its months before the books: add prev_year_health_declared to inputs/opening.json")
+	require.Len(t, probs, 1)
+	assert.Equal(t, KindMissingHealthDeclared, probs[0].Kind)
+	assert.Equal(t, "the rozliczenie roczne of 2025 needs the health contributions declared for the whole of 2025: aga books health-declared 2025 <amount>", probs[0].Message)
 
-	declared := NewMoney(dec("8463.73")) // January to November 2025, 11 × 769.43
-	in.Opening.PrevYearHealthDeclared = &declared
+	// the whole year, December included: 12 × 769.43
+	in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "9233.16")}
 	apr, probs := Replay(in, nil, nil).ExpectedZUS(NewMonth(2026, time.April))
 	require.Empty(t, probs)
 	r := apr.HealthReconciliation
 	require.NotNil(t, r)
-	// 11 months from the opening and December computed by aga; the annual
-	// contribution is 9% of 12 × 8549.18 = 102 590.16, 5 groszy below twelve
-	// monthly 769.43
+	// the record as typed, aga's December not added; the annual contribution
+	// is 9% of 12 × 8549.18 = 102 590.16, 5 groszy below twelve monthly 769.43
 	assert.Equal(t, "12 9233.11 9233.16 -0.05", strconv.Itoa(r.Months)+" "+r.Annual.StringFixed(2)+" "+r.Declared.StringFixed(2)+" "+r.Difference.StringFixed(2))
 	require.NotNil(t, r.AnnualBase)
 	assert.Equal(t, "102590.16", r.AnnualBase.StringFixed(2))
 
 	// ZUS's example: 5539.87 declared for the year leaves 3693.24 to pay
-	earlier := NewMoney(dec("4770.44")) // 5539.87 less December's 769.43
-	in.Opening.PrevYearHealthDeclared = &earlier
+	in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "5539.87")}
 	apr, probs = Replay(in, nil, nil).ExpectedZUS(NewMonth(2026, time.April))
 	require.Empty(t, probs)
 	assert.Equal(t, "5539.87 3693.24", apr.HealthReconciliation.Declared.StringFixed(2)+" "+apr.HealthReconciliation.Difference.StringFixed(2))
+}
+
+func TestHealthReconciliation_FromTheRecord(t *testing.T) {
+	settle := func(t *testing.T, in Inputs, april Month) (*HealthReconciliation, []Problem) {
+		t.Helper()
+		z, probs := Replay(in, nil, nil).ExpectedZUS(april)
+		return z.HealthReconciliation, probs
+	}
+	apr := NewMonth(2026, time.April)
+	withYear := func(in Inputs) Inputs {
+		in.Params[2025] = params2025(t)
+		in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026)
+		after := NewMoney(dec("230000"))
+		in.Opening.PrevYearRevenueAfterSocial = &after
+		return in
+	}
+	business := func(from Month, start string) Inputs {
+		in := newBusinessInputs(t, ZUSStatus{Schema: SchemaZUSStatus, From: from, Type: ZUSPreferential, BusinessStart: ptrDate(start)})
+		in.Opening.Start = NewMonth(2026, time.January)
+		return withYear(in)
+	}
+
+	t.Run("a february start", func(t *testing.T) {
+		in := withYear(startInputs(t, NewMonth(2026, time.February)))
+		in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "9233.16")}
+		r, probs := settle(t, in, apr)
+		require.Empty(t, probs)
+		require.NotNil(t, r)
+		assert.Equal(t, "12 9233.16", strconv.Itoa(r.Months)+" "+r.Declared.StringFixed(2))
+	})
+	t.Run("a business from May 2025", func(t *testing.T) {
+		in := business(NewMonth(2025, time.May), "2025-05-12")
+		in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "6155.44")} // 8 × 769.43
+		r, probs := settle(t, in, apr)
+		require.Empty(t, probs)
+		require.NotNil(t, r)
+		assert.Equal(t, "8 6155.44", strconv.Itoa(r.Months)+" "+r.Declared.StringFixed(2))
+	})
+	t.Run("a business from December 2025, no record", func(t *testing.T) {
+		r, probs := settle(t, business(december2025, "2025-12-01"), apr)
+		require.Empty(t, probs, "aga computes every month of 2025")
+		require.NotNil(t, r)
+		assert.Equal(t, 1, r.Months)
+	})
+	t.Run("a business from December 2025, a record", func(t *testing.T) {
+		in := business(december2025, "2025-12-01")
+		in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "700.00")}
+		r, probs := settle(t, in, apr)
+		require.Empty(t, probs)
+		require.NotNil(t, r)
+		assert.Equal(t, "1 700.00", strconv.Itoa(r.Months)+" "+r.Declared.StringFixed(2), "used as typed")
+	})
+	t.Run("a may start with april computed", func(t *testing.T) {
+		in := withYear(startInputs(t, NewMonth(2026, time.May)))
+		_, probs := settle(t, in, apr)
+		require.Len(t, probs, 1)
+		assert.Equal(t, KindMissingHealthDeclared, probs[0].Kind)
+		in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "9233.16")}
+		r, probs := settle(t, in, apr)
+		require.Empty(t, probs)
+		require.NotNil(t, r)
+		assert.Equal(t, "12 9233.16", strconv.Itoa(r.Months)+" "+r.Declared.StringFixed(2))
+	})
 }
 
 // the annual base is rounded once: ZUS's 2025 bases for ryczałt (the DRA

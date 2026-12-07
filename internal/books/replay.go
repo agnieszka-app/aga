@@ -226,6 +226,9 @@ type Ledger struct {
 	VATRefunds map[Month]VATRefund
 	// HealthModes are the health contribution modes by year
 	HealthModes map[int]HealthMode
+	// HealthDeclared are the health contributions declared for a whole year
+	// before the books, by year
+	HealthDeclared map[int]HealthDeclared
 	// PITMethods are the PIT method records by their first year
 	PITMethods  map[int]PITMethod
 	ZUS         []ZUSPayment
@@ -292,24 +295,28 @@ func (l *Ledger) IsClosed(m Month) bool {
 // nothing else: no network, no clock, no git.
 func Replay(in Inputs, loadProblems []Problem, closed []Closed) *Ledger {
 	l := &Ledger{
-		Settings:    in.Settings,
-		Params:      in.Params,
-		ZUS:         sortedZUS(in.ZUS),
-		Corrections: in.Corrections,
-		Closed:      sortedClosed(closed),
-		InputsHash:  in.Hash,
-		Problems:    append([]Problem(nil), loadProblems...),
-		Opening:     in.Opening,
-		Adjustments: in.Adjustments,
-		ZUSStatuses: sortedZUSStatuses(in.ZUSStatuses),
-		VATStatuses: sortedVATStatuses(in.VATStatuses),
-		VATRefunds:  map[Month]VATRefund{},
-		HealthModes: map[int]HealthMode{},
-		PITMethods:  map[int]PITMethod{},
-		ZUSHolidays: map[int]ZUSHoliday{},
+		Settings:       in.Settings,
+		Params:         in.Params,
+		ZUS:            sortedZUS(in.ZUS),
+		Corrections:    in.Corrections,
+		Closed:         sortedClosed(closed),
+		InputsHash:     in.Hash,
+		Problems:       append([]Problem(nil), loadProblems...),
+		Opening:        in.Opening,
+		Adjustments:    in.Adjustments,
+		ZUSStatuses:    sortedZUSStatuses(in.ZUSStatuses),
+		VATStatuses:    sortedVATStatuses(in.VATStatuses),
+		VATRefunds:     map[Month]VATRefund{},
+		HealthModes:    map[int]HealthMode{},
+		HealthDeclared: map[int]HealthDeclared{},
+		PITMethods:     map[int]PITMethod{},
+		ZUSHolidays:    map[int]ZUSHoliday{},
 	}
 	for _, h := range in.HealthModes {
 		l.HealthModes[h.Year] = h
+	}
+	for _, h := range in.HealthDeclared {
+		l.HealthDeclared[h.Year] = h
 	}
 	for _, h := range in.ZUSHolidays {
 		l.ZUSHolidays[h.Month.Year()] = h
@@ -365,6 +372,7 @@ func Replay(in Inputs, loadProblems []Problem, closed []Closed) *Ledger {
 	l.checkVATStatusNotes()
 	l.checkZUSHolidays()
 	l.previousYearCheck()
+	l.healthDeclaredCheck()
 	l.checkClosedZUS()
 	l.rescopeProblems()
 	l.Problems = sortProblems(l.Problems)

@@ -232,9 +232,9 @@ func (l *Ledger) draSettlement(m Month, r *HealthReconciliation) (*ZUSDRASettlem
 			return nil, nil // the business started this year: nothing to settle
 		}
 		if f := l.Opening.legacyPrevYearField(); f != "" {
-			return nil, i18n.Errorf("the April DRA of %d needs the rozliczenie roczne of %d, which aga cannot compute: add prev_year_revenue_after_social and prev_year_health_declared to %s, the first in place of %s", m.Year(), y, OpeningFile, f)
+			return nil, i18n.Errorf("the April DRA of %d needs the rozliczenie roczne of %d, which aga cannot compute: add prev_year_revenue_after_social to %s in place of %s, and record the health contributions declared for the whole of %d (aga books health-declared %d <amount>)", m.Year(), y, OpeningFile, f, y, y)
 		}
-		return nil, i18n.Errorf("the April DRA of %d needs the rozliczenie roczne of %d, which aga cannot compute: add prev_year_revenue_after_social and prev_year_health_declared to %s", m.Year(), y, OpeningFile)
+		return nil, i18n.Errorf("the April DRA of %d needs the rozliczenie roczne of %d, which aga cannot compute: add prev_year_revenue_after_social to %s, and record the health contributions declared for the whole of %d (aga books health-declared %d <amount>)", m.Year(), y, OpeningFile, y, y)
 	}
 	annualBase := r.AnnualBase
 	if annualBase == nil {

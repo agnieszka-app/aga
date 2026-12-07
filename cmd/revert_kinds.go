@@ -31,7 +31,7 @@ var revertWords = map[string]map[string]revertKind{
 		"replay": kindUndoable, "params": kindUndoable, "import": kindUndoable, "import-purchase": kindUndoable,
 		"pay": kindUndoable, "set-rate": kindUndoable, "set-fx": kindUndoable, "set-ksef": kindUndoable,
 		"set-entered": kindUndoable, "set-pit": kindUndoable, "fx-fetch": kindUndoable, "zus-paid": kindUndoable,
-		"zus-status": kindUndoable, "vat-status": kindUndoable, "zus-holiday": kindUndoable, "pit-method": kindUndoable, "health-mode": kindUndoable,
+		"zus-status": kindUndoable, "vat-status": kindUndoable, "zus-holiday": kindUndoable, "pit-method": kindUndoable, "health-mode": kindUndoable, "health-declared": kindUndoable,
 		"vat-refund": kindUndoable, "adjust": kindUndoable, "correct": kindUndoable, "buyer-status": kindUndoable,
 		"jpk-v7m": kindUndoable, "jpk-v7k": kindUndoable, "vat-ue": kindUndoable, "vat-9m": kindUndoable, "zus-dra": kindUndoable, "revert": kindUndoable,
 		// writing the JPK_EWP is sending it (books jpk-ewp), so it is filed

@@ -170,7 +170,15 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-5. Wait for 2026-01 to end
+5. Record the health contributions declared for 2025
+   the rozliczenie roczne of 2025, in the April DRA of 2026, needs the health contributions declared for the whole of 2025
+   if the April DRA of 2026 was filed already, take its block XII field 25; else add up the health contributions of the DRAs for 2025-01–2025-12
+   $ aga books health-declared 2025 <amount>
+   Arguments:
+     <YYYY>    the year before the books start
+     <amount>  the health contributions declared for the whole year, in PLN: the April DRA's block XII field 25, or the sum of the year's monthly DRAs
+
+6. Wait for 2026-01 to end
    2026-01 ends on 2026-01-31; import its invoices as you issue them and its purchases as you receive them
    $ aga books period show 2026-01
    Arguments:
@@ -260,7 +268,15 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-4. Wait for 2026-01 to end
+4. Record the health contributions declared for 2025
+   the rozliczenie roczne of 2025, in the April DRA of 2026, needs the health contributions declared for the whole of 2025
+   if the April DRA of 2026 was filed already, take its block XII field 25; else add up the health contributions of the DRAs for 2025-01–2025-12
+   $ aga books health-declared 2025 <amount>
+   Arguments:
+     <YYYY>    the year before the books start
+     <amount>  the health contributions declared for the whole year, in PLN: the April DRA's block XII field 25, or the sum of the year's monthly DRAs
+
+5. Wait for 2026-01 to end
    2026-01 ends on 2026-01-31; import its invoices as you issue them and its purchases as you receive them
    $ aga books period show 2026-01
    Arguments:
@@ -331,7 +347,15 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-3. Pay ZUS for 2026-01 and record it
+3. Record the health contributions declared for 2025
+   the rozliczenie roczne of 2025, in the April DRA of 2026, needs the health contributions declared for the whole of 2025
+   if the April DRA of 2026 was filed already, take its block XII field 25; else add up the health contributions of the DRAs for 2025-01–2025-12
+   $ aga books health-declared 2025 <amount>
+   Arguments:
+     <YYYY>    the year before the books start
+     <amount>  the health contributions declared for the whole year, in PLN: the April DRA's block XII field 25, or the sum of the year's monthly DRAs
+
+4. Pay ZUS for 2026-01 and record it
    expected DRA for 2026-01 (due 2026-02-20): social contributions 420.86, Fundusz Pracy 0.00, health contribution 498.35
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --as-expected
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --social 420.86 --labour-fund 0.00 --health 498.35   # if you paid other amounts
@@ -343,7 +367,7 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-4. File 2026-01 and close it
+5. File 2026-01 and close it
    2026-01 has no invoices: if you issued none, it is complete; PPE and DRA are due on 2026-02-20, JPK_V7M on 2026-02-25
    $ aga invoice fetch                      # first: what KSeF has for the month
    $ aga books period show 2026-01          # the figures to file
@@ -395,7 +419,15 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-3. Pay ZUS for 2026-01 and record it
+3. Record the health contributions declared for 2025
+   the rozliczenie roczne of 2025, in the April DRA of 2026, needs the health contributions declared for the whole of 2025
+   if the April DRA of 2026 was filed already, take its block XII field 25; else add up the health contributions of the DRAs for 2025-01–2025-12
+   $ aga books health-declared 2025 <amount>
+   Arguments:
+     <YYYY>    the year before the books start
+     <amount>  the health contributions declared for the whole year, in PLN: the April DRA's block XII field 25, or the sum of the year's monthly DRAs
+
+4. Pay ZUS for 2026-01 and record it
    expected DRA for 2026-01 (due 2026-02-20): social contributions 420.86, Fundusz Pracy 0.00, health contribution 498.35
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --as-expected
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-01 --social 420.86 --labour-fund 0.00 --health 498.35   # if you paid other amounts
@@ -407,7 +439,7 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-4. File 2026-01 and close it
+5. File 2026-01 and close it
    2026-01 is complete: PPE and DRA are due on 2026-02-20, JPK_V7M and VAT-UE on 2026-02-25
    $ aga invoice fetch                      # first: what KSeF has for the month
    $ aga books period show 2026-01          # the figures to file
@@ -441,7 +473,15 @@ Next steps:
      --labour-fund  Fundusz Pracy paid
      --health       health contribution paid (składka zdrowotna)
 
-2. File 2026-01 and close it
+2. Record the health contributions declared for 2025
+   the rozliczenie roczne of 2025, in the April DRA of 2026, needs the health contributions declared for the whole of 2025
+   if the April DRA of 2026 was filed already, take its block XII field 25; else add up the health contributions of the DRAs for 2025-01–2025-12
+   $ aga books health-declared 2025 <amount>
+   Arguments:
+     <YYYY>    the year before the books start
+     <amount>  the health contributions declared for the whole year, in PLN: the April DRA's block XII field 25, or the sum of the year's monthly DRAs
+
+3. File 2026-01 and close it
    2026-01 is complete: PPE and DRA are due on 2026-02-20, JPK_V7M and VAT-UE on 2026-02-25
    $ aga invoice fetch                      # first: what KSeF has for the month
    $ aga books period show 2026-01          # the figures to file
@@ -459,7 +499,15 @@ KSeF: prod · certificate until 2036-10-16 · NIP 5555555555
 
 Next steps:
 
-1. Wait for 2026-02 to end
+1. Record the health contributions declared for 2025
+   the rozliczenie roczne of 2025, in the April DRA of 2026, needs the health contributions declared for the whole of 2025
+   if the April DRA of 2026 was filed already, take its block XII field 25; else add up the health contributions of the DRAs for 2025-01–2025-12
+   $ aga books health-declared 2025 <amount>
+   Arguments:
+     <YYYY>    the year before the books start
+     <amount>  the health contributions declared for the whole year, in PLN: the April DRA's block XII field 25, or the sum of the year's monthly DRAs
+
+2. Wait for 2026-02 to end
    2026-02 ends on 2026-02-28; import its invoices as you issue them and its purchases as you receive them
    $ aga books period show 2026-02
    Arguments:

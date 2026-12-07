@@ -3,6 +3,7 @@ package books
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"path"
@@ -47,6 +48,7 @@ type Inputs struct {
 	DomesticPurchases []StoredDomesticPurchase
 	VATRefunds        []VATRefund
 	HealthModes       []HealthMode
+	HealthDeclared    []HealthDeclared
 	PITMethods        []PITMethod
 	KSeF              []KSeFNumber
 	Payments          []Payment
@@ -150,7 +152,8 @@ func CorrectionPath(decided Date, number string, period Month) string {
 }
 
 // LoadInputs reads and validates every document under inputs/ in fsys. Bad
-// documents become problems; the error is only for an unreadable tree.
+// documents become problems; the error is for an unreadable tree, and for an
+// opening aga no longer reads, which no command may replay or commit.
 func LoadInputs(fsys fs.FS) (Inputs, []Problem, error) {
 	in := Inputs{Params: map[int]Params{}}
 	var probs []Problem
@@ -188,6 +191,9 @@ func LoadInputs(fsys fs.FS) (Inputs, []Problem, error) {
 		if path.Ext(p) != ".json" {
 			problem(i18n.M("unexpected file in inputs/"))
 			continue
+		}
+		if p == OpeningFile && retiredOpening(data) {
+			return in, nil, i18n.Errorf("%s holds prev_year_health_declared, which aga no longer reads: make the books again with books init, giving --prev-year-health-declared for the whole year (the April DRA's block XII field 25)", OpeningFile)
 		}
 		if err := in.add(p, data, metas, rates, statuses, &probs); err != nil {
 			problem(msgOf(err))
@@ -421,6 +427,16 @@ func (in *Inputs) add(p string, data []byte, metas map[string]ImportMeta, rates 
 			return i18n.NewError("health contribution mode for %d belongs at %s", h.Year, want)
 		}
 		in.HealthModes = append(in.HealthModes, h)
+	case top == "health-declared":
+		h, err := Decode[HealthDeclared](data)
+		if err != nil {
+			return err
+		}
+		collect(h.Validate())
+		if want := HealthDeclaredPath(h.Year); want != p {
+			return i18n.NewError("health contributions declared for %d belong at %s", h.Year, want)
+		}
+		in.HealthDeclared = append(in.HealthDeclared, h)
 	case top == "zus-holiday":
 		h, err := Decode[ZUSHoliday](data)
 		if err != nil {
@@ -487,4 +503,16 @@ func sortProblems(list []Problem) []Problem {
 		return a.Message < b.Message
 	})
 	return list
+}
+
+// retiredOpening reports an opening with prev_year_health_declared, the
+// months aga did not compute of the year before the start: books made before
+// the whole year's health-declared record, which must be made again
+func retiredOpening(data []byte) bool {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) != nil {
+		return false
+	}
+	_, ok := fields["prev_year_health_declared"]
+	return ok
 }

@@ -1523,12 +1523,11 @@ type Opening struct {
 	PrevYearRevenueAfterSocial *Money `json:"prev_year_revenue_after_social,omitempty"`
 	PrevYearRevenue            *Money `json:"prev_year_revenue,omitempty"`
 	PrevYearSocialPaid         *Money `json:"prev_year_social_paid,omitempty"`
-	// YTDHealthDeclared and PrevYearHealthDeclared are the health
-	// contributions the earlier bookkeeping declared in the start year and in
-	// the year before, for the months aga does not compute: the April
-	// rozliczenie roczne needs them
-	YTDHealthDeclared      *Money `json:"ytd_health_declared,omitempty"`
-	PrevYearHealthDeclared *Money `json:"prev_year_health_declared,omitempty"`
+	// YTDHealthDeclared is the health contributions the earlier bookkeeping
+	// declared in the start year for the months aga does not compute: the
+	// April rozliczenie roczne of that year needs them. The year before the
+	// start has a health-declared record of its own, the whole year
+	YTDHealthDeclared *Money `json:"ytd_health_declared,omitempty"`
 	// DomesticSalesYTD is the start year's sales to Polish businesses, net,
 	// before the start: the art. 113 limit counts them
 	DomesticSalesYTD *Money `json:"domestic_sales_ytd,omitempty"`
@@ -1546,9 +1545,9 @@ func (o Opening) Validate() []Problem {
 	if o.VATCarryIn.IsNegative() {
 		p.add(KindInvalidInput, i18n.M("vat_carry_in cannot be negative"))
 	}
-	for _, m := range []*Money{o.PrevYearRevenueAfterSocial, o.PrevYearRevenue, o.PrevYearSocialPaid, o.PrevYearHealthDeclared, o.YTDHealthDeclared, &o.YTDSocialPaid, o.DomesticSalesYTD} {
+	for _, m := range []*Money{o.PrevYearRevenueAfterSocial, o.PrevYearRevenue, o.PrevYearSocialPaid, o.YTDHealthDeclared, &o.YTDSocialPaid, o.DomesticSalesYTD} {
 		if m != nil && m.IsNegative() {
-			p.add(KindInvalidInput, i18n.M("prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, prev_year_health_declared, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative"))
+			p.add(KindInvalidInput, i18n.M("prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative"))
 			break
 		}
 	}

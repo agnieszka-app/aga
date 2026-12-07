@@ -410,10 +410,16 @@ contributions paid in it, which chooses December's health bracket (here 250000 �
 ```bash
 aga books init --nip 5555555555 --zus-type full --start 2026-01 --prev-month-zus \
   --health-mode current-year --prev-year-revenue-after-social 230000 \
-  --prev-year-health-declared 8463.73     # January to November 2025, for the April rozliczenie
+  --prev-year-health-declared 9233.16     # the whole of 2025, for the April rozliczenie
 aga books period show 2025-12        # ZUS DRA only; --json prints the zus block
 aga books zus-paid --date 2026-01-15 --for 2025-12 --social ... --health ...
 ```
+
+Books made for a switch on 1 January come before December's DRA, which is aga's, so the whole
+year's health declared is not known yet: leave `--prev-year-health-declared` out. Once December's
+DRA is filed or paid, `aga next` asks for the year, printing aga's December, and `aga books
+health-declared 2025 <amount>` records it (see [Health declared before the
+books](#health-declared-before-the-books)).
 
 For a mid-year start the month before uses `--ytd-revenue` and `--ytd-social-paid`. Nothing else of that month is in the
 books: no register, PPE, JPK_V7M, JPK_V7K, VAT-UE or VAT-9M (`books jpk-v7m`, `jpk-v7k`, `vat-ue` and `vat-9m`
@@ -466,8 +472,9 @@ The settings and the first ZUS status then start in the business's month (2025-0
 carrying `business_start`), the opening at `--start`. Months before the books are not computed,
 but aga knows when the business began: `previous-year` health mode is offered only for a year
 after a full year of business, Mały ZUS Plus counts the days from the start, the rozliczenie
-roczne skips the months before it (so `--prev-year-health-declared` covers the months from the
-start to November), and preferential ZUS counts its 24 months from the first full month, so it
+roczne skips the months before it (so the health declared for 2025 is the year from the start:
+May to December, December's DRA being aga's), and preferential ZUS counts its 24 months from the
+first full month, so it
 needs no `since`. `--health-mode` is written for the year of the month before the books and the
 books' year.
 
@@ -595,9 +602,10 @@ mode: the year's revenue less its social contributions choose the bracket for al
 months, against the sum of the monthly contributions declared (a closed month's as its
 snapshot filed it, an open month's as aga computes it). `period show` prints the
 settlement under that DRA, with the amount to pay or the overpayment. For months before the
-books it needs what your earlier bookkeeping declared: `ytd_health_declared` (start year, `books init --ytd-health-declared`) or
-`prev_year_health_declared` (the year before a January start, `books init
---prev-year-health-declared`) in `opening.json`.
+books it needs what your earlier bookkeeping declared: for the start year `ytd_health_declared` in
+`opening.json` (`books init --ytd-health-declared`), added to aga's months; for the year before the
+books the whole year's record, used alone, as typed (see [Health declared before the
+books](#health-declared-before-the-books)).
 
 **Rounding, as ZUS rounds.**
 
@@ -609,6 +617,37 @@ books it needs what your earlier bookkeeping declared: `ytd_health_declared` (st
 - **The difference:** twelve rounded monthly contributions can add up to a few groszy more than
   the annual one. So a year declared at its own bracket can show a few groszy overpaid; in 2025
   at 100% that is 9233.16 against 9233.11.
+
+### Health declared before the books
+
+The rozliczenie roczne of the year before the books is in their April DRA when aga writes that
+DRA: books that start by April, or in May with April computed (`--prev-month-zus`, or a
+`--business-start` before May). It needs the health contributions declared for that whole year,
+December included, kept in `inputs/health-declared/<year>.json`:
+
+```bash
+aga books init ... --prev-year-health-declared 9233.16   # at init, or later:
+aga books health-declared 2025 9233.16
+aga books health-declared 2025 9420.12 --reason "December's DRA corrected"   # another figure
+```
+
+The figure is block XII field 25 of the April DRA when your earlier program filed that DRA, else
+the health contribution of every DRA of the year added up, the DRA for December that aga made
+included. aga uses it as typed and adds nothing of its own. `aga next` asks for it at once; when
+aga makes December's DRA (a January start), once that DRA is filed or paid, printing December's
+amount.
+
+The year's months count from the business start. A figure that is exactly the health
+contributions of one month fewer than the year has (January to November, say) is refused by
+`books init` and `books health-declared`, and is a problem in books that hold it; with the shipped
+parameters no number of months adds up to the same total as another number. A business that
+started in December of that year, with books from January, has its only month computed by aga
+and needs no record. A record for any other year, or for books whose April DRA aga does not
+write, is a problem. Changing the record after April is closed needs a DRA korekta (`books period
+amend 2026-04`).
+
+Books made before the record held `prev_year_health_declared` in `opening.json`, for a January
+start the months up to November; aga refuses to read them: make them again with `books init`.
 
 ### Mały ZUS Plus figures
 

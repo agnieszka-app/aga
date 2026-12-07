@@ -73,6 +73,12 @@ const (
 	KindNegativeRateRevenue = "negative_rate_revenue"
 	// KindMissingHealthMode is the problem of a year without a health mode record
 	KindMissingHealthMode = "missing_health_mode"
+	// KindHealthDeclared is a health-declared record the books cannot use: for
+	// a year aga does not settle, or an amount one month short of the year
+	KindHealthDeclared = "health_declared"
+	// KindMissingHealthDeclared is the problem of a rozliczenie roczne of the
+	// year before the books without the health contributions declared for it
+	KindMissingHealthDeclared = "missing_health_declared"
 	// KindMissingParams is a year without the ZUS and health parameters
 	KindMissingParams = "missing_params"
 	// KindMissingRevenue is revenue the health bracket needs and the books do
@@ -171,6 +177,8 @@ var touchesJPKV7M = map[string]bool{
 	KindVATInCurrencyNote:      false,
 	KindNegativeRateRevenue:    false,
 	KindMissingHealthMode:      false,
+	KindHealthDeclared:         false,
+	KindMissingHealthDeclared:  false,
 	KindMissingParams:          false,
 	KindMissingRevenue:         false,
 	KindMissingZUSStatus:       false,
@@ -218,6 +226,8 @@ var touchesVATUE = map[string]bool{
 	KindVATRefundTerm:          false,
 	KindNegativeRateRevenue:    false,
 	KindMissingHealthMode:      false,
+	KindHealthDeclared:         false,
+	KindMissingHealthDeclared:  false,
 	KindMissingParams:          false,
 	KindMissingRevenue:         false,
 	KindMissingZUSStatus:       false,
@@ -333,23 +343,25 @@ func (l *Ledger) JPKV7MBlockers(m Month) []string {
 // by itself, and a missing rate of a purchase must not block; a stored rate
 // that is not stored yet or stale changes revenue, so those two count.
 var touchesZUSDRA = map[string]bool{
-	KindInvalidInput:         true,
-	KindDuplicateInvoice:     true,
-	KindUnknownInvoice:       true,
-	KindForeignSeller:        true,
-	KindMissingSettings:      true,
-	KindBeforeStart:          true,
-	KindStartAfterClosed:     true,
-	KindUnresolvedCorrection: true,
-	KindFXNotStored:          true,
-	KindFXStale:              true,
-	KindMissingHealthMode:    true,
-	KindMissingParams:        true,
-	KindMissingRevenue:       true,
-	KindMissingZUSStatus:     true,
-	KindZUSStatus:            true,
-	KindInvalidZUSTransition: true,
-	KindZUSHolidayNotAllowed: true,
+	KindInvalidInput:          true,
+	KindDuplicateInvoice:      true,
+	KindUnknownInvoice:        true,
+	KindForeignSeller:         true,
+	KindMissingSettings:       true,
+	KindBeforeStart:           true,
+	KindStartAfterClosed:      true,
+	KindUnresolvedCorrection:  true,
+	KindFXNotStored:           true,
+	KindFXStale:               true,
+	KindMissingHealthMode:     true,
+	KindHealthDeclared:        true,
+	KindMissingHealthDeclared: true,
+	KindMissingParams:         true,
+	KindMissingRevenue:        true,
+	KindMissingZUSStatus:      true,
+	KindZUSStatus:             true,
+	KindInvalidZUSTransition:  true,
+	KindZUSHolidayNotAllowed:  true,
 
 	KindFXMissing:              false,
 	KindFXConflict:             false,
@@ -472,6 +484,8 @@ var touchesVAT9M = map[string]bool{
 	KindVATRefundTerm:          false,
 	KindNegativeRateRevenue:    false,
 	KindMissingHealthMode:      false,
+	KindHealthDeclared:         false,
+	KindMissingHealthDeclared:  false,
 	KindMissingParams:          false,
 	KindMissingRevenue:         false,
 	KindMissingZUSStatus:       false,

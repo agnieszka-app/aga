@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -47,7 +48,7 @@ type ExampleFile struct {
 
 // problem kinds that have a step of their own
 var steppedKinds = map[string]bool{
-	KindMissingParams: true, KindMissingZUSStatus: true, KindFXMissing: true, KindMissingHealthMode: true,
+	KindMissingParams: true, KindMissingZUSStatus: true, KindFXMissing: true, KindMissingHealthMode: true, KindMissingHealthDeclared: true,
 	KindZUSUnderpaid: true, KindFXNotStored: true, KindFXStale: true,
 	// the close step of its month says it
 	KindCashMarker: true, KindExchangeRateNote: true, KindVATInCurrencyNote: true,
@@ -116,10 +117,10 @@ func (l *Ledger) NextSteps(today Date, o NextOptions) []Step {
 			covered[why] = true
 		}
 	}
-	// a missing health mode and a missing KSeF number have their own steps,
-	// which word them differently
+	// a missing health mode or health-declared figure and a missing KSeF
+	// number have their own steps, which word them differently
 	for _, p := range probs {
-		if p.Kind == KindMissingHealthMode {
+		if p.Kind == KindMissingHealthMode || p.Kind == KindMissingHealthDeclared {
 			covered[MessageText(p)] = true
 		}
 	}
@@ -130,6 +131,11 @@ func (l *Ledger) NextSteps(today Date, o NextOptions) []Step {
 	}
 	steps = append(steps, l.pendingHolidaySteps(today)...)
 	if s, ok := l.preStartZUSStep(covered); ok {
+		steps = append(steps, s)
+	}
+	// the April DRA settling the year before needs it, so it comes before the
+	// months to file
+	if s, ok := l.healthDeclaredStep(probs); ok {
 		steps = append(steps, s)
 	}
 	steps = append(steps, l.monthSteps(today, covered, o)...)
@@ -864,6 +870,59 @@ func (l *Ledger) healthModeSteps(probs []Problem) []Step {
 	}
 	sort.Slice(steps, func(i, j int) bool { return steps[i].Title < steps[j].Title })
 	return steps
+}
+
+// healthDeclaredStep asks for the health contributions declared for the
+// whole year before the books, which their first April DRA settles: at once
+// when aga makes no DRA of that year; when it makes December's, once that
+// DRA is filed or paid, so the year is complete, or once April asks for it
+func (l *Ledger) healthDeclaredStep(probs []Problem) (Step, bool) {
+	if l.Opening == nil {
+		return Step{}, false
+	}
+	y := l.Opening.Start.Year() - 1
+	if _, recorded := l.HealthDeclared[y]; recorded || !l.needsYearDeclared(y) {
+		return Step{}, false
+	}
+	year := l.healthYearMonths(y)
+	asked := slices.ContainsFunc(probs, func(p Problem) bool { return p.Kind == KindMissingHealthDeclared })
+	if len(year.Own) > 0 && !asked && !l.draDone(year.Own[0]) {
+		return Step{}, false
+	}
+	first := NewMonth(y, time.January)
+	if b := l.businessStartIn(y); b != nil {
+		first = b.Month()
+	}
+	s := Step{
+		Title: i18n.Sprintf("Record the health contributions declared for %d", y),
+		Why: []string{
+			i18n.Sprintf("the rozliczenie roczne of %d, in the April DRA of %d, needs the health contributions declared for the whole of %d", y, y+1, y),
+			i18n.Sprintf("if the April DRA of %d was filed already, take its block XII field 25; else add up the health contributions of the DRAs for %s", y+1, monthSpan(first, NewMonth(y, time.December))),
+		},
+		Commands: []string{fmt.Sprintf("aga books health-declared %d %s", y, i18n.T("<amount>"))},
+	}
+	if len(year.Own) > 0 {
+		own := year.Own[0]
+		z, _ := l.ExpectedZUS(own)
+		s.Why = append(s.Why, i18n.Sprintf("the DRAs for %s are your earlier bookkeeping's; the one for %s, which aga made, has %s", monthSpan(first, own.Prev()), own, z.Expected.Health.StringFixed(2)))
+	}
+	return s, true
+}
+
+// draDone reports month m's DRA recorded as filed, or a ZUS payment for it
+func (l *Ledger) draDone(m Month) bool {
+	if cur, written := l.ZUSDRACurrent(m); written && cur.IsFiled() {
+		return true
+	}
+	return slices.ContainsFunc(l.ZUS, func(z ZUSPayment) bool { return z.ForMonth == m })
+}
+
+// monthSpan names the months from a to b, or a alone
+func monthSpan(a, b Month) string {
+	if a == b {
+		return a.String()
+	}
+	return a.String() + "–" + b.String()
 }
 
 // surplusStep reminds of a VAT surplus in an open month without a refund

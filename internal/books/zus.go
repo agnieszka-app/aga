@@ -133,10 +133,10 @@ func (l *Ledger) ExpectedZUS(m Month) (ZUSMonth, []Problem) {
 		}
 	}
 	if m == NewMonth(m.Year(), 4) && (l.Opening == nil || l.Opening.Start.Year() <= m.Year()) {
-		rec, prob := l.healthReconciliation(m.Year() - 1)
+		rec, kind, prob := l.healthReconciliation(m.Year() - 1)
 		switch {
 		case !prob.IsZero():
-			missing(KindMissingRevenue, prob)
+			missing(kind, prob)
 		case rec != nil:
 			result.HealthReconciliation = rec
 		}

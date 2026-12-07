@@ -109,7 +109,7 @@ func TestOpening_PrevYearRevenue(t *testing.T) {
 	assert.Empty(t, o.Validate(), "allowed with a January start")
 	neg := NewMoney(dec("-1"))
 	o.PrevYearRevenue = &neg
-	assert.Contains(t, joinProblems(o.Validate()), "prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, prev_year_health_declared, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative")
+	assert.Contains(t, joinProblems(o.Validate()), "prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative")
 }
 
 func TestWritePreStartSummary(t *testing.T) {

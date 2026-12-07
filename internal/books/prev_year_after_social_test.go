@@ -24,8 +24,7 @@ func afterSocial(in Inputs, amount string) Inputs {
 // 2025
 func fromTheYearBefore(t *testing.T, in Inputs) []string {
 	t.Helper()
-	declared := NewMoney(dec("8463.73"))
-	in.Opening.PrevYearHealthDeclared = &declared
+	in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "9233.16")}
 	in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026)
 	l := Replay(in, nil, nil)
 	pre, _ := l.PreStart()
@@ -80,7 +79,7 @@ func TestPrevYearAfterSocial_BothForms(t *testing.T) {
 
 	neg := NewMoney(dec("-1"))
 	o := Opening{Schema: SchemaOpening, Start: NewMonth(2026, time.January), PrevYearRevenueAfterSocial: &neg}
-	assert.Contains(t, joinProblems(o.Validate()), "prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, prev_year_health_declared, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative")
+	assert.Contains(t, joinProblems(o.Validate()), "prev_year_revenue_after_social, prev_year_revenue, prev_year_social_paid, ytd_social_paid, ytd_health_declared and domestic_sales_ytd cannot be negative")
 }
 
 // half a legacy pair stays unknown, and each message says the new field

@@ -1200,13 +1200,23 @@ func TestBooksInit_HealthModeForEveryFirstYear(t *testing.T) {
 	assert.Equal(t, "2025 2026", strconv.Itoa(in.healthModes[0].Year)+" "+strconv.Itoa(in.healthModes[1].Year))
 	assert.Equal(t, "230000.00", in.opening.PrevYearRevenueAfterSocial.StringFixed(2))
 	assert.Nil(t, in.opening.PrevYearRevenue)
-	assert.Nil(t, in.opening.PrevYearHealthDeclared)
+	assert.Nil(t, in.healthDeclared)
 
+	// the whole of 2025, December included: a record of its own
 	o = &booksInitOptions{}
-	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-01", "--prev-month-zus", "--prev-year-health-declared", "8463.73")
+	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-01", "--prev-month-zus", "--prev-year-health-declared", "9233.16")
 	in, err = o.parse()
 	require.NoError(t, err)
-	assert.Equal(t, "8463.73", in.opening.PrevYearHealthDeclared.StringFixed(2))
+	require.NotNil(t, in.healthDeclared)
+	assert.Equal(t, "2025 9233.16", strconv.Itoa(in.healthDeclared.Year)+" "+in.healthDeclared.Amount.StringFixed(2))
+
+	// January to November is refused, with or without the revenue
+	for _, extra := range [][]string{nil, {"--prev-year-revenue-after-social", "230000"}} {
+		o = &booksInitOptions{}
+		parseOpts(t, o, append([]string{"--nip", "5555555555", "--start", "2026-01", "--prev-month-zus", "--prev-year-health-declared", "8463.73"}, extra...)...)
+		_, err = o.parse()
+		assert.ErrorContains(t, err, "--prev-year-health-declared: invalid input:\n  health contributions declared for 2025: 8463.73 is the health contributions of 11 months of 2025, and the year has 12")
+	}
 
 	o = &booksInitOptions{}
 	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-01", "--prev-year-health-declared", "-1")
@@ -1216,6 +1226,26 @@ func TestBooksInit_HealthModeForEveryFirstYear(t *testing.T) {
 	parseOpts(t, o, "--nip", "5555555555", "--prev-year-health-declared", "100")
 	_, err = o.parse()
 	assert.ErrorContains(t, err, "the --ytd-* and --prev-year-* flags need --start")
+
+	// a May start writes April's DRA, settling 2025, only with the month
+	// before computed
+	o = &booksInitOptions{}
+	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-05", "--prev-month-zus", "--prev-year-health-declared", "9233.16")
+	in, err = o.parse()
+	require.NoError(t, err)
+	require.NotNil(t, in.healthDeclared)
+	assert.Equal(t, 2025, in.healthDeclared.Year)
+	assert.True(t, slices.ContainsFunc(in.params, func(p books.Params) bool { return p.Year == 2025 }), "the 2025 parameters for the settlement")
+	o = &booksInitOptions{}
+	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-05", "--prev-year-health-declared", "9233.16")
+	_, err = o.parse()
+	assert.ErrorContains(t, err, "--prev-year-health-declared is for books that write the April DRA of 2026, which settles 2025: a start by April, or in May with --prev-month-zus")
+
+	// a business started in the start year has no 2025
+	o = &booksInitOptions{}
+	parseOpts(t, o, "--nip", "5555555555", "--zus-type", "start-relief", "--business-start", "2026-02-16", "--start", "2026-02", "--prev-year-health-declared", "9233.16")
+	_, err = o.parse()
+	assert.ErrorContains(t, err, "--prev-year-health-declared: the business started on 2026-02-16, after 2025")
 
 	o = &booksInitOptions{}
 	parseOpts(t, o, "--nip", "5555555555", "--start", "2026-07", "--ytd-revenue", "40000", "--ytd-health-declared", "2903.70")
@@ -1526,4 +1556,14 @@ func TestBooksVerify_ChecksJPKV7MFiles(t *testing.T) {
 	recs := state.ledger.JPKV7M[books.NewMonth(2026, 9)]
 	require.Len(t, recs, 1, "loaded with the books")
 	assert.Equal(t, books.FilingGenerated, recs[0].Status)
+}
+
+func TestBooks_RetiredOpeningCommitsNothing(t *testing.T) {
+	r := newTestBooksWith(t, "--start", "2026-01")
+	before := head(t, r)
+	require.NoError(t, r.WriteFile(books.OpeningFile, []byte(`{"schema":"opening/v1","start":"2026-01","register_last_lp":0,"ytd_revenue":"0.00","pit_carry":"0.00","prev_year_health_declared":"8463.73"}`)))
+	s, _, _ := testStreams("")
+	err := (&booksReplayOptions{reason: "old books"}).run(context.Background(), r, s)
+	assert.ErrorContains(t, err, "holds prev_year_health_declared, which aga no longer reads: make the books again with books init")
+	assert.Equal(t, before, head(t, r), "no commit")
 }

@@ -37,7 +37,9 @@ func TestNextSteps_NewBooks(t *testing.T) {
 	in.ZUSStatuses = []ZUSStatus{{From: month("2026-01"), Type: ZUSPreferential}}
 
 	steps := Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{})
-	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "Issue or import your first invoice", "If you paid ZUS for 2025-12 in 2026-01, record the payment"}, titles(steps))
+	// aga makes no DRA of 2025, so the April settlement's 2025 figure is asked
+	// at once
+	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "Issue or import your first invoice", "If you paid ZUS for 2025-12 in 2026-01, record the payment", "Record the health contributions declared for 2025"}, titles(steps))
 
 	params := steps[0]
 	assert.Nil(t, params.File, "aga writes the parameters, nothing to copy")
@@ -65,7 +67,7 @@ func TestNextSteps_NewBooks(t *testing.T) {
 
 	// with an invoice profile aga next asks for each client's invoice instead
 	steps = Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{Issuing: true})
-	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "If you paid ZUS for 2025-12 in 2026-01, record the payment"}, titles(steps))
+	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "If you paid ZUS for 2025-12 in 2026-01, record the payment", "Record the health contributions declared for 2025"}, titles(steps))
 }
 
 func TestNextSteps_NoZUSStatus(t *testing.T) {
@@ -400,8 +402,9 @@ func beforeTheBooks(t *testing.T) Inputs {
 	t.Helper()
 	in := newBusinessInputs(t, ZUSStatus{Schema: SchemaZUSStatus, From: NewMonth(2025, time.May), Type: ZUSPreferential, BusinessStart: ptrDate("2025-05-12")})
 	in.Opening.Start = NewMonth(2026, time.January)
-	revenue, social, declared := NewMoney(dec("50000")), NewMoney(dec("5000")), NewMoney(dec("2000"))
-	in.Opening.PrevYearRevenue, in.Opening.PrevYearSocialPaid, in.Opening.PrevYearHealthDeclared = &revenue, &social, &declared
+	revenue, social := NewMoney(dec("50000")), NewMoney(dec("5000"))
+	in.Opening.PrevYearRevenue, in.Opening.PrevYearSocialPaid = &revenue, &social
+	in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "2000")}
 	return in
 }
 
@@ -439,12 +442,16 @@ func TestNextSteps_MonthBeforeTheBooks(t *testing.T) {
 			left = append(left, s.Title)
 		}
 	}
-	assert.Equal(t, []string{"If you paid ZUS for 2025-12 in 2026-01, record the payment"}, left)
+	assert.Equal(t, []string{"If you paid ZUS for 2025-12 in 2026-01, record the payment", "Record the health contributions declared for 2025"}, left)
 	in.ZUS = append(in.ZUS, ZUSPayment{Date: mustDate("2026-01-20"), ForMonth: NewMonth(2025, time.December),
 		Social: NewMoney(dec("400.00")), LabourFund: NewMoney(dec("0")), Health: NewMoney(dec("300.00"))})
+	left = nil
 	for _, s := range Replay(in, nil, nil).NextSteps(mustDate("2026-04-15"), NextOptions{}) {
-		assert.NotContains(t, s.Title, "2025")
+		if strings.Contains(s.Title, "2025") {
+			left = append(left, s.Title)
+		}
 	}
+	assert.Equal(t, []string{"Record the health contributions declared for 2025"}, left, "the year before is still to settle")
 }
 
 func TestBusinessStartedBeforeTheBooks(t *testing.T) {
@@ -773,4 +780,93 @@ func TestNextSteps_ZUSDRAKorekta(t *testing.T) {
 	candidate := filed
 	candidate.Version, candidate.Status = 2, FilingGenerated
 	assert.Contains(t, step(filed, candidate).Commands, "aga books zus-dra 2026-09 --replace    # the DRA korekta to file")
+}
+
+func TestNextSteps_HealthDeclared(t *testing.T) {
+	const title = "Record the health contributions declared for 2025"
+	stepOf := func(l *Ledger, today string) (Step, bool) {
+		for _, s := range l.NextSteps(mustDate(today), NextOptions{}) {
+			if s.Title == title {
+				return s, true
+			}
+		}
+		return Step{}, false
+	}
+	business := func(t *testing.T, from Month, start string, books Month) Inputs {
+		in := newBusinessInputs(t, ZUSStatus{Schema: SchemaZUSStatus, From: from, Type: ZUSPreferential, BusinessStart: ptrDate(start)})
+		in.Opening.Start = books
+		in.Params[2025] = params2025(t)
+		in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026)
+		return in
+	}
+
+	t.Run("a february start asks at once", func(t *testing.T) {
+		in := startInputs(t, NewMonth(2026, time.February))
+		in.Params[2025] = params2025(t)
+		s, ok := stepOf(Replay(in, nil, nil), "2026-02-10")
+		require.True(t, ok)
+		assert.Equal(t, []string{
+			"the rozliczenie roczne of 2025, in the April DRA of 2026, needs the health contributions declared for the whole of 2025",
+			"if the April DRA of 2026 was filed already, take its block XII field 25; else add up the health contributions of the DRAs for 2025-01–2025-12",
+		}, s.Why)
+		assert.Equal(t, []string{"aga books health-declared 2025 <amount>"}, s.Commands)
+
+		in.HealthDeclared = []HealthDeclared{declaredRecord(2025, "9233.16")}
+		_, ok = stepOf(Replay(in, nil, nil), "2026-02-10")
+		assert.False(t, ok, "recorded")
+	})
+
+	t.Run("a january start with december computed waits for its DRA", func(t *testing.T) {
+		// the test books hold months to September, so April already asks:
+		// the step alone, without April's problem
+		in := januaryStart(t, "250000")
+		in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026)
+		l := Replay(in, nil, nil)
+		_, ok := l.healthDeclaredStep(nil)
+		assert.False(t, ok, "December's DRA is neither filed nor paid")
+
+		if l.ZUSDRA == nil {
+			l.ZUSDRA = map[Month][]ZUSDRARecord{}
+		}
+		l.ZUSDRA[december2025] = []ZUSDRARecord{{FilingHeader: FilingHeader{Schema: SchemaZUSDRA, Period: december2025, Version: 1, Status: FilingFiled}}}
+		s, ok := l.healthDeclaredStep(nil)
+		require.True(t, ok, "December's DRA filed")
+		require.Len(t, s.Why, 3)
+		assert.Equal(t, "the DRAs for 2025-01–2025-11 are your earlier bookkeeping's; the one for 2025-12, which aga made, has 769.43", s.Why[2])
+
+		z, _ := Replay(in, nil, nil).ExpectedZUS(december2025)
+		in.ZUS = append(in.ZUS, ZUSPayment{Date: mustDate("2026-01-20"), ForMonth: december2025,
+			Social: z.Expected.SocialTotal, LabourFund: z.Expected.LabourFund, Health: z.Expected.Health})
+		_, ok = Replay(in, nil, nil).healthDeclaredStep(nil)
+		assert.True(t, ok, "December paid")
+	})
+
+	t.Run("april asks once, before december is filed", func(t *testing.T) {
+		in := januaryStart(t, "250000")
+		in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026)
+		steps := Replay(in, nil, nil).NextSteps(mustDate("2026-04-15"), NextOptions{})
+		stepTitled(t, steps, title)
+		var lines []string
+		for _, s := range steps {
+			for _, why := range s.Why {
+				if strings.Contains(why, "health contributions declared for the whole of 2025") {
+					lines = append(lines, s.Title+": "+why)
+				}
+			}
+		}
+		assert.Len(t, lines, 1, "April's problem is the step's, not a fix")
+	})
+
+	t.Run("no year before to settle", func(t *testing.T) {
+		for name, in := range map[string]Inputs{
+			"business from december":     business(t, december2025, "2025-12-01", NewMonth(2026, time.January)),
+			"business in the start year": business(t, NewMonth(2026, time.February), "2026-02-16", NewMonth(2026, time.February)),
+			"a june start":               startInputs(t, NewMonth(2026, time.June)),
+		} {
+			for _, today := range []string{"2026-02-10", "2026-04-15", "2026-06-10"} {
+				_, ok := stepOf(Replay(in, nil, nil), today)
+				assert.False(t, ok, "%s on %s", name, today)
+			}
+		}
+	})
 }

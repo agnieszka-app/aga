@@ -186,24 +186,25 @@ type HealthReconciliation struct {
 }
 
 // healthReconciliation settles year y's health contribution; nil when the
-// books know nothing of y, a problem message when figures are missing
-func (l *Ledger) healthReconciliation(y int) (*HealthReconciliation, i18n.Msg) {
+// books know nothing of y, a problem kind and message when figures are
+// missing
+func (l *Ledger) healthReconciliation(y int) (*HealthReconciliation, string, i18n.Msg) {
 	if !l.knowsYear(y) {
-		return nil, i18n.Msg{}
+		return nil, "", i18n.Msg{}
 	}
 	params, ok := l.Params[y]
 	if !ok {
 		if y < FirstParamsYear() {
-			return nil, i18n.M("the rozliczenie roczne of %d needs the %d parameters (add %s)", y, y, ParamsPath(y))
+			return nil, KindMissingRevenue, i18n.M("the rozliczenie roczne of %d needs the %d parameters (add %s)", y, y, ParamsPath(y))
 		}
-		return nil, i18n.M("the rozliczenie roczne of %d needs the %d parameters (aga books params %d)", y, y, y)
+		return nil, KindMissingRevenue, i18n.M("the rozliczenie roczne of %d needs the %d parameters (aga books params %d)", y, y, y)
 	}
 	basis, ok := l.revenueLessSocial(NewMonth(y, time.December))
 	if !ok {
 		if f := l.Opening.legacyPrevYearField(); f != "" {
-			return nil, i18n.M("the rozliczenie roczne of %d needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s in place of %s", y, y, OpeningFile, f)
+			return nil, KindMissingRevenue, i18n.M("the rozliczenie roczne of %d needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s in place of %s", y, y, OpeningFile, f)
 		}
-		return nil, i18n.M("the rozliczenie roczne of %d needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s", y, y, OpeningFile)
+		return nil, KindMissingRevenue, i18n.M("the rozliczenie roczne of %d needs the revenue of %d less the social contributions paid in it: add prev_year_revenue_after_social to %s", y, y, OpeningFile)
 	}
 	bracket := params.Health.Brackets[len(params.Health.Brackets)-1]
 	for _, b := range params.Health.Brackets {
@@ -222,44 +223,94 @@ func (l *Ledger) healthReconciliation(y int) (*HealthReconciliation, i18n.Msg) {
 			filed[c.Month] = c.ZUS.Expected.Health
 		}
 	}
-	declared, months, before := decimal.Zero, 0, 0
-	pre, _ := l.PreStartMonth()
-	start := l.businessStartIn(y)
-	for m := NewMonth(y, time.January); m.Year() == y; m = m.Next() {
-		_, inForce := l.ZUSStatusFor(m)
-		switch {
-		case start != nil && m.Before(start.Month()):
-			continue // before the business
-		case !l.computesHealth(m) || (m == pre && !inForce):
-			before++ // filed by the earlier bookkeeping
-			continue
-		case !inForce:
-			continue // no business that month
+	settled := func(months int, declared decimal.Decimal) *HealthReconciliation {
+		annualBase := NewMoney(annualHealthBase(months, bracket.BaseFraction, params.Q4AverageWagePrevYear.Decimal))
+		annual := RoundGrosze(params.Health.Rate.Mul(annualBase.Decimal))
+		return &HealthReconciliation{Year: y, Basis: NewMoney(basis), UpTo: bracket.UpTo, BaseFraction: bracket.BaseFraction,
+			Months: months, AnnualBase: &annualBase, Annual: NewMoney(annual), Declared: NewMoney(declared), Difference: NewMoney(annual.Sub(declared))}
+	}
+	year := l.healthYearMonths(y)
+	if rec, ok := l.yearDeclared(y); ok {
+		// the whole year as recorded, the month aga computes included: what
+		// the DRAs filed, not aga's figure for them
+		if year.Months() == 0 {
+			return nil, "", i18n.Msg{} // the business started after y
 		}
+		return settled(year.Months(), rec.Amount.Decimal), "", i18n.Msg{}
+	}
+	declared, months := decimal.Zero, 0
+	before := year.Before
+	for _, m := range year.Own {
 		if health, ok := filed[m]; ok {
 			declared, months = declared.Add(health.Decimal), months+1
 			continue
 		}
 		z, probs := l.ExpectedZUS(m)
 		if len(probs) > 0 {
-			return nil, i18n.M("the rozliczenie roczne of %d needs the health contribution of %s, which cannot be computed yet", y, m)
+			return nil, KindMissingRevenue, i18n.M("the rozliczenie roczne of %d needs the health contribution of %s, which cannot be computed yet", y, m)
 		}
 		declared, months = declared.Add(z.Expected.Health.Decimal), months+1
 	}
 	if months == 0 && (before == 0 || l.Opening == nil) {
-		return nil, i18n.Msg{} // the books know nothing of y
+		return nil, "", i18n.Msg{} // the books know nothing of y
 	}
 	if before > 0 {
 		earlier, ok := l.declaredBefore(y)
-		if !ok {
-			return nil, i18n.M("the rozliczenie roczne of %d needs the health contributions declared for its months before the books: add %s to %s", y, declaredField(l, y), OpeningFile)
+		switch {
+		case !ok && l.Opening != nil && l.Opening.Start.Year() == y+1:
+			return nil, KindMissingHealthDeclared, i18n.M("the rozliczenie roczne of %d needs the health contributions declared for the whole of %d: aga books health-declared %d <amount>", y, y, y)
+		case !ok:
+			return nil, KindMissingRevenue, i18n.M("the rozliczenie roczne of %d needs the health contributions declared for its months before the books: add %s to %s", y, "ytd_health_declared", OpeningFile)
 		}
 		declared, months = declared.Add(earlier), months+before
 	}
-	annualBase := NewMoney(annualHealthBase(months, bracket.BaseFraction, params.Q4AverageWagePrevYear.Decimal))
-	annual := RoundGrosze(params.Health.Rate.Mul(annualBase.Decimal))
-	return &HealthReconciliation{Year: y, Basis: NewMoney(basis), UpTo: bracket.UpTo, BaseFraction: bracket.BaseFraction,
-		Months: months, AnnualBase: &annualBase, Annual: NewMoney(annual), Declared: NewMoney(declared), Difference: NewMoney(annual.Sub(declared))}, i18n.Msg{}
+	return settled(months, declared), "", i18n.Msg{}
+}
+
+// yearDeclared returns the record of the health contributions declared for
+// y when y is the year before the books
+func (l *Ledger) yearDeclared(y int) (HealthDeclared, bool) {
+	if l.Opening == nil || l.Opening.Start.Year() != y+1 {
+		return HealthDeclared{}, false
+	}
+	rec, ok := l.HealthDeclared[y]
+	return rec, ok
+}
+
+// healthYear is year y's months for the rozliczenie roczne, from the business
+// start on: Own are those aga computes with a ZUS status in force, Before
+// those before the books, which the earlier bookkeeping declared
+type healthYear struct {
+	Own    []Month
+	Before int
+}
+
+// Months is how many months of the year owed the contribution
+func (h healthYear) Months() int { return len(h.Own) + h.Before }
+
+// healthYearMonths counts year y's months from the statuses, the business
+// start and the month before the books alone (no params, no revenue), so the
+// settlement and the checks of the declared figures count the same months;
+// none for a business known to start after y
+func (l *Ledger) healthYearMonths(y int) healthYear {
+	var h healthYear
+	if l.startedAfter(NewDate(y, time.December, 31)) != nil {
+		return h
+	}
+	pre, _ := l.PreStartMonth()
+	start := l.businessStartIn(y)
+	for m := NewMonth(y, time.January); m.Year() == y; m = m.Next() {
+		_, inForce := l.ZUSStatusFor(m)
+		switch {
+		case start != nil && m.Before(start.Month()):
+			// before the business
+		case !l.computesHealth(m) || (m == pre && !inForce):
+			h.Before++ // filed by the earlier bookkeeping
+		case inForce:
+			h.Own = append(h.Own, m)
+		}
+	}
+	return h
 }
 
 // annualHealthBase is the annual ryczałt health base of the rozliczenie
@@ -281,7 +332,8 @@ func (l *Ledger) computesHealth(m Month) bool {
 }
 
 // declaredBefore returns the health contributions the earlier bookkeeping
-// declared for year y's months before aga's
+// declared for the start year's months before aga's (the year before the
+// start has its record, yearDeclared)
 func (l *Ledger) declaredBefore(y int) (decimal.Decimal, bool) {
 	o := l.Opening
 	switch {
@@ -289,24 +341,16 @@ func (l *Ledger) declaredBefore(y int) (decimal.Decimal, bool) {
 		return decimal.Zero, false
 	case o.Start.Year() == y && o.YTDHealthDeclared != nil:
 		return o.YTDHealthDeclared.Decimal, true
-	case o.Start.Year() == y+1 && o.PrevYearHealthDeclared != nil:
-		return o.PrevYearHealthDeclared.Decimal, true
 	}
 	return decimal.Zero, false
-}
-
-func declaredField(l *Ledger, y int) string {
-	if l.Opening != nil && l.Opening.Start.Year() == y+1 {
-		return "prev_year_health_declared"
-	}
-	return "ytd_health_declared"
 }
 
 // knowsYear reports whether the books hold anything of year y: a month they
 // compute, or the opening's figures of the year before a January start
 func (l *Ledger) knowsYear(y int) bool {
 	if o := l.Opening; o != nil && o.Start.Year() == y+1 {
-		return o.PrevYearRevenueAfterSocial != nil || o.PrevYearRevenue != nil || o.PrevYearHealthDeclared != nil
+		_, recorded := l.HealthDeclared[y]
+		return recorded || o.PrevYearRevenueAfterSocial != nil || o.PrevYearRevenue != nil
 	}
 	for m := NewMonth(y, time.January); m.Year() == y; m = m.Next() {
 		if _, ok := l.ZUSStatusFor(m); ok && l.computesHealth(m) && l.inBooksOrPreStart(m) {
