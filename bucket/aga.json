@@ -1,19 +1,19 @@
 {
-    "version": "0.1.4",
+    "version": "0.1.5",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/agnieszka-app/aga/releases/download/v0.1.4/aga_0.1.4_windows_amd64.zip",
+            "url": "https://github.com/agnieszka-app/aga/releases/download/v0.1.5/aga_0.1.5_windows_amd64.zip",
             "bin": [
                 "aga.exe"
             ],
-            "hash": "e9966b516b204efb872f13b594f77c792934748631a03a4df933fff888278263"
+            "hash": "d23006ec9f24650b240ce07c618240b17592db30e492dde745fa4c9ccc8cabf1"
         },
         "arm64": {
-            "url": "https://github.com/agnieszka-app/aga/releases/download/v0.1.4/aga_0.1.4_windows_arm64.zip",
+            "url": "https://github.com/agnieszka-app/aga/releases/download/v0.1.5/aga_0.1.5_windows_arm64.zip",
             "bin": [
                 "aga.exe"
             ],
-            "hash": "ad948ff9a807e6beb2a256a7447e47d538aa75af9fd344a229d0363b50ada3d7"
+            "hash": "db728fbc8c696ad2f923345525e74a824eb755fa471e80fae0e8c0953f0c8e78"
         }
     },
     "homepage": "https://github.com/agnieszka-app/aga",
