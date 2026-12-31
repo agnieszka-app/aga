@@ -50,6 +50,7 @@ func TestClientValidate(t *testing.T) {
 		{"no items", func(c *Client) { c.Items = nil }, "at least one item is required"},
 		{"long item name", func(c *Client) { c.Items[0].Name = strings.Repeat("a", 513) }, "items[0].name is longer than 512 characters"},
 		{"numbering without a year", func(c *Client) { c.Numbering = "123/{mm}/{d}" }, `numbering "123/{mm}/{d}" has no year`},
+		{"correction numbering without a year", func(c *Client) { c.CorrectionNumbering = "KOR/{n}" }, `correction_numbering: numbering "KOR/{n}" has no year`},
 	}
 	c := exampleClient(t)
 	c.Numbering = "123/{mm:service}{yyyy:service}/{d}"

@@ -205,3 +205,40 @@ func (p Profile) CorrectionPattern() string {
 	}
 	return DefaultCorrectionNumbering
 }
+
+// CorrectionsFollow reports whether p's corrections have no numbering chosen
+// apart from its invoices': none is set, or the one that goes with them
+func (p Profile) CorrectionsFollow() bool {
+	return followsNumbering(p.CorrectionNumbering, p.Numbering)
+}
+
+func followsNumbering(corrections, numbering string) bool {
+	return corrections == "" || corrections == correctionsLike(numbering)
+}
+
+// correctionsLike is Pattern.ForCorrections of a numbering, empty for one
+// that is no pattern
+func correctionsLike(numbering string) string {
+	p, err := ParsePattern(numbering)
+	if err != nil {
+		return ""
+	}
+	return p.ForCorrections()
+}
+
+// CorrectionsAfter is the correction numbering once the numbering of invoices
+// changed from was to now, empty for none: the one that goes with now, or
+// corrections as they are when they were chosen apart from the invoices' or
+// now has none to go with it
+func CorrectionsAfter(corrections, was, now string) string {
+	if !followsNumbering(corrections, was) {
+		return corrections
+	}
+	if now == "" {
+		return ""
+	}
+	if like := correctionsLike(now); like != "" {
+		return like
+	}
+	return corrections
+}

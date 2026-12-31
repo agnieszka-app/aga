@@ -234,6 +234,7 @@ through KSeF and the ones KSeF has for you. The full workflow is in
 aga invoice setup --from fv-2026-09.xml --client-id northwind   # profile and first client, from an earlier invoice (inFakt's too)
 aga invoice profile set --phone 123456789 --issuer "Jan Kowalski"
 aga invoice client add --from fv-acme.xml --id acme       # another client
+aga invoice numbering                                     # the next invoice number, and the placeholders of a numbering
 aga invoice client set acme --numbering "123/{mm:service}{yyyy:service}/{d}"   # its own numbering
 aga invoice profile set --currency PLN --bank-account "PL27 1140 2004 0000 3002 0135 5387"   # the account for PLN invoices
 aga invoice client add --nip 5260250274 --id kowalscy --item-name "Usługi programistyczne" --item-price 12000 --item-vat-rate 23   # a Polish client, from the MF white list

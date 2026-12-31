@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -47,7 +48,7 @@ type clientFlags struct {
 	itemName, itemUnit, itemPrice      string
 	itemQty, itemRate                  string
 	itemAnnex15                        bool
-	numbering                          string
+	numbering, correctionNumbering     string
 	// vatInPLN and noVATInPLN are a Polish client in another currency's
 	// choice of where the VAT of its invoices is paid
 	vatInPLN, noVATInPLN bool
@@ -70,6 +71,7 @@ func (f *clientFlags) bind(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&f.itemRate, "item-vat-rate", "", "VAT rate of the one item of a Polish client's template: 23, 8 or 5")
 	cmd.Flags().BoolVar(&f.itemAnnex15, "item-annex-15", false, "The one item of a Polish client's template is a service listed in annex 15 to the VAT act (construction works, mostly); with a gross above 15,000 PLN its invoice is \"mechanizm podzielonej płatności\"")
 	cmd.Flags().StringVar(&f.numbering, "numbering", "", `Numbering pattern of the client's invoices, such as "123/{mm:service}{yyyy:service}/{d}" (default: the profile's; "" goes back to it)`)
+	cmd.Flags().StringVar(&f.correctionNumbering, "correction-numbering", "", `Numbering pattern of the client's correction invoices, such as "KOR/123/{mm}{yyyy}/{n}" (default: the invoices' with KOR when --numbering is given, else the profile's; "" goes back to the latter)`)
 	cmd.Flags().BoolVar(&f.vatInPLN, "vat-in-pln", false, "A Polish client in another currency than PLN pays the VAT of its invoices in PLN, to your PLN account, which the invoice prints for it")
 	cmd.Flags().BoolVar(&f.noVATInPLN, "no-vat-in-pln", false, "A Polish client in another currency than PLN pays its invoices, VAT included, in that currency")
 }
@@ -123,6 +125,7 @@ func (f *clientFlags) apply(c *invoices.Client) error {
 	text("address-line1", f.line1, &c.Address.Line1)
 	text("address-line2", f.line2, &c.Address.Line2)
 	text("numbering", f.numbering, &c.Numbering)
+	text("correction-numbering", f.correctionNumbering, &c.CorrectionNumbering)
 	if f.set["vat-id"] && c.NIP != "" {
 		return i18n.NewError("client %s is a Polish business, known by its NIP; a buyer seated in another country is another client, added with --vat-id", c.ID)
 	}
@@ -223,7 +226,11 @@ func newInvoiceClientAddCmd() *cobra.Command {
 		Short: "Add a client",
 		Long: `Add a client, from flags or from an earlier invoice to it (--from, an FA(3) XML
 or a draft JSON: its buyer and items); flags change what the invoice says. The
-id names the client in invoice new; by default it is the slug of the name.`,
+id names the client in invoice new; by default it is the slug of the name.
+
+When the invoice of --from is numbered another way than aga would number it,
+the pattern that goes on with its numbering is shown, with the command that
+sets it.`,
 		Example: `  aga invoice client add --from fv-acme.xml --id acme
   aga invoice client add --name "UAB Example" --vat-id LT123456789 \
     --address-line1 "Gedimino pr. 1" --address-line2 "01103 Vilnius" \
@@ -254,6 +261,7 @@ func (o *invoiceClientAddOptions) bindFlags(cmd *cobra.Command) {
 
 func (o *invoiceClientAddOptions) run(ctx context.Context, r *repo.Repo, s ioStreams) error {
 	c := invoices.Client{Schema: invoices.SchemaClient}
+	var source invoices.Numbered
 	if o.from != "" {
 		if err := inputOutsideBooks(ctx, r, o.from); err != nil {
 			return err
@@ -266,6 +274,7 @@ func (o *invoiceClientAddOptions) run(ctx context.Context, r *repo.Repo, s ioStr
 		if err != nil {
 			return err
 		}
+		source = numberedSource(data, src)
 		c.Name, c.Country, c.VATID, c.NIP, c.TaxID, c.Address, c.Items = src.Buyer.Name, src.Buyer.Country, src.Buyer.VATID, src.Buyer.NIP, src.Buyer.TaxID, src.Buyer.Address, src.Items
 		if c.NIP != "" || src.Currency != "EUR" {
 			c.Currency = src.Currency
@@ -298,6 +307,9 @@ func (o *invoiceClientAddOptions) run(ctx context.Context, r *repo.Repo, s ioStr
 	if r.Exists(invoices.ClientPath(c.ID)) {
 		return i18n.Errorf("client %s exists already (%s)", c.ID, invoices.ClientPath(c.ID))
 	}
+	if o.set["numbering"] && !o.set["correction-numbering"] {
+		c.CorrectionNumbering = clientCorrectionsAfter(r, c, "")
+	}
 	if err := checkClientCurrency(ctx, s, c, o.table); err != nil {
 		return err
 	}
@@ -313,7 +325,40 @@ func (o *invoiceClientAddOptions) run(ctx context.Context, r *repo.Repo, s ioStr
 			return i18n.NewError("nothing added")
 		}
 	}
-	return saveClient(ctx, r, s, c)
+	if err := saveClient(ctx, r, s, c); err != nil {
+		return err
+	}
+	clientNumberingHint(r, s, source, c)
+	return nil
+}
+
+// clientNumberingHint is numberingHint for a client added from an earlier
+// invoice. The numbering to change is the client's own, or the profile's when
+// no invoice another program issued follows it and aga has issued none: the
+// profile then still has a numbering the seller never used
+func clientNumberingHint(r *repo.Repo, s ioStreams, inv invoices.Numbered, c invoices.Client) {
+	if inv.Number == "" {
+		return
+	}
+	current := c.Numbering
+	if current == "" {
+		p, err := invoices.LoadProfile(r.FS())
+		if err != nil {
+			return // no profile yet, so no numbering to differ from
+		}
+		current = p.Numbering
+	}
+	held, err := readHeldNumbers(r)
+	if err != nil {
+		return // recording the client has said what is wrong with the books
+	}
+	command := clientNumbering(c.ID)
+	pattern, err := invoices.ParsePattern(current)
+	others := slices.DeleteFunc(slices.Clone(held.elsewhere), func(o invoices.Numbered) bool { return o.Number == inv.Number })
+	if err == nil && c.Numbering == "" && !held.byAga && len(others) > 0 && !slices.ContainsFunc(others, pattern.Wrote) {
+		command = profileNumbering()
+	}
+	numberingHint(s, held, inv, current, command)
 }
 
 // polishPostcode is a Polish postcode, not a part of a longer number such as
@@ -395,7 +440,7 @@ func saveClient(ctx context.Context, r *repo.Repo, s ioStreams, c invoices.Clien
 	if probs := c.Validate(); len(probs) > 0 {
 		return problemsError(probs)
 	}
-	err := recordBooksChange(ctx, r, s, booksChange{prefix: invoicePrefix, subject: "client " + c.ID, write: func() error {
+	err := recordBooksChange(ctx, r, s, booksChange{prefix: invoicePrefix, subject: "client " + c.ID, repeatable: true, write: func() error {
 		return writeRecord(r, invoices.ClientPath(c.ID), c)
 	}})
 	if err != nil {
@@ -441,6 +486,9 @@ func printClient(w io.Writer, c invoices.Client) {
 	if c.Numbering != "" {
 		f.Add(i18n.T("Numbering"), c.Numbering)
 	}
+	if c.CorrectionNumbering != "" {
+		f.Add(i18n.T("Corrections"), c.CorrectionNumbering)
+	}
 	f.Fprint(w, "")
 }
 
@@ -484,10 +532,15 @@ func newInvoiceClientSetCmd() *cobra.Command {
 		Short: "Change a client",
 		Long: `Change fields of a client; the others stay. The item flags change a template
 with one item. A change reaches the drafts made from then on, and a draft made
-again with invoice new --replace; issued invoices never change.`,
+again with invoice new --replace; issued invoices never change.
+
+With --numbering, its corrections are numbered like its invoices, with KOR,
+unless you gave corrections a pattern of their own (--correction-numbering,
+here or in the profile).`,
 		Example: `  aga invoice client set northwind --item-price 7480
   aga invoice client set northwind --address-line2 "LT-01103 Vilnius, Lithuania" --term-days 14
-  aga invoice client set northwind --numbering "123/{mm:service}{yyyy:service}/{d}"`,
+  aga invoice client set northwind --numbering "123/{mm:service}{yyyy:service}/{d}"
+  aga invoice client set northwind --correction-numbering "KOR/123/{mm}{yyyy}/{n}"`,
 		Args: cobra.ExactArgs(1),
 	}
 	o.bindFlags(cmd)
@@ -516,8 +569,12 @@ func (o *invoiceClientSetOptions) run(ctx context.Context, r *repo.Repo, s ioStr
 	if o.set["nip"] {
 		return i18n.NewError("the NIP of a client does not change: a buyer with another NIP is another client (aga invoice client add --nip)")
 	}
+	was := c.Numbering
 	if err := o.apply(&c); err != nil {
 		return err
+	}
+	if o.set["numbering"] && !o.set["correction-numbering"] {
+		c.CorrectionNumbering = clientCorrectionsAfter(r, c, was)
 	}
 	if o.set["currency"] {
 		if err := checkClientCurrency(ctx, s, c, o.table); err != nil {
@@ -527,7 +584,18 @@ func (o *invoiceClientSetOptions) run(ctx context.Context, r *repo.Repo, s ioStr
 	if err := askVATInPLN(s, &c, true); err != nil {
 		return err
 	}
-	return saveClient(ctx, r, s, c)
+	if err := saveClient(ctx, r, s, c); err != nil {
+		return err
+	}
+	if o.set["numbering"] || o.set["correction-numbering"] {
+		showNextNumbers(r, s, func(n invoices.NextNumber) bool {
+			return slices.Contains(n.Clients, c.ID) && (o.set["numbering"] || n.Correction)
+		})
+	}
+	if o.set["numbering"] && !o.set["correction-numbering"] {
+		changedNumberingHint(r, s, &c)
+	}
+	return nil
 }
 
 // --- invoice client list ---

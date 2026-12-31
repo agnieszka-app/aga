@@ -71,6 +71,12 @@ var argHelp = map[string]string{
 	"zus-status --from": explain("first month of the new ZUS status (YYYY-MM); it applies until the next one"),
 	"zus-status --type": explain("the new ZUS status: full (pełny ZUS), preferential (preferencyjny ZUS), start-relief (ulga na start) or small-plus (Mały ZUS Plus)"),
 
+	"zus-check --from":            explain("the month the new status would start (YYYY-MM)"),
+	"zus-check --type":            explain("the ZUS status to check: full, preferential, small-plus or start-relief"),
+	"zus-status --business-start": explain("date the business started (YYYY-MM-DD), in the first month of the status; ulga na start runs 6 full months from it"),
+	"zus-status --revenue":        explain("small-plus: last year's whole revenue (przychód), in PLN, which these books do not hold; aga computes the income from it"),
+	"zus-status --days":           explain("small-plus: how many days of last year the business ran, 365 for a whole year"),
+
 	// books import
 	"--ksef-number": explain("number KSeF gave the invoice; leave it out if you get it later (books set-ksef)"),
 	"--rate":        explain("ryczałt rate in percent (17, 15, 14, 12.5, 12, 10, 8.5, 5.5 or 3); by default the settings rate_rules and ryczalt_rate decide"),

@@ -42,6 +42,7 @@
     },
     "term_days": { "type": "integer", "minimum": 0, "description": "Days from the issue date to the due date; absent: the profile's" },
     "numbering": { "type": "string", "minLength": 1, "description": "The pattern of the client's invoice numbers, as the profile's numbering, e.g. 123/{mm:service}{yyyy:service}/{d}; absent: the profile's" },
+    "correction_numbering": { "type": "string", "minLength": 1, "description": "The pattern of the numbers of the client's correction invoices, e.g. KOR/123/{mm}{yyyy}/{n}; absent: the profile's" },
     "items": {
       "type": "array",
       "minItems": 1,

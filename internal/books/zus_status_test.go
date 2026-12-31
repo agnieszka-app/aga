@@ -690,6 +690,36 @@ func TestZUSOptions_SmallPlusFromTheBooks(t *testing.T) {
 	assert.Contains(t, plus.Reason, "needs at least 60 days of business in 2026, the books show 42")
 }
 
+func TestZUSOptions_SmallPlusLimitWithoutParams(t *testing.T) {
+	l := smallPlusLedger(t, "", "130000.00")
+	l.ZUSStatuses = nil
+	delete(l.Params, 2027)
+	plus := options(l, "2027-01")[ZUSSmallPlus]
+	assert.False(t, plus.Allowed, "the limit set by law, while the year has no params")
+	assert.Equal(t, "the 2026 revenue 130000.00 is above the Mały ZUS Plus limit 120000.00", plus.Reason)
+
+	l = smallPlusLedger(t, "", "120000.00")
+	l.ZUSStatuses = nil
+	delete(l.Params, 2027)
+	assert.True(t, options(l, "2027-01")[ZUSSmallPlus].Allowed, "the limit itself is allowed")
+
+	l = smallPlusLedger(t, "", "130000.00")
+	l.ZUSStatuses = nil
+	p := l.Params[2027]
+	p.SmallPlusRevenueLimit = ptr(money("150000.00"))
+	l.Params[2027] = p
+	assert.True(t, options(l, "2027-01")[ZUSSmallPlus].Allowed, "the params' own limit wins")
+}
+
+func TestZUSOptions_SmallPlusRenewalNote(t *testing.T) {
+	l := statusLedger(t, noZUSSettingsJSON, month("2026-01"), month("2026-12"),
+		zusRecord("2026-01", ZUSSmallPlus, `"small_plus":{"income_year":2025,"annual_revenue":"84000.00","business_days":365}`))
+	plus := options(l, "2027-01")[ZUSSmallPlus]
+	assert.True(t, plus.Allowed)
+	assert.Equal(t, "the renewal for 2027: Mały ZUS Plus is recorded year by year", plus.Note)
+	assert.False(t, options(l, "2026-12")[ZUSSmallPlus].Allowed, "not within the year")
+}
+
 func TestZUSOptions_SicknessChangeNote(t *testing.T) {
 	l := statusLedger(t, noZUSSettingsJSON, month("2026-01"), month("2026-01"), zusRecord("2026-01", ZUSPreferential, ""))
 	opts := options(l, "2026-10")

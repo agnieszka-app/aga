@@ -1,6 +1,7 @@
 package books
 
 import (
+	"slices"
 	"sort"
 	"time"
 
@@ -231,10 +232,40 @@ func (l *Ledger) checkZUSStatuses() {
 		if i < 0 {
 			continue // ExpectedZUS reports the month without a status
 		}
-		if msg := statusRunOut(states, i, m); !msg.IsZero() {
-			l.problem(KindMissingZUSStatus, i18n.M("ZUS %s", m), m.String(), i18n.M("%v; record the next ZUS status", msg))
+		if p, out := runOutProblem(states, i, m); out {
+			l.Problems = append(l.Problems, p)
 		}
 	}
+}
+
+// runOutProblem is the problem of month m when state i, in force in it by the
+// records, ran out before
+func runOutProblem(states []ZUSState, i int, m Month) (Problem, bool) {
+	msg := statusRunOut(states, i, m)
+	if msg.IsZero() {
+		return Problem{}, false
+	}
+	return newProblem(KindMissingZUSStatus, i18n.M("ZUS %s", m), m.String(), i18n.M("%v; record the next ZUS status", msg)), true
+}
+
+// firstRunOut is the first month of those up to m that the status in force
+// in m no longer covers: the next status starts there, however late aga is
+// asked
+func (l *Ledger) firstRunOut(m Month) Month {
+	states := l.zusStates()
+	for prev := m.Prev(); !l.IsClosed(prev) && !l.hasZUSRecord(prev); prev = prev.Prev() {
+		i := stateIndex(states, prev)
+		if i < 0 || statusRunOut(states, i, prev).IsZero() {
+			break
+		}
+		m = prev
+	}
+	return m
+}
+
+// hasZUSRecord reports a ZUS status record starting in m
+func (l *Ledger) hasZUSRecord(m Month) bool {
+	return slices.ContainsFunc(l.ZUSStatuses, func(z ZUSStatus) bool { return z.From == m })
 }
 
 // statusRunOut explains why state i no longer applies in month m; zero when
@@ -270,9 +301,22 @@ const (
 // than 36 Mały ZUS Plus months in the 60 months ending there. Only records
 // count: aga does not know Mały ZUS Plus used before the books.
 func (l *Ledger) checkSmallPlusMonths(states []ZUSState) {
-	used := map[Month]bool{}
-	type span struct{ from, last Month }
-	var spans []span
+	used, spans := smallPlusSpans(states)
+	for _, sp := range spans {
+		if count := smallPlusCount(used, sp.last); count > smallPlusMaxMonths {
+			l.problem(KindZUSStatus, i18n.M("ZUS status %s", sp.from), sp.from.String(),
+				i18n.M("Mały ZUS Plus for %d months in the %d months up to %s; at most %d are allowed", count, smallPlusWindow, sp.last, smallPlusMaxMonths))
+		}
+	}
+}
+
+// smallPlusSpan is the months a small_plus record covers
+type smallPlusSpan struct{ from, last Month }
+
+// smallPlusSpans returns the months of Mały ZUS Plus the records cover, and
+// the span of each record: to december, or to the next record
+func smallPlusSpans(states []ZUSState) (used map[Month]bool, spans []smallPlusSpan) {
+	used = map[Month]bool{}
 	for i, s := range states {
 		if s.Type != ZUSSmallPlus || s.Legacy {
 			continue
@@ -284,20 +328,27 @@ func (l *Ledger) checkSmallPlusMonths(states []ZUSState) {
 		for m := s.From; !last.Before(m); m = m.Next() {
 			used[m] = true
 		}
-		spans = append(spans, span{s.From, last})
+		spans = append(spans, smallPlusSpan{s.From, last})
 	}
-	for _, sp := range spans {
-		count := 0
-		for m := addMonths(sp.last, -(smallPlusWindow - 1)); !sp.last.Before(m); m = m.Next() {
-			if used[m] {
-				count++
-			}
-		}
-		if count > smallPlusMaxMonths {
-			l.problem(KindZUSStatus, i18n.M("ZUS status %s", sp.from), sp.from.String(),
-				i18n.M("Mały ZUS Plus for %d months in the %d months up to %s; at most %d are allowed", count, smallPlusWindow, sp.last, smallPlusMaxMonths))
+	return used, spans
+}
+
+// smallPlusCount counts the used months of the 60 ending with last
+func smallPlusCount(used map[Month]bool, last Month) int {
+	count := 0
+	for m := addMonths(last, -(smallPlusWindow - 1)); !last.Before(m); m = m.Next() {
+		if used[m] {
+			count++
 		}
 	}
+	return count
+}
+
+// smallPlusYearLeft reports whether a whole year of Mały ZUS Plus from
+// january stays within 36 months in 60, by the records
+func (l *Ledger) smallPlusYearLeft(january Month) bool {
+	used, _ := smallPlusSpans(append(l.zusStates(), ZUSState{From: january, Type: ZUSSmallPlus}))
+	return smallPlusCount(used, NewMonth(january.Year(), time.December)) <= smallPlusMaxMonths
 }
 
 // smallPlusMinDays is the shortest business in the income year that still
@@ -344,6 +395,20 @@ func (l *Ledger) incomeYearCovered(year int) bool {
 		need = start.Month()
 	}
 	return !need.Before(first)
+}
+
+// openingRevenueUnknown reports books begun during year whose opening has no
+// revenue for the months before, though the business ran then: books init
+// writes 0 when the figure is not given, so it may be missing, not nil
+func (l *Ledger) openingRevenueUnknown(year int) bool {
+	if l.Opening == nil || l.Opening.Start.Year() != year || !l.Opening.YTDRevenue.IsZero() {
+		return false
+	}
+	first := NewMonth(year, time.January)
+	if start := l.businessStartIn(year); start != nil {
+		first = start.Month()
+	}
+	return first.Before(l.Opening.Start)
 }
 
 // smallPlusRevenue is the yearly revenue a Mały ZUS Plus base is computed
@@ -693,6 +758,9 @@ func (l *Ledger) ZUSOptions(m Month) []ZUSOption {
 			opt.Allowed = true
 			if cur, ok := l.ZUSStatusFor(m); ok && cur.Type == t {
 				opt.note = sicknessChangeNote(cur.Sickness)
+				if t == ZUSSmallPlus && cur.From.Year() < m.Year() {
+					opt.note = i18n.M("the renewal for %d: Mały ZUS Plus is recorded year by year", m.Year())
+				}
 				opt.Note = opt.note.English()
 			}
 		}
@@ -741,11 +809,23 @@ func (l *Ledger) smallPlusAllowed(year int) error {
 	if days < smallPlusMinDays {
 		return i18n.NewError("needs at least %d days of business in %d, the books show %d", smallPlusMinDays, year, days)
 	}
-	params, ok := l.Params[year+1]
-	if ok && params.SmallPlusRevenueLimit != nil {
-		if msg := smallPlusOverLimit(year, l.smallPlusRevenue(year), days, params.SmallPlusRevenueLimit.Decimal); !msg.IsZero() {
+	if limit := l.smallPlusLimitOf(year + 1); limit != nil {
+		if msg := smallPlusOverLimit(year, l.smallPlusRevenue(year), days, limit.Decimal); !msg.IsZero() {
 			return i18n.NewError("%v", msg)
 		}
+	}
+	return nil
+}
+
+// smallPlusLimitOf is the revenue limit of a Mały ZUS Plus year: its params',
+// or the one set by law while the year has none, as in January before its
+// figures are out; nil when neither tells
+func (l *Ledger) smallPlusLimitOf(year int) *Money {
+	if params, ok := l.Params[year]; ok {
+		return params.SmallPlusRevenueLimit
+	}
+	if law, ok := statutoryFor(year, statutory); ok {
+		return &law.smallPlusLimit
 	}
 	return nil
 }

@@ -182,6 +182,23 @@ func accountOf(p Profile, currency string) error {
 	return i18n.Errorf("the profile has no account for %s invoices: add it with aga invoice profile set --currency %s --bank-account …", currency, currency)
 }
 
+// serviceMonth is the month of c's next invoice issued on issue: period when
+// given, else the month after its latest invoice, when that is the issue
+// month or the one before (invoiced early in the next month); after a pause,
+// or when the issue month is invoiced already, the issue month
+func serviceMonth(c Client, existing []Existing, issue books.Date, period *books.Month) books.Month {
+	if period != nil {
+		return *period
+	}
+	month := issue.Month()
+	if latest, ok := latestPeriod(c, existing); ok {
+		if next := latest.Month().Next(); next == month || next.Next() == month {
+			return next
+		}
+	}
+	return month
+}
+
 // NewSale makes the draft of a new invoice for client c from the profile p
 // and c's template. nip is the books' NIP; existing are the sales the records
 // and the books hold
@@ -194,18 +211,7 @@ func NewSale(p Profile, c Client, nip string, existing []Existing, o SaleOptions
 	if issue.IsZero() {
 		issue = o.Today
 	}
-	month := issue.Month()
-	if o.Period != nil {
-		month = *o.Period
-	} else if latest, ok := latestPeriod(c, existing); ok {
-		// the month after the latest invoice, when it is the issue month or
-		// the one before (invoiced early in the next month); after a pause,
-		// or when the issue month is invoiced already, the issue month
-		next := latest.Month().Next()
-		if next == month || next.Next() == month {
-			month = next
-		}
-	}
+	month := serviceMonth(c, existing, issue, o.Period)
 
 	d := fromTemplate(p, c, nip)
 	if o.From != nil {
@@ -404,6 +410,15 @@ func numberingOf(p Profile, c *Client) string {
 		return c.Numbering
 	}
 	return p.Numbering
+}
+
+// CorrectionNumberingOf is the pattern of the numbers of client c's
+// correction invoices: c's own, else the profile's
+func CorrectionNumberingOf(p Profile, c *Client) string {
+	if c != nil && c.CorrectionNumbering != "" {
+		return c.CorrectionNumbering
+	}
+	return p.CorrectionPattern()
 }
 
 func termDaysOf(p Profile, c *Client) int {

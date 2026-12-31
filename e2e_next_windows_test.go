@@ -116,7 +116,7 @@ Next steps:
      --token      a KSeF token generated in the KSeF taxpayer application, with the permissions to issue and read invoices (only to read them, with --read-only)
 
 2. Choose the health contribution mode for 2026
-   you chose it in the DRA for January 2026; aga computes no składka zdrowotna in 2026 without it
+   you choose it in the DRA for January 2026, due 2026-02-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
    $ aga books health-mode 2026 --mode current-year
@@ -214,7 +214,7 @@ KSeF: prod · certificate until 2036-10-16 · NIP 5555555555
 Next steps:
 
 1. Choose the health contribution mode for 2026
-   you chose it in the DRA for January 2026; aga computes no składka zdrowotna in 2026 without it
+   you choose it in the DRA for January 2026, due 2026-02-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
    $ aga books health-mode 2026 --mode current-year

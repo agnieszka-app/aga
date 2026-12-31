@@ -187,7 +187,7 @@ func NewCorrection(original SaleRecord, ksefNumber string, issued []SaleRecord, 
 		d.Correction.VATBefore, d.Correction.BeforeBooking = state.VAT, o.BeforeBooking && cause != ""
 	}
 
-	pattern, err := ParsePattern(p.CorrectionPattern())
+	pattern, err := ParsePattern(CorrectionNumberingOf(p, c))
 	if err != nil {
 		return Correction{}, err
 	}

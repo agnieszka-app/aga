@@ -47,6 +47,9 @@ type Client struct {
 	// Numbering is the pattern of the client's invoice numbers; empty means
 	// the profile's
 	Numbering string `json:"numbering,omitempty"`
+	// CorrectionNumbering is the pattern of the numbers of its correction
+	// invoices; empty means the profile's
+	CorrectionNumbering string `json:"correction_numbering,omitempty"`
 }
 
 func (Client) schemaName() string { return SchemaClient }
@@ -106,6 +109,11 @@ func (c Client) Validate() []books.Problem {
 	if c.Numbering != "" {
 		if _, err := ParsePattern(c.Numbering); err != nil {
 			add(errorMsg(err))
+		}
+	}
+	if c.CorrectionNumbering != "" {
+		if _, err := ParsePattern(c.CorrectionNumbering); err != nil {
+			add(i18n.M("correction_numbering: %v", errorMsg(err)))
 		}
 	}
 	if c.Polish() {

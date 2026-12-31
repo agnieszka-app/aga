@@ -114,7 +114,7 @@ func ParsePattern(s string) (Pattern, error) {
 		switch scope {
 		case "month":
 			if p.monthPart < 0 {
-				return Pattern{}, i18n.NewError("numbering %q: {%s} needs a month token to restart per month", s, c.name)
+				return Pattern{}, i18n.NewError("numbering %q: {%s} needs a month placeholder to restart per month", s, c.name)
 			}
 			p.monthly = true
 		case "":
@@ -146,13 +146,13 @@ func parseToken(s, name string) (patternPart, error) {
 				return part, i18n.NewError("numbering %q: {%s}: the source is service, not %q", s, name, mod)
 			}
 			if base == "dd" || base == "d" {
-				return part, i18n.NewError("numbering %q: {%s}: only the year and month tokens have a :service form", s, name)
+				return part, i18n.NewError("numbering %q: {%s}: only the year and month placeholders have a :service form", s, name)
 			}
 			part.service = true
 		}
 		part.field = base
 	default:
-		return part, i18n.NewError("numbering %q: {%s} is not a token; use {yyyy} {yy} {mm} {m} {dd} {d}, the :service form of the year and month tokens, and a counter {n…}", s, name)
+		return part, i18n.NewError("numbering %q: {%s} is not a placeholder; aga invoice numbering lists them", s, name)
 	}
 	return part, nil
 }
@@ -297,18 +297,33 @@ func (p Pattern) Next(issue books.Date, service books.Month, existing []string) 
 	if p.counter < 0 {
 		return p.Format(issue, service, 0)
 	}
-	year := value(p.parts[p.yearPart], issue, service)
-	month := 0
+	_, highest := p.latest(issue, service, existing)
+	return p.Format(issue, service, highest+1)
+}
+
+// scope is the year, and the month of a monthly counter, that the counter of
+// an invoice counts in: the ones its number shows
+func (p Pattern) scope(issue books.Date, service books.Month) (year, month int) {
+	year = value(p.parts[p.yearPart], issue, service)
 	if p.monthly {
 		month = value(p.parts[p.monthPart], issue, service)
 	}
-	highest := 0
+	return year, month
+}
+
+// latest is the existing number with the highest counter among those Next
+// counts on from, and that counter; empty and 0 when there is none
+func (p Pattern) latest(issue books.Date, service books.Month, existing []string) (string, int) {
+	year, month := p.scope(issue, service)
+	latest, highest := "", 0
 	for _, number := range existing {
 		values, ok := p.read(number)
 		if !ok || values[p.yearPart] != year || (p.monthly && values[p.monthPart] != month) {
 			continue
 		}
-		highest = max(highest, values[p.counter])
+		if values[p.counter] > highest {
+			latest, highest = number, values[p.counter]
+		}
 	}
-	return p.Format(issue, service, highest+1)
+	return latest, highest
 }

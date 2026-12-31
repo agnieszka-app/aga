@@ -239,7 +239,10 @@ and the Mały ZUS Plus revenue limit (the highest revenue of the previous year t
 it), 120 000 zł unless `--small-plus-revenue-limit` gives another.
 
 For a later year, `aga books params <year>` writes and commits aga's figures; `aga next`
-suggests it. For a year aga does not know yet, give the three wages:
+suggests it. For a year aga does not know yet, give the three wages. The Q4 average wage is out
+only after 20 January, so in January `aga next` lists this step after the months to file and says
+to wait for the notice: December's DRA uses the old year's figures, and the first DRA that needs
+the new ones is January's, due 20 February.
 
 ```bash
 aga books params 2026
@@ -560,8 +563,21 @@ status before the first record.
 
 `aga books zus-check [--from YYYY-MM] [--type T] [--json]` shows each type as allowed or not,
 why, and the earliest month it becomes allowed. The type already in force shows as allowed with
-the note "sickness change only", since recording it again can only switch sickness insurance.
-With `--type` it fails when the type is not allowed. It writes nothing.
+the note "sickness change only", since recording it again can only switch sickness insurance; a
+Mały ZUS Plus of an earlier year shows the renewal for the new one instead. The revenue limit of a
+year without figures yet is the one set by law. With `--type` it fails when the type is not
+allowed. It writes nothing.
+
+When a status runs out (an ulga that ended, month 25 of preferencyjny, a Mały ZUS Plus of last
+year), `aga next` says so from the first day of the month it no longer covers, and prints one
+command for each type aga accepts from that month, with `--sickness` as you had it.
+
+In January, for a payer on `full`, `aga next` also says that Mały ZUS Plus can start only now, with
+the date to register for it in ZUS (31 January). It says so only when the books hold the whole
+year before, or all of it since the business started (for books begun during the year, with
+`--ytd-revenue`), and that year's revenue, days of business and
+the 36 months in 60 allow it. It cannot see the other conditions and names them. The registration
+in ZUS comes first, and is yours to make; `books zus-status` only records it.
 
 ### Contributions
 
@@ -579,7 +595,8 @@ The health contribution is the ryczałt bracket under every status.
 Each year's health contribution (składka zdrowotna) follows the mode you declared in that
 year's first DRA (art. 81 ust. 2h ustawy o świadczeniach). Record it for every year the books
 compute, including the start year; without it aga computes no health contribution in that
-year and its months cannot close. `aga next` asks for it.
+year and its months cannot close. `aga next` asks for it from 1 January, with the due date of the
+DRA you declare it in (20 February for January's); December closes without it.
 
 ```bash
 aga books health-mode 2026 --mode current-year     # or: books init --health-mode current-year
@@ -1014,17 +1031,18 @@ an invoice writes the inputs `books import` writes. Legal bytes stay in `documen
   `invoice profile set` changes it; `invoice profile` shows it.
 - **Clients** (`invoices/clients/<id>.json`): the buyer's name, its EU VAT ID (outside the EU its
   own tax ID or none, in Poland its NIP), its address and currency, its own payment term, the
-  items its invoices start from, and a numbering pattern of its own when its invoices are numbered
-  differently. `invoice client add|set|list`; a template with several items
+  items its invoices start from, and a numbering pattern of its own when its invoices, or its
+  corrections, are numbered differently. `invoice client add|set|list`; a template with several items
   is edited in the file and committed with `books replay`.
 - **Numbers** follow the client's numbering pattern (`invoice client set <id> --numbering …`, `""`
   goes back), else the profile's, `FV/{yyyy}/{mm}/{nnn}` by default.
 
 #### Numbering patterns
 
-A pattern is text with tokens in braces:
+A pattern is text with placeholders in braces; `aga invoice numbering` lists them, with examples,
+under the next number of each numbering you use:
 
-| Token | Is | Issued 2026-01-05 for December 2025 |
+| Placeholder | Is | Issued 2026-01-05 for December 2025 |
 |---|---|---|
 | `{yyyy}` `{yy}` | the year of the issue date | `2026`, `26` |
 | `{mm}` `{m}` | its month, padded or not | `01`, `1` |
@@ -1033,7 +1051,7 @@ A pattern is text with tokens in braces:
 | `{n}` `{nnn}` | a counter, zero-padded to the number of `n` | `1`, `001` |
 
 - A pattern needs a year (of the issue date or of the services), or its numbers would repeat
-  every year. Each token at most once.
+  every year. Each placeholder at most once.
 - The counter is optional. It restarts per month when the pattern shows a month, else per year;
   `{nnn:year}` and `{nnn:month}` say it outright. Its year and month are the ones the number
   shows: the issue date's, else the service month's. The next value is the highest counter among
@@ -1043,14 +1061,86 @@ A pattern is text with tokens in braces:
   for a series of its own.
 - Without a counter the number is made from the dates alone, such as a supplier id, the service
   month and the issue day: `123/{mm:service}{yyyy:service}/{d}` gives `123/122025/5`.
-- Two tokens whose digits vary in number (`{m}`, `{d}`, `{m:service}`, a counter) need something
+- Two placeholders whose digits vary in number (`{m}`, `{d}`, `{m:service}`, a counter) need something
   between them other than digits, or their numbers could not be read back: `{m}{d}` is refused,
   `{mm:service}{yyyy:service}` is fine.
 - A number already used is refused: give another with `--number`. `--number` always wins.
 
+The month of issue or of the work: they differ when you invoice after the month ends. December's
+work invoiced on 2 January 2027 is `1/01/2027` with `{n}/{mm}/{yyyy}` and `1/12/2026` with
+`{n}/{mm:service}/{yyyy:service}`. Take the year from the same date as the month: `{mm:service}`
+with `{yyyy}` would give 12/2027.
+
+#### The next number
+
+`aga invoice numbering` shows the number the next invoice gets, as `invoice new` would give it,
+without making a draft; it works under a read-only KSeF access too:
+
+```
+Next number of an invoice issued today (2026-12-31):
+  4/2026          {n}/{yyyy}: northwind, uab-example
+                  after 3/2026; one count, so whichever you draft first takes it
+  123/122026/31   123/{mm:service}{yyyy:service}/{d}: acme, for 2026-12
+                  made from the dates alone, without a count
+  KOR/2/2026      KOR/{n}/{yyyy}: corrections, for every client
+                  after KOR/1/2026
+```
+
+- There is a line for each numbering, not for each client: clients with the same pattern share its
+  count. The profile's numbering is shown also when no client follows it yet (`new clients`).
+- `no 2027 number like this in these books yet` means the count begins. If you have issued such an
+  invoice, the books do not hold it: `aga invoice fetch` brings it, or `--number` gives the draft
+  its number.
+- `--issue-date 2027-01-02` shows the numbers of another day, `--period 2026-12` those for the
+  services of another month.
+- `invoice profile set` and `invoice client set` with `--numbering` or `--correction-numbering`
+  end with the same line for the numbering they set. A new pattern begins its own count: numbers
+  another pattern wrote are not counted.
+
+#### Patterns in use elsewhere
+
 inFakt's formats as patterns: `{n}/{mm}/{yyyy}` (nr faktury / miesiąc / rok), `{yyyy}/{mm}/{n}`,
 `{mm}/{n}/{yyyy}`, `{n}/{yyyy}` (nr faktury w roku / rok), `{yyyy}/{n}`, and
 `{n:year}/{mm}/{yyyy}` (nr faktury w roku / miesiąc / rok).
+
+`invoice setup --from` and `invoice client add --from` compare the number of the earlier invoice
+with the one aga would give it. When the pattern in force writes another, they show the pattern
+that goes on with the invoice's numbering, what each placeholder is in its number, and the command
+that sets it; nothing is changed until you run it:
+
+```
+Invoice 7/04/2026 is numbered another way: aga would number it FV/2026/04/001.
+To go on with its numbering, run one of these:
+  aga invoice profile set --numbering "{n}/{mm}/{yyyy}"            # for every client without a numbering of its own
+  aga invoice client set northwind --numbering "{n}/{mm}/{yyyy}"   # for this client only
+    {n}     7     the count, starting again every month
+    {mm}    04    the month of issue
+    {yyyy}  2026  the year of issue
+If your numbers go on differently, use instead:
+  --numbering "{n:year}/{mm}/{yyyy}"              # {n:year} the count, starting again every year
+  --numbering "{n}/{mm:service}/{yyyy:service}"   # {mm:service} the month of the work (when the services end)
+```
+
+- **One number seldom settles the pattern.** The sales the books hold from the other program
+  (booked, or brought by `invoice fetch`) decide where they can: a pattern has to write most of
+  them, a count begun again in a later month is monthly, and one going on from month to month is
+  yearly. What they leave open is listed as another reading.
+- **What aga does not guess:** a number without a year, or with digits that are neither a date's
+  nor clearly the counter (`001/092026/1`), gets the command with `"…"` to fill in. So does a
+  number with the day next to what may be a count or the client's number (`123/122026/31`),
+  unless your other invoices show which it is.
+- **Corrections follow the invoices' numbering.** `--numbering`, of the profile or of a client,
+  sets their pattern too: `KOR/{n}/{mm}/{yyyy}` for `{n}/{mm}/{yyyy}`, and `KOR/123/{mm}{yyyy}/{n}`
+  for `123/{mm:service}{yyyy:service}/{d}`, with a count in place of the day, as two corrections
+  may be issued on one day. Two things stop it: a pattern you gave them yourself with
+  `--correction-numbering`, and corrections of the other program in the books that are numbered
+  another way. aga then leaves the pattern as it is and shows the command that changes it.
+- **Which command:** `invoice setup` shows both, for the profile and for the client it adds;
+  `invoice client add` shows `invoice client set <id> --numbering`, or the profile's when none
+  of the other program's sales in the books follows the profile's numbering and aga has issued none.
+- **The count goes on only from invoices the books hold.** When the earlier invoice is not one of
+  them and the next number depends on it, aga says so: run `invoice fetch` first, or give the first
+  draft its number with `--number`.
 
 ### Drafts
 
@@ -1144,9 +1234,11 @@ aga invoice print KOR/2026/11/001 -o ~/kor.html
 aga invoice issue KOR/2026/11/001
 ```
 
-- **Numbers** follow the profile's `correction_numbering` (`invoice profile set
-  --correction-numbering`), `KOR/{yyyy}/{mm}/{nnn}` by default, with the tokens of invoice
-  numbers; `--number` wins. A client's own pattern is for its invoices only.
+- **Numbers** follow the client's `correction_numbering` (`invoice client set <id>
+  --correction-numbering`, `""` goes back), else the profile's (`invoice profile set
+  --correction-numbering`), `KOR/{yyyy}/{mm}/{nnn}` by default, with the placeholders of invoice
+  numbers; `--number` wins. A change of `--numbering` changes it too, unless you set it yourself
+  (see [Patterns in use elsewhere](#patterns-in-use-elsewhere)).
 - **What the XML says:** every element is the state after the correction, the KOR's own number and
   issue date, the original's service period. `PrzyczynaKorekty` is `--reason`; `DaneFaKorygowanej`
   names the original by number, date and KSeF number; each changed item is written twice, the row
@@ -1584,8 +1676,11 @@ says otherwise.
   and its KSeF number cannot be changed with `set-ksef`; a PDF-imported invoice can be replaced by
   its FA(3) XML. An XML another program wrote is booked with `invoice fetch` and `invoice book`,
   and `books import` of it says so. `ksef send` refuses a correction invoice: aga sends those with `invoice issue`. `books verify` checks the documents against the books.
-- **Tokens after 2026:** KSeF tokens were to end on 31 December 2026, leaving KSeF certificates.
-  aga logs in with either: request an Authentication certificate in the KSeF taxpayer
+- **Tokens after 2026:** KSeF tokens go on after 2026, for a limited time (Dz.U. 2026 poz. 1771): one
+  made before 1 January 2027 works until 30 November 2027, one of the same kind made from 1 January
+  to 30 September 2027 for 90 days, and a token of the new kind for the time you choose, at most 365
+  days (90 when you choose none). aga does not know when a token ends. A KSeF certificate lasts
+  longer, and aga logs in with either: request an Authentication certificate in the KSeF taxpayer
   application (Moduł Certyfikatów i Uprawnień), download its `.crt` and `.key`, and store them
   with `aga ksef config --cert --key --key-password-file` in the books; the stored token stays.
   The certificate is valid for at most 2 years; `ksef send` warns, and `aga next` asks to renew

@@ -37,9 +37,10 @@ func newInvoiceCorrectCmd() *cobra.Command {
 		Short: "Make the draft of a correction invoice",
 		Long: `Make the draft of a correction invoice (faktura korygująca, FA(3) KOR) of an
 invoice aga issued, KSeF accepted and the books hold. It starts from the
-invoice as its latest correction left it and is numbered by the profile's
-correction pattern (invoice profile set --correction-numbering, by default
-KOR/{yyyy}/{mm}/{nnn}). --reason is printed on it.
+invoice as its latest correction left it and is numbered by the
+correction pattern of the client, else of the profile (--correction-numbering of
+invoice client set and invoice profile set, by default KOR/{yyyy}/{mm}/{nnn}).
+--reason is printed on it.
 
 An amount (--price, --qty, --item) needs --cause: mistake for an error on the
 invoice, booked in the invoice's month (a korekta when it is closed), or later

@@ -1,6 +1,7 @@
 package books
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,14 +40,14 @@ func TestNextSteps_NewBooks(t *testing.T) {
 	steps := Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{})
 	// aga makes no DRA of 2025, so the April settlement's 2025 figure is asked
 	// at once
-	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "Issue or import your first invoice", "If you paid ZUS for 2025-12 in 2026-01, record the payment", "Record the health contributions declared for 2025"}, titles(steps))
+	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "Choose the health contribution mode for 2026", "Issue or import your first invoice", "If you paid ZUS for 2025-12 in 2026-01, record the payment", "Record the health contributions declared for 2025"}, titles(steps))
 
 	params := steps[0]
 	assert.Nil(t, params.File, "aga writes the parameters, nothing to copy")
 	assert.Equal(t, []string{"no parameters for 2026 (aga books params 2026)"}, params.Why)
 	assert.Equal(t, []string{"aga books params 2026"}, params.Commands)
 
-	inv := steps[1]
+	inv := steps[2]
 	assert.Empty(t, inv.Commands, "the commands are in its ways")
 	require.Len(t, inv.Ways, 2, "both ways: issue through aga, or import an invoice issued elsewhere")
 	assert.Equal(t, "issue it through aga", inv.Ways[0].Title)
@@ -67,7 +68,7 @@ func TestNextSteps_NewBooks(t *testing.T) {
 
 	// with an invoice profile aga next asks for each client's invoice instead
 	steps = Replay(in, nil, nil).NextSteps(mustDate("2026-10-05"), NextOptions{Issuing: true})
-	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "If you paid ZUS for 2025-12 in 2026-01, record the payment", "Record the health contributions declared for 2025"}, titles(steps))
+	assert.Equal(t, []string{"Add the 2026 ZUS parameters", "Choose the health contribution mode for 2026", "If you paid ZUS for 2025-12 in 2026-01, record the payment", "Record the health contributions declared for 2025"}, titles(steps))
 }
 
 func TestNextSteps_NoZUSStatus(t *testing.T) {
@@ -80,6 +81,167 @@ func TestNextSteps_NoZUSStatus(t *testing.T) {
 	zus := stepTitled(t, steps, "Record your ZUS status")
 	assert.Contains(t, zus.Why, "no ZUS status in force in 2026-09 (record one with: aga books zus-status)")
 	assert.Contains(t, zus.Commands[0], "aga books zus-check")
+}
+
+func TestNextSteps_ZUSStatusCommands(t *testing.T) {
+	const check = "   # which statuses can be recorded, and from when"
+	addSickness := "add --sickness if you pay voluntary sickness insurance (chorobowe)"
+	tests := []struct {
+		name        string
+		first, last string
+		records     []string
+		today       string
+		why, cmds   []string
+	}{
+		{name: "Mały ZUS Plus to renew, nothing entered for january", first: "2026-01", last: "2026-12", today: "2027-01-01",
+			records: []string{zusRecord("2026-01", ZUSSmallPlus, `"sickness_insurance":true,"small_plus":{"income_year":2025,"annual_revenue":"84000.00","business_days":365}`)},
+			why:     []string{"Mały ZUS Plus 2026 does not cover 2027; record the next ZUS status"},
+			cmds: []string{"aga books zus-check --from 2027-01" + check,
+				"aga books zus-status --from 2027-01 --type full --sickness",
+				"aga books zus-status --from 2027-01 --type small-plus --sickness"}},
+		{name: "asked in march, still from january", first: "2026-01", last: "2026-12", today: "2027-03-10",
+			records: []string{zusRecord("2026-01", ZUSSmallPlus, `"small_plus":{"income_year":2025,"annual_revenue":"84000.00","business_days":365}`)},
+			why:     []string{"Mały ZUS Plus 2026 does not cover 2027; record the next ZUS status"},
+			cmds: []string{"aga books zus-check --from 2027-01" + check,
+				"aga books zus-status --from 2027-01 --type full",
+				"aga books zus-status --from 2027-01 --type small-plus"}},
+		{name: "preferencyjny ended in december, the books begin in november", first: "2026-11", last: "2026-12", today: "2027-01-04",
+			records: []string{zusRecord("2026-11", ZUSPreferential, `"since":"2025-01"`)},
+			why:     []string{"preferencyjny ZUS from 2025-01 ended after 24 months in 2026-12; record the next ZUS status"},
+			cmds: []string{"aga books zus-check --from 2027-01" + check,
+				"aga books zus-status --from 2027-01 --type full",
+				"aga books zus-status --from 2027-01 --type small-plus --revenue <amount> --days <days>"}},
+		{name: "ulga na start ended", first: "2026-02", last: "2026-08", today: "2026-09-02",
+			records: []string{zusRecord("2026-02", ZUSStartRelief, `"business_start":"2026-02-16"`)},
+			why:     []string{"ulga na start ended on 2026-08-31; record the next ZUS status", addSickness},
+			cmds: []string{"aga books zus-check --from 2026-09" + check,
+				"aga books zus-status --from 2026-09 --type full",
+				"aga books zus-status --from 2026-09 --type preferential"}},
+		{name: "no status at all", first: "2026-09", last: "2026-09", today: "2026-09-10",
+			why: []string{"no ZUS status in force in 2026-09 (record one with: aga books zus-status)", addSickness},
+			cmds: []string{"aga books zus-check --from 2026-09" + check,
+				"aga books zus-status --from 2026-09 --type full",
+				"aga books zus-status --from 2026-09 --type preferential   # with --preferential-since if it began before 2026-09",
+				"aga books zus-status --from 2026-09 --type small-plus --revenue <amount> --days <days>",
+				"aga books zus-status --from 2026-09 --type start-relief --business-start YYYY-MM-DD"}},
+		{name: "a record without its figures is corrected, not recorded again", first: "2026-01", last: "2026-01", today: "2026-01-10",
+			records: []string{zusRecord("2026-01", ZUSSmallPlus, `"small_plus":{"income_year":2025}`)},
+			why: []string{"ZUS status 2026-01: the books do not hold 2025: small_plus needs annual_revenue and business_days",
+				"the ZUS status from 2026-01 is recorded already: correct it in inputs/zus-status/2026-01.json"},
+			cmds: []string{`aga books replay --reason "<what you fixed>"   # after editing files under inputs/`}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			l := statusLedger(t, noZUSSettingsJSON, month(tt.first), month(tt.last), tt.records...)
+			l.checkZUSStatuses()
+			s := stepTitled(t, l.NextSteps(mustDate(tt.today), NextOptions{}), "Record your ZUS status")
+			assert.Equal(t, tt.why, s.Why)
+			assert.Equal(t, tt.cmds, s.Commands)
+		})
+	}
+}
+
+func TestNextSteps_ZUSStatusInForce(t *testing.T) {
+	for _, today := range []string{"2026-12-31", "2027-01-04"} {
+		l := statusLedger(t, noZUSSettingsJSON, month("2026-01"), month("2026-12"), zusRecord("2026-01", ZUSFull, ""))
+		l.checkZUSStatuses()
+		assert.NotContains(t, titles(l.NextSteps(mustDate(today), NextOptions{})), "Record your ZUS status", "pełny ZUS does not run out: %s", today)
+	}
+	l := statusLedger(t, noZUSSettingsJSON, month("2026-01"), month("2026-12"),
+		zusRecord("2026-01", ZUSSmallPlus, `"small_plus":{"income_year":2025,"annual_revenue":"84000.00","business_days":365}`))
+	l.checkZUSStatuses()
+	assert.NotContains(t, titles(l.NextSteps(mustDate("2026-12-31"), NextOptions{})), "Record your ZUS status", "Mały ZUS Plus until december ends")
+}
+
+func TestNextSteps_ZUSStatusOverTheLimit(t *testing.T) {
+	l := statusLedger(t, noZUSSettingsJSON, month("2026-11"), month("2026-12"), zusRecord("2026-11", ZUSPreferential, `"since":"2025-01"`))
+	l.Opening = &Opening{Start: month("2026-11"), YTDRevenue: money("300000.00")}
+	l.checkZUSStatuses()
+	s := stepTitled(t, l.NextSteps(mustDate("2027-01-04"), NextOptions{}), "Record your ZUS status")
+	assert.Equal(t, []string{"aga books zus-check --from 2027-01   # which statuses can be recorded, and from when",
+		"aga books zus-status --from 2027-01 --type full"}, s.Commands, "no Mały ZUS Plus after 300000, before the 2027 params are in too")
+}
+
+// smallPlusOffer is the ledger of a payer on pełny ZUS whose books hold 2026
+func smallPlusOffer(t *testing.T, revenue string, statuses ...string) *Ledger {
+	t.Helper()
+	if len(statuses) == 0 {
+		statuses = []string{zusRecord("2026-01", ZUSFull, `"sickness_insurance":true`)}
+	}
+	l := statusLedger(t, noZUSSettingsJSON, month("2026-01"), month("2026-12"), statuses...)
+	l.Register = map[int][]RegisterEntry{2026: {{Amount: money(revenue)}}}
+	return l
+}
+
+func hasSmallPlusStep(l *Ledger, today string) bool {
+	return slices.ContainsFunc(titles(l.NextSteps(mustDate(today), NextOptions{})), func(s string) bool {
+		return strings.HasPrefix(s, "If you want Mały ZUS Plus")
+	})
+}
+
+func TestNextSteps_SmallPlusInJanuary(t *testing.T) {
+	steps := smallPlusOffer(t, "84000.00").NextSteps(mustDate("2027-01-04"), NextOptions{})
+	s := stepTitled(t, steps, "If you want Mały ZUS Plus in 2027, register for it in ZUS by 2027-01-31")
+	assert.Contains(t, s.Why, "the 2026 revenue in the books, 84000.00, is within its limit, 120000.00")
+	assert.Equal(t, []string{
+		"aga books zus-check --from 2027-01 --type small-plus   # records nothing",
+		"aga books zus-status --from 2027-01 --type small-plus --sickness   # only once ZUS has your registration",
+	}, s.Commands)
+	order := titles(steps)
+	assert.Greater(t, slices.Index(order, s.Title), slices.IndexFunc(order, func(t string) bool { return strings.HasPrefix(t, "File 2026-") }), "a choice, after the months to file: %v", order)
+
+	assert.True(t, hasSmallPlusStep(smallPlusOffer(t, "120000.00"), "2027-01-31"), "the limit itself, on the last day")
+	assert.True(t, hasSmallPlusStep(smallPlusOffer(t, "60000.00", zusRecord("2026-05", ZUSFull, `"business_start":"2026-05-01"`)), "2027-01-04"), "a business of 245 days, within its part of the limit")
+}
+
+// books begun in september: the opening has the revenue of the months before
+func TestNextSteps_SmallPlusWithOpening(t *testing.T) {
+	offered := func(ytd, start string, status string) bool {
+		l := smallPlusOffer(t, "21000.00", status)
+		l.Opening = &Opening{Start: month(start), YTDRevenue: money(ytd)}
+		return hasSmallPlusStep(l, "2027-01-04")
+	}
+	full := zusRecord("2026-01", ZUSFull, "")
+	assert.True(t, offered("84000.00", "2026-09", full))
+	assert.False(t, offered("99000.01", "2026-09", full), "over the limit with the revenue before the books")
+	assert.False(t, offered("0.00", "2026-09", full), "the revenue before september may just not be given")
+	assert.True(t, offered("0.00", "2026-01", full), "nothing before january")
+	assert.True(t, offered("0.00", "2026-09", zusRecord("2026-09", ZUSFull, `"business_start":"2026-09-01"`)), "the business began with the books")
+	assert.False(t, offered("0.00", "2026-09", zusRecord("2026-05", ZUSFull, `"business_start":"2026-05-01"`)), "the business ran before the books")
+}
+
+func TestNextSteps_SmallPlusNotOffered(t *testing.T) {
+	part := smallPlusOffer(t, "100000.00", zusRecord("2026-05", ZUSFull, `"business_start":"2026-05-01"`))
+	short := smallPlusOffer(t, "5000.00", zusRecord("2026-11", ZUSFull, `"business_start":"2026-11-20"`))
+	notHeld := smallPlusOffer(t, "84000.00")
+	notHeld.Open = []Month{month("2026-11"), month("2026-12")}
+	closed := smallPlusOffer(t, "84000.00")
+	closed.Closed = []Closed{{Month: month("2027-01")}}
+	tests := []struct {
+		name, today string
+		l           *Ledger
+	}{
+		{"december", "2026-12-31", smallPlusOffer(t, "84000.00")},
+		{"february", "2027-02-01", smallPlusOffer(t, "84000.00")},
+		{"over the limit, without params", "2027-01-04", smallPlusOffer(t, "120000.01")},
+		{"over the limit of a part year", "2027-01-04", part},
+		{"42 days of business", "2027-01-04", short},
+		{"the books do not hold 2026", "2027-01-04", notHeld},
+		{"no revenue in the books", "2027-01-04", smallPlusOffer(t, "0.00")},
+		{"january closed", "2027-01-04", closed},
+		{"preferencyjny", "2027-01-04", smallPlusOffer(t, "84000.00", zusRecord("2026-01", ZUSPreferential, ""))},
+		{"recorded already", "2027-01-04", smallPlusOffer(t, "84000.00", zusRecord("2026-01", ZUSFull, ""), zusRecord("2027-01", ZUSSmallPlus, `"small_plus":{"income_year":2026}`))},
+		{"36 months used", "2027-01-04", smallPlusOffer(t, "84000.00",
+			zusRecord("2023-01", ZUSSmallPlus, `"small_plus":{"income_year":2022,"annual_revenue":"84000.00","business_days":365}`),
+			zusRecord("2024-01", ZUSSmallPlus, `"small_plus":{"income_year":2023,"annual_revenue":"84000.00","business_days":365}`),
+			zusRecord("2025-01", ZUSSmallPlus, `"small_plus":{"income_year":2024,"annual_revenue":"84000.00","business_days":365}`),
+			zusRecord("2026-01", ZUSFull, ""))},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.False(t, hasSmallPlusStep(tt.l, tt.today))
+		})
+	}
 }
 
 func TestNextSteps_MonthInProgress(t *testing.T) {
@@ -147,8 +309,58 @@ func TestNextSteps_MissingParamsOfLaterYear(t *testing.T) {
 	steps := Replay(in, nil, nil).NextSteps(mustDate("2027-02-01"), NextOptions{})
 	params := stepTitled(t, steps, "Add the 2027 ZUS parameters")
 	assert.Nil(t, params.File)
-	assert.Equal(t, []string{"no parameters for 2027 (aga books params 2027)", "aga has no figures for 2027 yet: give the three wages, or update aga"}, params.Why)
+	assert.Equal(t, []string{"no parameters for 2027 (aga books params 2027)", "aga has no figures for 2027 yet: update aga, or give the three wages",
+		"the figures are first needed for the DRA for 2027-01, due 2027-02-20"}, params.Why)
 	assert.Equal(t, []string{"aga books params 2027 --minimum-wage <amount> --forecast-average-wage <amount> --q4-average-wage <amount>"}, params.Commands)
+}
+
+// a new year whose figures aga does not ship: the health mode is asked from
+// 1 january, the figures after december's steps until january ends
+func TestNextSteps_NewYear(t *testing.T) {
+	const add, mode = "Add the 2027 ZUS parameters", "Choose the health contribution mode for 2027"
+	steps := func(today string, change ...func(*Inputs)) []Step {
+		in := testInputs(t)
+		in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026)
+		for _, c := range change {
+			c(&in)
+		}
+		return Replay(in, nil, nil).NextSteps(mustDate(today), NextOptions{})
+	}
+	wait := "the Q4 average wage comes in the Prezes GUS notice after 20 January: wait for it, do not enter an estimate"
+	needed := "the figures are first needed for the DRA for 2027-01, due 2027-02-20"
+
+	assert.NotContains(t, titles(steps("2026-12-31")), add)
+	assert.NotContains(t, titles(steps("2026-12-31")), mode)
+
+	january := steps("2027-01-01")
+	order := titles(january)
+	assert.Equal(t, add, order[len(order)-1], "after the months to file: %v", order)
+	assert.Equal(t, []string{wait, needed}, stepTitled(t, january, add).Why[2:])
+	health := stepTitled(t, january, mode)
+	assert.Equal(t, "you choose it in the DRA for January 2027, due 2027-02-20; aga computes no składka zdrowotna in 2027 without it", health.Why[0])
+	assert.Equal(t, []string{"aga books health-mode 2027 --mode current-year", "aga books health-mode 2027 --mode previous-year"}, health.Commands)
+
+	february := steps("2027-02-20")
+	assert.Equal(t, add, february[0].Title, "it leads once january has ended")
+	assert.Equal(t, []string{needed}, february[0].Why[2:], "on the due date")
+	assert.Contains(t, stepTitled(t, february, mode).Why[0], "you choose it")
+
+	late := steps("2027-02-21")
+	assert.Len(t, late[0].Why, 2, "past the due date")
+	assert.Contains(t, stepTitled(t, late, mode).Why[0], "you chose it in the DRA for January 2027;")
+
+	recorded := steps("2027-01-01", func(in *Inputs) { in.HealthModes = healthModes(HealthCurrentYear, 2025, 2026, 2027) })
+	assert.NotContains(t, titles(recorded), mode)
+}
+
+// a year aga ships needs no waiting: its step leads in january too
+func TestNextSteps_NewYearShipped(t *testing.T) {
+	in := testInputs(t)
+	in.Params = map[int]Params{}
+	steps := Replay(in, nil, nil).NextSteps(mustDate("2026-01-10"), NextOptions{})
+	assert.Equal(t, "Add the 2026 ZUS parameters", steps[0].Title)
+	assert.Equal(t, []string{"aga books params 2026"}, steps[0].Commands)
+	assert.NotContains(t, strings.Join(steps[0].Why, "\n"), "Prezes GUS")
 }
 
 func TestParamsCommand(t *testing.T) {
@@ -210,7 +422,7 @@ func TestNextSteps_StartRelief(t *testing.T) {
 		"the blocked close only repeated the health mode")
 
 	health := steps[0]
-	assert.Equal(t, "you chose it in your first DRA, for 2026-02; aga computes no składka zdrowotna in 2026 without it", health.Why[0])
+	assert.Equal(t, "you choose it in your first DRA, for 2026-02, due 2026-03-20; aga computes no składka zdrowotna in 2026 without it", health.Why[0])
 	assert.Equal(t, []string{"aga books health-mode 2026 --mode current-year"}, health.Commands, "no previous-year: the business did not run in 2025")
 	assert.Len(t, health.Why, 2)
 
@@ -236,7 +448,7 @@ func TestNextSteps_NewPreferentialBusiness(t *testing.T) {
 	in.ZUSStatuses = []ZUSStatus{{From: month("2026-05"), Type: ZUSPreferential, BusinessStart: &start}}
 
 	health := stepTitled(t, Replay(in, nil, nil).NextSteps(mustDate("2026-05-20"), NextOptions{}), "Choose the health contribution mode for 2026")
-	assert.Equal(t, "you chose it in your first DRA, for 2026-05; aga computes no składka zdrowotna in 2026 without it", health.Why[0])
+	assert.Equal(t, "you choose it in your first DRA, for 2026-05, due 2026-06-20; aga computes no składka zdrowotna in 2026 without it", health.Why[0])
 	assert.Equal(t, []string{"aga books health-mode 2026 --mode current-year"}, health.Commands, "no previous-year: the business did not run in 2025")
 }
 

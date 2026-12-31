@@ -172,6 +172,12 @@ func TestNewCorrection_Numbering(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "K/5/2026", kor.Record.Number())
 
+	// the client's own comes first, and counts for itself
+	c.CorrectionNumbering = "KOR/123/{mm}{yyyy}/{n}"
+	kor, err = NewCorrection(original, originalKSeF, nil, p, &c, booksNIP, existing, o)
+	require.NoError(t, err)
+	assert.Equal(t, "KOR/123/"+correctionDay.String()[5:7]+correctionDay.String()[:4]+"/1", kor.Record.Number())
+
 	p.CorrectionNumbering = "K/{nnn}"
 	assert.Contains(t, texts(p.Validate()), `invoices/profile.json: correction_numbering: numbering "K/{nnn}" has no year ({yyyy}, {yy} or their :service form), so its numbers would repeat every year`)
 	assert.Equal(t, DefaultCorrectionNumbering, exampleProfile(t).CorrectionPattern())

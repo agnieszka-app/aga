@@ -52,7 +52,10 @@ template of its invoices. The seller's NIP must be the books' NIP.
 
 The payment term is the source's gap between issue and due date (--term-days
 to change it). New invoices are not marked "metoda kasowa", even when the
-source was (see fa draft). Change the profile with invoice profile set.`,
+source was (see fa draft). Change the profile with invoice profile set.
+
+When the source is numbered another way than --numbering, setup shows the
+pattern that goes on with its numbering and the command that sets it.`,
 		Example: `  aga invoice setup --from fv-2026-09.xml
   aga invoice setup --from fv-2026-09.xml --client-id northwind --numbering "FV/{yyyy}/{mm}/{nnn}"`,
 		Args: cobra.NoArgs,
@@ -90,7 +93,7 @@ func (o *invoiceSetupOptions) vatInPLNOf(src fa3.Draft) (bool, error) {
 func (o *invoiceSetupOptions) bindFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&o.from, "from", "", "FA(3) XML or draft JSON of an earlier invoice (required)")
 	cmd.Flags().StringVar(&o.clientID, "client-id", "", "Id of the buyer's client record (default: the slug of its name)")
-	cmd.Flags().StringVar(&o.numbering, "numbering", invoices.DefaultNumbering, "Numbering pattern of new invoices: tokens of the issue date ({yyyy} {mm} {d}…) and the service month ({mm:service}…), and an optional counter {n…}")
+	cmd.Flags().StringVar(&o.numbering, "numbering", invoices.DefaultNumbering, "Numbering pattern of new invoices: placeholders for the issue date ({yyyy} {mm} {d}…) and the service month ({mm:service}…), and an optional counter {n…}; aga invoice numbering lists them")
 	cmd.Flags().IntVar(&o.termDays, "term-days", 0, "Payment term in days (default: the source's, else 14)")
 	cmd.Flags().BoolVar(&o.vatInPLN, "vat-in-pln", false, "A Polish client in another currency than PLN pays the VAT of its invoices in PLN (default: what the invoice says, when aga issued it)")
 	cmd.Flags().BoolVar(&o.noVATInPLN, "no-vat-in-pln", false, "A Polish client in another currency than PLN pays its invoices, VAT included, in that currency")
@@ -147,6 +150,7 @@ func (o *invoiceSetupOptions) run(ctx context.Context, r *repo.Repo, s ioStreams
 			BankName: src.Payment.BankName, TermDays: term},
 		Numbering: strings.TrimSpace(o.numbering),
 	}
+	profile.CorrectionNumbering = profileCorrectionsAfter(r, "", "", profile.Numbering)
 	// an exempt invoice's buyer is a Polish client, whose items carry the
 	// rate a day of Polish VAT needs; the books' status decides each day
 	if src.Exempt() != (o.itemVATRate != "") {
@@ -220,6 +224,21 @@ func (o *invoiceSetupOptions) run(ctx context.Context, r *repo.Repo, s ioStreams
 	fprintLabeled(s.out, cli.PainterFor(s.out), i18n.Sprintf("\nClient %s: %s, %s\n", client.ID, client.Name, client.Identifier()))
 	if profile.Seller.Contact == nil {
 		fprintProse(s.out, i18n.Sprintf("\nAdd a phone number or an e-mail address for the printed copy:\n  aga invoice profile set --phone … --email …\n"))
+	}
+	// the rest is advice after the work is done: books it cannot read get
+	// none, as recording the change has said what is wrong with them
+	held, err := readHeldNumbers(r)
+	if err != nil {
+		return nil
+	}
+	patterns, hinted := numberingHint(s, held, numberedSource(data, src), profile.Numbering, profileNumbering(), clientNumbering(client.ID))
+	if len(held.corrections) > 0 {
+		correctionHint(s, held, nil, profile.CorrectionPattern(), profile.Numbering, profileCorrections(), clientCorrections(client.ID))
+	} else if hinted && len(patterns) > 0 && patterns[0].ForCorrections() != "" {
+		fprintProse(s.out, "\n"+i18n.Sprintf("Corrections follow the numbering you set, as %s.", patterns[0].ForCorrections())+"\n")
+	}
+	if !hinted {
+		fprintProse(s.out, "\n"+i18n.T("Your next number, and the placeholders to number another way:")+"\n  aga invoice numbering\n")
 	}
 	return nil
 }
@@ -366,7 +385,10 @@ func newInvoiceProfileSetCmd() *cobra.Command {
 		Short: "Change the invoice profile",
 		Long: `Change fields of the seller profile; the others stay. An empty value removes an
 optional field (--phone "", say). A change reaches the drafts made from then on,
-and a draft made again with invoice new --replace; issued invoices never change.`,
+and a draft made again with invoice new --replace; issued invoices never change.
+
+With --numbering, corrections are numbered like the invoices, with KOR, unless
+you gave them a pattern of their own (--correction-numbering).`,
 		Example: `  aga invoice profile set --phone 123456789 --email jan@example.com
   aga invoice profile set --bank-account "PL61 1090 1014 0000 0712 1981 2874" --term-days 30
   aga invoice profile set --currency PLN --bank-account "PL27 1140 2004 0000 3002 0135 5387"`,
@@ -405,7 +427,7 @@ func (o *invoiceProfileSetOptions) bindFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&o.bank, "bank-name", "", "Name of the bank")
 	cmd.Flags().IntVar(&o.termDays, "term-days", 0, "Payment term in days")
 	cmd.Flags().StringVar(&o.numbering, "numbering", "", "Numbering pattern of new invoices")
-	cmd.Flags().StringVar(&o.correctionNumbering, "correction-numbering", "", "Numbering pattern of correction invoices (default: KOR/{yyyy}/{mm}/{nnn}; \"\" goes back to it)")
+	cmd.Flags().StringVar(&o.correctionNumbering, "correction-numbering", "", "Numbering pattern of correction invoices (default: the invoices' with KOR when --numbering changes, else KOR/{yyyy}/{mm}/{nnn}; \"\" goes back to the latter)")
 	cmd.Flags().BoolVar(&o.cash, "cash-accounting", false, "Mark new invoices to businesses abroad \"metoda kasowa\" (only if your accountant says so); an invoice to a Polish business follows the books' VAT method")
 }
 
@@ -423,8 +445,12 @@ func (o *invoiceProfileSetOptions) run(ctx context.Context, r *repo.Repo, s ioSt
 	text("address-line1", o.line1, &p.Seller.Address.Line1)
 	text("address-line2", o.line2, &p.Seller.Address.Line2)
 	text("issuer", o.issuer, &p.Issuer)
+	was := p.Numbering
 	text("numbering", o.numbering, &p.Numbering)
 	text("correction-numbering", o.correctionNumbering, &p.CorrectionNumbering)
+	if o.set["numbering"] && !o.set["correction-numbering"] {
+		p.CorrectionNumbering = profileCorrectionsAfter(r, p.CorrectionNumbering, was, p.Numbering)
+	}
 	currency, err := o.setAccount(&p)
 	if err != nil {
 		return err
@@ -454,7 +480,7 @@ func (o *invoiceProfileSetOptions) run(ctx context.Context, r *repo.Repo, s ioSt
 	if err != nil {
 		return err
 	}
-	err = recordBooksChange(ctx, r, s, booksChange{prefix: invoicePrefix, subject: "profile", write: func() error {
+	err = recordBooksChange(ctx, r, s, booksChange{prefix: invoicePrefix, subject: "profile", repeatable: true, write: func() error {
 		return writeRecord(r, invoices.ProfilePath, p)
 	}})
 	if err != nil {
@@ -463,6 +489,14 @@ func (o *invoiceProfileSetOptions) run(ctx context.Context, r *repo.Repo, s ioSt
 	printProfile(s.out, p, nip)
 	if a, ok := p.Payment.AccountFor(currency); ok && currency == "PLN" && o.set["bank-account"] {
 		checkOwnAccount(ctx, s.errOut, nip, a.BankAccount, booksToday())
+	}
+	if o.set["numbering"] || o.set["correction-numbering"] {
+		showNextNumbers(r, s, func(n invoices.NextNumber) bool {
+			return n.Profile && (o.set["numbering"] || n.Correction)
+		})
+	}
+	if o.set["numbering"] && !o.set["correction-numbering"] {
+		changedNumberingHint(r, s, nil)
 	}
 	return nil
 }

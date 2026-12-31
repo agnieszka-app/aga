@@ -297,6 +297,9 @@ type booksChange struct {
 	// as the documents of a send; nil means the tree must be clean
 	allowDirty func(path string) bool
 	write      func() error
+	// repeatable makes a change that leaves every file as it was, as a
+	// setting given twice does, a line that says so, not an error
+	repeatable bool
 }
 
 // recordBooksChange writes an input change, replays, regenerates derived/ and
@@ -309,7 +312,11 @@ func recordBooksChange(ctx context.Context, r *repo.Repo, s ioStreams, change bo
 	if err := change.write(); err != nil {
 		return err
 	}
-	return commitWith(ctx, r, s, change.prefix, change.subject, change.reason)
+	changed, err := commitWithBody(ctx, r, s, change.prefix, change.subject, "", change.reason, change.repeatable)
+	if err == nil && !changed {
+		fmt.Fprintln(s.out, i18n.T("Nothing changed: the books have this already"))
+	}
+	return err
 }
 
 // commitBooks replays the working tree, writes derived/ and commits

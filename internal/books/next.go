@@ -82,11 +82,12 @@ func (l *Ledger) NextSteps(today Date, o NextOptions) []Step {
 	if s, ok := fixInputsStep(probs, l.Settings != nil && l.Settings.JPK != nil, l.closedKorektyOf(probs)); ok {
 		steps = append(steps, s)
 	}
-	steps = append(steps, l.paramsSteps(probs, today)...)
+	params, waiting := l.paramsSteps(probs, today)
+	steps = append(steps, params...)
 	if s, ok := l.zusStatusStep(probs, today); ok {
 		steps = append(steps, s)
 	}
-	steps = append(steps, l.healthModeSteps(probs)...)
+	steps = append(steps, l.healthModeSteps(probs, today)...)
 	if len(l.Sales) == 0 && !o.Issuing {
 		steps = append(steps, l.importStep(today, o.HashCommand, o.ReadOnly))
 	}
@@ -112,7 +113,7 @@ func (l *Ledger) NextSteps(today Date, o NextOptions) []Step {
 		steps = append(steps, s)
 	}
 	covered := map[string]bool{}
-	for _, st := range steps {
+	for _, st := range slices.Concat(steps, waiting) {
 		for _, why := range st.Why {
 			covered[why] = true
 		}
@@ -139,6 +140,10 @@ func (l *Ledger) NextSteps(today Date, o NextOptions) []Step {
 		steps = append(steps, s)
 	}
 	steps = append(steps, l.monthSteps(today, covered, o)...)
+	if s, ok := l.smallPlusStep(today); ok {
+		steps = append(steps, s)
+	}
+	steps = append(steps, waiting...)
 	steps = append(steps, l.jpkSteps(today)...)
 	return steps
 }
@@ -346,6 +351,17 @@ func (l *Ledger) allProblems(today Date) []Problem {
 	if pre, ok := l.PreStartMonth(); ok {
 		if _, inForce := l.ZUSStatusFor(pre); inForce {
 			months = append(months, pre)
+		}
+	}
+	// a status that ran out is a problem of the open months, which end at the
+	// latest month an input refers to: the current month asks for the next
+	// status at once
+	if cur := today.Month(); l.inBooks(cur) && !l.IsClosed(cur) {
+		states := l.zusStates()
+		if i := stateIndex(states, cur); i >= 0 {
+			if p, out := runOutProblem(states, i, cur); out {
+				all = append(all, p)
+			}
 		}
 	}
 	for _, m := range months {
@@ -558,7 +574,11 @@ func fixInputsStep(probs []Problem, writesJPK bool, k closedKorekty) (Step, bool
 
 // paramsSteps asks for the yearly parameters of each year the books need but
 // lack: the years of problems and the current year
-func (l *Ledger) paramsSteps(probs []Problem, today Date) []Step {
+//
+// waiting are the steps that come after the months to file: in January the
+// year's last figure is not out yet, December does not need it, and its own
+// DRA is due in February
+func (l *Ledger) paramsSteps(probs []Problem, today Date) (steps, waiting []Step) {
 	years := map[int]bool{}
 	for _, p := range probs {
 		if p.Kind != KindMissingParams {
@@ -579,7 +599,6 @@ func (l *Ledger) paramsSteps(probs []Problem, today Date) []Step {
 		sorted = append(sorted, y)
 	}
 	sort.Ints(sorted)
-	var steps []Step
 	for _, y := range sorted {
 		s := Step{Title: i18n.Sprintf("Add the %d ZUS parameters", y)}
 		_, exists := l.Params[y]
@@ -596,9 +615,25 @@ func (l *Ledger) paramsSteps(probs []Problem, today Date) []Step {
 			s.Why = []string{i18n.Sprintf("no parameters for %d: expected ZUS DRA cannot be computed", y)}
 		}
 		s.Why, s.Commands = paramsCommand(y, s.Why, exists)
-		steps = append(steps, s)
+		if _, shipped := ShippedWages(y); shipped || exists || y != today.Time().Year() {
+			steps = append(steps, s)
+			continue
+		}
+		january := NewMonth(y, time.January)
+		early := today.Month() == january
+		if early {
+			s.Why = append(s.Why, i18n.T("the Q4 average wage comes in the Prezes GUS notice after 20 January: wait for it, do not enter an estimate"))
+		}
+		if due := january.Next().Day(20); l.inBooks(january) && !today.After(due) {
+			s.Why = append(s.Why, i18n.Sprintf("the figures are first needed for the DRA for %s, due %s", january, due))
+		}
+		if early {
+			waiting = append(waiting, s)
+		} else {
+			steps = append(steps, s)
+		}
 	}
-	return steps
+	return steps, waiting
 }
 
 // problemYear is the year a missing_params problem is about: the year of its
@@ -627,33 +662,125 @@ func paramsCommand(year int, why []string, exists bool) ([]string, []string) {
 	case year < ShippedWagesYears()[0]:
 		why = append(why, i18n.Sprintf("aga ships figures from %d on: give the three wages of %d", ShippedWagesYears()[0], year))
 	default:
-		why = append(why, i18n.Sprintf("aga has no figures for %d yet: give the three wages, or update aga", year))
+		why = append(why, i18n.Sprintf("aga has no figures for %d yet: update aga, or give the three wages", year))
 	}
 	amount := i18n.T("<amount>")
 	return why, []string{fmt.Sprintf("aga books params %d --minimum-wage %s --forecast-average-wage %s --q4-average-wage %s", year, amount, amount, amount)}
 }
 
-// zusStatusStep asks for a ZUS status when none is in force or one ran out
+// zusStatusStep asks for a ZUS status when none is in force or one ran out,
+// from the first month without one; a record that lacks its figures is
+// completed by hand, as a second record of its month is refused
 func (l *Ledger) zusStatusStep(probs []Problem, today Date) (Step, bool) {
-	why := messagesOf(probs, KindMissingZUSStatus)
-	m := today.Month()
-	if l.Opening != nil && m.Before(l.Opening.Start) {
-		m = l.Opening.Start
+	s := Step{Title: i18n.T("Record your ZUS status"), Why: messagesOf(probs, KindMissingZUSStatus)}
+	var from Month
+	var recorded []Month
+	for _, p := range probs {
+		if p.Kind != KindMissingZUSStatus {
+			continue
+		}
+		m, err := ParseMonth(p.Period)
+		switch {
+		case err != nil:
+		case l.hasZUSRecord(m):
+			if !slices.Contains(recorded, m) {
+				recorded = append(recorded, m)
+			}
+		case from.IsZero() || m.Before(from):
+			from = m
+		}
 	}
-	if _, ok := l.ZUSStatusFor(m); !ok && len(why) == 0 && l.Settings != nil {
-		why = []string{i18n.Sprintf("no ZUS status in force in %s", m)}
+	if len(s.Why) == 0 && l.Settings != nil {
+		m := today.Month()
+		if l.Opening != nil && m.Before(l.Opening.Start) {
+			m = l.Opening.Start
+		}
+		if _, ok := l.ZUSStatusFor(m); !ok {
+			from = m
+			s.Why = []string{i18n.Sprintf("no ZUS status in force in %s", m)}
+		}
 	}
-	if len(why) == 0 {
+	if len(s.Why) == 0 {
 		return Step{}, false
 	}
+
+	if !from.IsZero() {
+		from = l.firstRunOut(from)
+		before, had := l.ZUSStatusFor(from)
+		if !had || before.Type == ZUSStartRelief {
+			s.Why = append(s.Why, i18n.T("add --sickness if you pay voluntary sickness insurance (chorobowe)"))
+		}
+		s.Commands = l.zusStatusCommands(from)
+	}
+	for _, m := range recorded {
+		s.Why = append(s.Why, i18n.Sprintf("the ZUS status from %s is recorded already: correct it in %s", m, ZUSStatusPath(m)))
+	}
+	if len(recorded) > 0 {
+		s.Commands = append(s.Commands, fmt.Sprintf(`aga books replay --reason "%s"   # %s`, i18n.T("<what you fixed>"), i18n.T("after editing files under inputs/")))
+	}
+	return s, true
+}
+
+// zusStatusCommands check and record a ZUS status from m: one command for
+// each type books zus-status would accept, with the sickness insurance of the
+// status before
+func (l *Ledger) zusStatusCommands(m Month) []string {
+	before, had := l.ZUSStatusFor(m)
+	cmds := []string{fmt.Sprintf("aga books zus-check --from %s   # %s", m, i18n.T("which statuses can be recorded, and from when"))}
+	for _, t := range ZUSTypes {
+		if l.zusTypeAllowed(t, m) != nil {
+			continue
+		}
+		c := fmt.Sprintf("aga books zus-status --from %s --type %s", m, strings.ReplaceAll(t, "_", "-"))
+		if t == ZUSStartRelief {
+			c += " --business-start " + i18n.T("YYYY-MM-DD")
+		}
+		if t == ZUSSmallPlus && !l.incomeYearCovered(m.Year()-1) {
+			c += " --revenue " + i18n.T("<amount>") + " --days " + i18n.T("<days>")
+		}
+		if had && before.Sickness && t != ZUSStartRelief {
+			c += " --sickness"
+		}
+		if t == ZUSPreferential && !had {
+			c += "   # " + i18n.Sprintf("with --preferential-since if it began before %s", m)
+		}
+		cmds = append(cmds, c)
+	}
+	return cmds
+}
+
+// smallPlusStep tells a payer on pełny ZUS, in january, that Mały ZUS Plus can
+// start only now. The books must show that they qualify: the revenue of the
+// whole year before, within the limit; books that cannot tell stay silent. It
+// is the user's choice, made in ZUS first, so the check comes before the
+// command that records it
+func (l *Ledger) smallPlusStep(today Date) (Step, bool) {
+	m := today.Month()
+	year := m.Year() - 1
+	state, ok := l.ZUSStatusFor(m)
+	if !ok || state.Type != ZUSFull || m != NewMonth(m.Year(), time.January) || !l.inBooks(m) || l.IsClosed(m) ||
+		!l.incomeYearCovered(year) || l.openingRevenueUnknown(year) || l.zusTypeAllowed(ZUSSmallPlus, m) != nil || !l.smallPlusYearLeft(m) {
+		return Step{}, false
+	}
+	revenue, limit := l.smallPlusRevenue(year), l.smallPlusLimitOf(m.Year())
+	if !revenue.IsPositive() || limit == nil {
+		return Step{}, false
+	}
+	sickness := ""
+	if state.Sickness {
+		sickness = " --sickness"
+	}
 	return Step{
-		Title: i18n.T("Record your ZUS status"),
-		Why:   why,
+		Title: i18n.Sprintf("If you want Mały ZUS Plus in %d, register for it in ZUS by %s", m.Year(), m.LastDay()),
+		Why: []string{
+			i18n.T("after pełny ZUS it can start only in January; it lowers the social contributions, not the health contribution"),
+			i18n.Sprintf("the %d revenue in the books, %s, is within its limit, %s", year, revenue.StringFixed(2), smallPlusLimit(limit.Decimal, year, l.businessDays(year)).StringFixed(2)),
+			i18n.T("you register in eZUS yourself: ZWUA with your present insurance code, then ZUA with one starting 05 90 or 05 92"),
+			i18n.T("the books cannot show the other conditions: the business does not do for an employer of this or last year what you did there as an employee, you have no other business such as a spółka jawna, and had Mały ZUS Plus for at most 36 of the last 60 months"),
+		},
 		Commands: []string{
-			fmt.Sprintf("aga books zus-check   # %s", i18n.T("which statuses can be recorded, and from when")),
-			fmt.Sprintf("aga books zus-status --from %s --type preferential", m),
-			fmt.Sprintf("aga books zus-status --from %s --type start-relief --business-start %s", m, m.FirstDay()),
-			fmt.Sprintf("aga books zus-status --from %d-01 --type small-plus --sickness", m.Year()+1),
+			fmt.Sprintf("aga books zus-check --from %s --type small-plus   # %s", m, i18n.T("records nothing")),
+			fmt.Sprintf("aga books zus-status --from %s --type small-plus%s   # %s", m, sickness, i18n.T("only once ZUS has your registration")),
 		},
 	}, true
 }
@@ -883,7 +1010,7 @@ func (l *Ledger) hasSale(number string) bool {
 // healthModeSteps ask for the health contribution mode of each year the
 // books compute but lack it for; previous-year is offered only when the
 // business ran through all of the year before
-func (l *Ledger) healthModeSteps(probs []Problem) []Step {
+func (l *Ledger) healthModeSteps(probs []Problem, today Date) []Step {
 	years := map[string]bool{}
 	var steps []Step
 	for _, p := range probs {
@@ -899,8 +1026,19 @@ func (l *Ledger) healthModeSteps(probs []Problem) []Step {
 				i18n.T("current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed")},
 			Commands: []string{fmt.Sprintf("aga books health-mode %s --mode current-year", y)},
 		}
+		first, started := NewMonth(year, time.January), false
 		if start := l.businessStartIn(year); start != nil && start.Time().Month() != time.January {
-			s.Why[0] = i18n.Sprintf("you chose it in your first DRA, for %s; aga computes no składka zdrowotna in %s without it", start.Month(), y)
+			first, started = start.Month(), true
+		}
+		// until that DRA is due the choice is still ahead
+		due := first.Next().Day(20)
+		switch ahead := !today.After(due); {
+		case started && ahead:
+			s.Why[0] = i18n.Sprintf("you choose it in your first DRA, for %s, due %s; aga computes no składka zdrowotna in %s without it", first, due, y)
+		case started:
+			s.Why[0] = i18n.Sprintf("you chose it in your first DRA, for %s; aga computes no składka zdrowotna in %s without it", first, y)
+		case ahead:
+			s.Why[0] = i18n.Sprintf("you choose it in the DRA for January %s, due %s; aga computes no składka zdrowotna in %s without it", y, due, y)
 		}
 		if l.startedAfter(NewDate(year-1, time.January, 1)) == nil {
 			s.Why = append(s.Why, i18n.T("previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year"))

@@ -106,6 +106,12 @@ func (l *Ledger) ExpectedZUS(m Month) (ZUSMonth, []Problem) {
 
 	result.Paid = l.zusPaid(m)
 	if !ok || !hasParams {
+		// the mode is chosen in the year's first DRA whatever its figures, so
+		// it is asked while they are still to come
+		if ok && !l.hasHealthMode(m.Year()) {
+			_, _, prob := l.healthBasis(m)
+			missing(KindMissingHealthMode, prob)
+		}
 		return result, probs
 	}
 

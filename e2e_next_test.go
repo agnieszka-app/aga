@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -138,7 +139,7 @@ Next steps:
      --token      a KSeF token generated in the KSeF taxpayer application, with the permissions to issue and read invoices (only to read them, with --read-only)
 
 2. Choose the health contribution mode for 2026
-   you chose it in the DRA for January 2026; aga computes no składka zdrowotna in 2026 without it
+   you choose it in the DRA for January 2026, due 2026-02-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
    $ aga books health-mode 2026 --mode current-year
@@ -225,7 +226,7 @@ KSeF: prod · token · NIP 5555555555
 Next steps:
 
 1. Choose the health contribution mode for 2026
-   you chose it in the DRA for January 2026; aga computes no składka zdrowotna in 2026 without it
+   you choose it in the DRA for January 2026, due 2026-02-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
    $ aga books health-mode 2026 --mode current-year
@@ -1050,7 +1051,7 @@ KSeF: prod · token · NIP 5555555555
 Next steps:
 
 1. Choose the health contribution mode for 2026
-   you chose it in your first DRA, for 2026-02; aga computes no składka zdrowotna in 2026 without it
+   you choose it in your first DRA, for 2026-02, due 2026-03-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    $ aga books health-mode 2026 --mode current-year
    Arguments:
@@ -1115,7 +1116,7 @@ KSeF: prod · token · NIP 5555555555
 Next steps:
 
 1. Choose the health contribution mode for 2026
-   you chose it in your first DRA, for 2026-02; aga computes no składka zdrowotna in 2026 without it
+   you choose it in your first DRA, for 2026-02, due 2026-03-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    $ aga books health-mode 2026 --mode current-year
    Arguments:
@@ -1391,7 +1392,7 @@ KSeF: prod · token · NIP 5555555555
 Next steps:
 
 1. Choose the health contribution mode for 2026
-   you chose it in your first DRA, for 2026-05; aga computes no składka zdrowotna in 2026 without it
+   you choose it in your first DRA, for 2026-05, due 2026-06-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    $ aga books health-mode 2026 --mode current-year
    Arguments:
@@ -1457,7 +1458,7 @@ KSeF: prod · token · NIP 5555555555
 Next steps:
 
 1. Choose the health contribution mode for 2026
-   you chose it in your first DRA, for 2026-05; aga computes no składka zdrowotna in 2026 without it
+   you choose it in your first DRA, for 2026-05, due 2026-06-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    $ aga books health-mode 2026 --mode current-year
    Arguments:
@@ -1965,6 +1966,80 @@ Next steps:
 	aga(t, `books period close 2026-09`)
 }
 
+// a ZUS status that runs out with the year: aga next asks for the next one on
+// 1 january, before anything is entered for it, and aga accepts every status
+// it suggests
+func TestE2E_Next_ZUSStatusRunsOut(t *testing.T) {
+	newBooksUser(t)
+	tests := []struct{ name, init, why, types string }{
+		{"small plus", "--zus-type small-plus --revenue 60000 --days 365",
+			"Mały ZUS Plus 2026 does not cover 2027; record the next ZUS status", "full small-plus"},
+		{"preferential", "--zus-type preferential --preferential-since 2025-01",
+			"preferencyjny ZUS from 2025-01 ended after 24 months in 2026-12; record the next ZUS status", "full small-plus"},
+		{"start relief", "--zus-type start-relief --business-start 2026-07-01",
+			"ulga na start ended on 2026-12-31; record the next ZUS status", "full preferential small-plus"},
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			books := func(n int) {
+				t.Setenv("AGA_BOOKS_DIR", filepath.Join(os.Getenv("HOME"), fmt.Sprintf("books-%d-%d", i, n)))
+				t.Setenv("AGA_TODAY", "2026-12-10")
+				start := " --start 2026-12"
+				if strings.Contains(tt.init, "--business-start") {
+					start = ""
+				}
+				aga(t, "books init --nip 5555555555 --health-mode current-year --lang en "+tt.init+start)
+				t.Setenv("AGA_TODAY", "2027-01-01")
+			}
+			books(0)
+			out := aga(t, "next")
+			assert.Contains(t, out, tt.why)
+			assert.Contains(t, out, "$ aga books zus-check --from 2027-01 ")
+			var types []string
+			for _, line := range strings.Split(out, "\n") {
+				cmd, ok := strings.CutPrefix(strings.TrimSpace(line), "$ aga books zus-status ")
+				if !ok {
+					continue
+				}
+				types = append(types, strings.Fields(cmd)[3])
+				books(len(types))
+				aga(t, "books zus-status "+strings.NewReplacer("<amount>", "60000", "<days>", "365").Replace(cmd))
+				assert.NotContains(t, aga(t, "next"), "Record your ZUS status", cmd)
+			}
+			assert.Equal(t, tt.types, strings.Join(types, " "))
+		})
+	}
+}
+
+// the commands of the mały zus plus step run as printed, and it goes away
+func TestE2E_Next_SmallPlusInJanuary(t *testing.T) {
+	newBooksUser(t)
+	t.Setenv("AGA_TODAY", "2026-12-10")
+	aga(t, `books init --nip 5555555555 --start 2026-12 --zus-type full --sickness --ytd-revenue 84000 --health-mode current-year --lang en`)
+	t.Setenv("AGA_TODAY", "2027-01-05")
+	out := aga(t, `next`)
+	assert.Contains(t, out, "If you want Mały ZUS Plus in 2027, register for it in ZUS by 2027-01-31")
+	assert.Contains(t, out, "the 2026 revenue in the books, 84000.00, is within its limit, 120000.00")
+	for _, cmd := range []string{"books zus-check --from 2027-01 --type small-plus", "books zus-status --from 2027-01 --type small-plus --sickness"} {
+		assert.Contains(t, out, "$ aga "+cmd+" ")
+		aga(t, cmd)
+	}
+	assert.NotContains(t, aga(t, `next`), "If you want Mały ZUS Plus")
+}
+
+// december closes in january without the new year's figures or health mode
+func TestE2E_Next_DecemberClosesWithoutTheNewYear(t *testing.T) {
+	newBooksUser(t)
+	t.Setenv("AGA_TODAY", "2026-12-10")
+	aga(t, `books init --nip 5555555555 --start 2026-12 --zus-type full --health-mode current-year --lang en`)
+	t.Setenv("AGA_TODAY", "2027-01-05")
+	out := aga(t, `next`)
+	assert.Contains(t, out, "Choose the health contribution mode for 2027")
+	assert.Less(t, strings.Index(out, "File 2026-12 and close it"), strings.Index(out, "Add the 2027 ZUS parameters"), "december's steps first")
+	aga(t, `books period close 2026-12`)
+	assert.Contains(t, aga(t, `next`), "last closed: 2026-12")
+}
+
 func TestE2E_Next_YearRollover(t *testing.T) {
 	newBooksUser(t)
 
@@ -2000,15 +2075,15 @@ KSeF: prod · token · NIP 5555555555
 
 Next steps:
 
-1. Add the 2027 ZUS parameters
-   no parameters for 2027 (aga books params 2027)
-   aga has no figures for 2027 yet: give the three wages, or update aga
-   $ aga books params 2027 --minimum-wage <amount> --forecast-average-wage <amount> --q4-average-wage <amount>
+1. Choose the health contribution mode for 2027
+   you choose it in the DRA for January 2027, due 2027-02-20; aga computes no składka zdrowotna in 2027 without it
+   current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
+   previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
+   $ aga books health-mode 2027 --mode current-year
+   $ aga books health-mode 2027 --mode previous-year
    Arguments:
-     <YYYY>                   the year
-     --minimum-wage           the minimum wage of the year, in PLN: the Rada Ministrów regulation in Dziennik Ustaw, published by 15 September of the year before
-     --forecast-average-wage  the forecast average wage of the year, in PLN: the budget act; ZUS announces it with the year's contributions
-     --q4-average-wage        the average wage in the enterprise sector including profit payouts in Q4 of the year before, in PLN: the Prezes GUS notice of about 20 January
+     <YYYY>  the year
+     --mode  current-year: by this year's revenue, month by month; previous-year: by last year's revenue for the whole year
 
 2. Record payments when they arrive
    invoice FV/2026/12/001: 5000.00 EUR not paid yet
@@ -2053,6 +2128,18 @@ Next steps:
      --json     print the period/v1 JSON instead of the summary
      --html     show the month's DRA as its form in HTML, recording nothing; what the settings lack is a warning, not a refusal
      --compare  another program's KEDU file of the month, an export from ePłatnik for one: every field that differs is marked on the page with its value, and each document is summed up in the terminal
+
+6. Add the 2027 ZUS parameters
+   no parameters for 2027 (aga books params 2027)
+   aga has no figures for 2027 yet: update aga, or give the three wages
+   the Q4 average wage comes in the Prezes GUS notice after 20 January: wait for it, do not enter an estimate
+   the figures are first needed for the DRA for 2027-01, due 2027-02-20
+   $ aga books params 2027 --minimum-wage <amount> --forecast-average-wage <amount> --q4-average-wage <amount>
+   Arguments:
+     <YYYY>                   the year
+     --minimum-wage           the minimum wage of the year, in PLN: the Rada Ministrów regulation in Dziennik Ustaw, published by 15 September of the year before
+     --forecast-average-wage  the forecast average wage of the year, in PLN: the budget act; ZUS announces it with the year's contributions
+     --q4-average-wage        the average wage in the enterprise sector including profit payouts in Q4 of the year before, in PLN: the Prezes GUS notice of about 20 January
 `, aga(t, `next`))
 	aga(t, `books params 2027 --minimum-wage 4950 --forecast-average-wage 9420 --q4-average-wage 8962`)
 
@@ -2064,7 +2151,7 @@ KSeF: prod · token · NIP 5555555555
 Next steps:
 
 1. Choose the health contribution mode for 2027
-   you chose it in the DRA for January 2027; aga computes no składka zdrowotna in 2027 without it
+   you choose it in the DRA for January 2027, due 2027-02-20; aga computes no składka zdrowotna in 2027 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
    $ aga books health-mode 2027 --mode current-year
@@ -2665,7 +2752,7 @@ Next steps:
      --mode  current-year: by this year's revenue, month by month; previous-year: by last year's revenue for the whole year
 
 2. Choose the health contribution mode for 2026
-   you chose it in the DRA for January 2026; aga computes no składka zdrowotna in 2026 without it
+   you choose it in the DRA for January 2026, due 2026-02-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
    $ aga books health-mode 2026 --mode current-year
@@ -2740,7 +2827,7 @@ Next steps:
      --mode  current-year: by this year's revenue, month by month; previous-year: by last year's revenue for the whole year
 
 2. Choose the health contribution mode for 2026
-   you chose it in the DRA for January 2026; aga computes no składka zdrowotna in 2026 without it
+   you choose it in the DRA for January 2026, due 2026-02-20; aga computes no składka zdrowotna in 2026 without it
    current-year: each month by this year's revenue less social contributions, rising as thresholds are crossed
    previous-year: the whole year by last year's revenue less social contributions; only if you ran the business all last year
    $ aga books health-mode 2026 --mode current-year
@@ -3396,7 +3483,7 @@ KSeF: prod · token · NIP 5555555555
 Następne kroki:
 
 1. Wybierz tryb składki zdrowotnej na 2026
-   wybrałeś go w DRA za styczeń 2026; bez niego aga nie liczy składki zdrowotnej w 2026
+   wybierasz go w DRA za styczeń 2026, z terminem 2026-02-20; bez niego aga nie liczy składki zdrowotnej w 2026
    current-year: każdy miesiąc według tegorocznego przychodu pomniejszonego o składki społeczne, wyżej po przekroczeniu progu
    previous-year: cały rok według przychodu z poprzedniego roku pomniejszonego o składki społeczne; tylko przy działalności przez cały poprzedni rok
    $ aga books health-mode 2026 --mode current-year
