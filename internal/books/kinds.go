@@ -101,6 +101,13 @@ const (
 	// KindClosedZUSChanged is the problem of a closed month whose expected ZUS DRA
 	// no longer matches its snapshot
 	KindClosedZUSChanged = "closed_zus_changed"
+	// KindClosedPPEDeductions is the problem of a closed month whose ZUS
+	// deductions, social or health paid in it, no longer match its PPE
+	KindClosedPPEDeductions = "closed_ppe_deductions_changed"
+	// KindClosedPPECarry is the problem of a closed month whose deductions
+	// carried in, from the month before or the opening, no longer match its
+	// PPE
+	KindClosedPPECarry = "closed_ppe_carry_changed"
 	// KindVATStatusInvalid is a VAT status record the other records or the
 	// books contradict: a change without a cause, a return too early
 	KindVATStatusInvalid = "vat_status_invalid"
@@ -187,6 +194,8 @@ var touchesJPKV7M = map[string]bool{
 	KindZUSUnderpaid:           false,
 	KindZUSHolidayNotAllowed:   false,
 	KindClosedZUSChanged:       false,
+	KindClosedPPEDeductions:    false,
+	KindClosedPPECarry:         false,
 	KindVATDeductionLost:       false,
 	KindVATRegistrationDiffers: false,
 	KindVATStatusGTU12:         false,
@@ -236,6 +245,8 @@ var touchesVATUE = map[string]bool{
 	KindZUSUnderpaid:           false,
 	KindZUSHolidayNotAllowed:   false,
 	KindClosedZUSChanged:       false,
+	KindClosedPPEDeductions:    false,
+	KindClosedPPECarry:         false,
 	KindVATStatusInvalid:       false,
 	KindVATStatusQuarter:       false,
 	KindVATStatusMismatch:      false,
@@ -338,7 +349,10 @@ func (l *Ledger) JPKV7MBlockers(m Month) []string {
 // DRA of a month they feed (see ZUSDRABlockers): broken or missing inputs,
 // the ZUS status, the health parameters and mode, and the revenue the health
 // bracket and a Mały ZUS Plus base are computed from. Payments, VAT and
-// refunds never change a DRA; closed_zus_changed is the korekta itself. The FX
+// refunds never change a DRA; closed_zus_changed is the korekta itself, and
+// closed_ppe_deductions_changed and closed_ppe_carry_changed are the PPE's: a
+// ZUS payment that moves a DRA
+// raises closed_zus_changed by itself. The FX
 // kinds do not count, because a sale whose PLN revenue is missing is checked
 // by itself, and a missing rate of a purchase must not block; a stored rate
 // that is not stored yet or stale changes revenue, so those two count.
@@ -377,6 +391,8 @@ var touchesZUSDRA = map[string]bool{
 	KindNegativeRateRevenue:    false,
 	KindZUSUnderpaid:           false,
 	KindClosedZUSChanged:       false,
+	KindClosedPPEDeductions:    false,
+	KindClosedPPECarry:         false,
 	KindVATStatusInvalid:       false,
 	KindVATStatusQuarter:       false,
 	KindVATStatusMismatch:      false,
@@ -494,6 +510,8 @@ var touchesVAT9M = map[string]bool{
 	KindZUSUnderpaid:           false,
 	KindZUSHolidayNotAllowed:   false,
 	KindClosedZUSChanged:       false,
+	KindClosedPPEDeductions:    false,
+	KindClosedPPECarry:         false,
 	KindVATDeductionLost:       false,
 	KindVATStatusCarry:         false,
 	KindVATStatusPending:       false,

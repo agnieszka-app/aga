@@ -146,7 +146,9 @@ func TestPolishBuyerInAnotherCurrency_StillRefused(t *testing.T) {
 			r := newTestBooks(t)
 			_, err := runImport(t, r, "", writeInvoice(t, usdDomesticJSON()), "--yes")
 			require.NoError(t, err)
-			require.NoError(t, runPay(t, r, "FV/2026/10/007", "--date", "2026-11-05", "--amount", "4920", "--currency", "PLN"))
+			// books pay refuses it, so the file is written by hand
+			rewritePayment(t, r, books.Payment{Schema: books.SchemaPayment, Invoice: "FV/2026/10/007", Date: books.NewDate(2026, 11, 5),
+				Amount: books.NewMoney(decimal.RequireFromString("4920")), Currency: "PLN", Seq: 1})
 			state, err := loadBooks(r)
 			require.NoError(t, err)
 			return problemsText(state.ledger.Problems)

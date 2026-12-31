@@ -2056,7 +2056,7 @@ func TestE2E_BooksZUSDRA(t *testing.T) {
 	// a holiday ZUS granted after the close: the korekta 02 with its RCAs
 	t.Setenv("AGA_TODAY", "2026-10-25")
 	run("", "books", "zus-holiday", "2026-09", "--sickness", "exempt", "--reason", "ZUS granted it after the DRA was filed")
-	want("aga next after the holiday", run("", "next"), "aga books zus-dra 2026-09 --validate   # the DRA korekta to file", `aga books period amend YYYY-MM --reason "DRA korekta filed"`)
+	want("aga next after the holiday", run("", "next"), "aga books zus-dra 2026-09 --validate   # the DRA korekta to file", `aga books period amend 2026-09 --reason "DRA korekta filed"`)
 	want("the korekta", run("", "books", "zus-dra", "2026-09", "--validate"),
 		"  zus/2026/ZUS_DRA_2026-09.v2.xml: DRA 02 09 2026, 2 RCA (wakacje składkowe); to pay ", "social 0.00", "Fundusz Pracy 0.00",
 		`  after filing it: aga books period amend 2026-09 --reason "DRA korekta filed"`)

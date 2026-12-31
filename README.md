@@ -184,12 +184,14 @@ aga books import invoice.json --item-rate 2=8.5 # an item at another ryczałt ra
 aga books set-rate FV/2026/09/001 --rate 8.5 --reason "rental"   # change an invoice's rate later
 aga books fx-fetch                              # NBP rates
 aga books pay FV/2026/09/001 --date 2026-10-14 --amount 5000
+aga books unpay FV/2026/09/001 --date 2026-10-14 --reason "wrong date"   # take a payment recorded wrong out, then pay again
 aga books buyer-status FV/2026/10/007           # a Polish buyer's VAT status for its service end (the cash method's 180 days)
 aga books import-purchase acme.json             # a service bought from abroad (import usług)
 aga books import-purchase paragon.json          # a Polish invoice not in KSeF, such as a paragon z NIP (VAT deducted)
 aga books vat-refund 2026-11 --amount 3000      # ask for part of the VAT surplus to be refunded
 aga books params 2027 --minimum-wage 4950 --forecast-average-wage 10000 --q4-average-wage 9700   # a year's ZUS figures aga does not ship yet
 aga books zus-paid --date 2026-10-18 --for 2026-10 --social 1788.29 --health 498.35
+aga books unpay --zus --date 2026-10-18 --reason "mistyped"   # a ZUS payment recorded wrong; --for when the day has several
 aga books zus-check                             # which ZUS statuses can be recorded, and from when
 aga books pit-method 2026 --method cash         # kasowy PIT from 2026: revenue when paid
 aga books zus-status --from 2027-01 --type small-plus   # ulga na start, preferential, Mały ZUS Plus, full

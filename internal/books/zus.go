@@ -370,7 +370,7 @@ func (l *Ledger) zusPaymentProblems(m Month, z ZUSMonth, probs []Problem) []Prob
 		return nil
 	}
 	return []Problem{newProblem(KindZUSUnderpaid, i18n.M("ZUS %s", m), m.String(),
-		i18n.M("recorded %s: pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for %s --as-expected) or fix the recorded payment", short, m))}
+		i18n.M("recorded %s: pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for %s --as-expected), or take a payment recorded wrong out (aga books unpay --zus --date YYYY-MM-DD --for %s --reason …) and record it again", short, m, m))}
 }
 
 // ZUSRest returns what is still to pay for month m's DRA, part by part:

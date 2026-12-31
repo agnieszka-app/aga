@@ -396,7 +396,7 @@ type closedKorekty struct {
 // closedKorektyOf works out the commands of the korekty the problems need
 func (l *Ledger) closedKorektyOf(probs []Problem) closedKorekty {
 	k := closedKorekty{dra: l.zusDRAKorekty(probs)}
-	for _, m := range l.closedZUSMonths(probs) {
+	for _, m := range closedZUSMonths(probs) {
 		if o, ok := l.HolidayOverpaid(m); ok {
 			k.overpaid = append(k.overpaid, o.Line())
 		}
@@ -463,6 +463,44 @@ func (l *Ledger) firstJPKCommand(m Month) string {
 	return fmt.Sprintf("aga books jpk-v7m %s --validate   # %s", m, i18n.Sprintf("the first %s of %s", "JPK_V7M", m))
 }
 
+// closedZUSAmends are the amends of the closed months whose DRA or PPE needs
+// a korekta, each with its month: earliest first, as the deductions carry
+// from month to month, and one for a month that needs both
+func closedZUSAmends(probs []Problem) []string {
+	dra, ppe := map[Month]bool{}, map[Month]bool{}
+	var months []Month
+	for _, m := range closedZUSMonths(probs) {
+		dra[m] = true
+		months = append(months, m)
+	}
+	for _, p := range probs {
+		if p.Kind != KindClosedPPEDeductions && p.Kind != KindClosedPPECarry {
+			continue
+		}
+		m, err := ParseMonth(p.KorektaOf)
+		if err != nil || ppe[m] {
+			continue
+		}
+		ppe[m] = true
+		if !dra[m] {
+			months = append(months, m)
+		}
+	}
+	slices.SortFunc(months, Month.Compare)
+	var out []string
+	for _, m := range months {
+		reason := i18n.T("DRA korekta filed")
+		switch {
+		case dra[m] && ppe[m]:
+			reason = i18n.T("DRA korekta and korekta of PPE filed")
+		case ppe[m]:
+			reason = i18n.T("korekta of PPE filed")
+		}
+		out = append(out, fmt.Sprintf(`aga books period amend %s --reason "%s"`, m, reason))
+	}
+	return out
+}
+
 // fixInputsStep collects the problems no other step deals with; k are the
 // commands of the korekty of closed months they need
 func fixInputsStep(probs []Problem, writesJPK bool, k closedKorekty) (Step, bool) {
@@ -486,7 +524,9 @@ func fixInputsStep(probs []Problem, writesJPK bool, k closedKorekty) (Step, bool
 	if kinds[KindClosedZUSChanged] {
 		s.Why = append(s.Why, k.overpaid...)
 		s.Commands = append(s.Commands, k.dra...)
-		s.Commands = append(s.Commands, fmt.Sprintf(`aga books period amend %s --reason "%s"`, i18n.T("YYYY-MM"), i18n.T("DRA korekta filed")))
+	}
+	if kinds[KindClosedZUSChanged] || kinds[KindClosedPPEDeductions] || kinds[KindClosedPPECarry] {
+		s.Commands = append(s.Commands, closedZUSAmends(probs)...)
 	}
 	if kinds[KindClosedVATChanged] && k.jpk != "" {
 		// the commands are literal, so aga next can explain their arguments
@@ -1464,7 +1504,7 @@ func (l *Ledger) zusDRANotes(m Month) (why, commands []string) {
 // the month's DRA was filed outside aga
 func (l *Ledger) zusDRAKorekty(probs []Problem) []string {
 	var out []string
-	for _, m := range l.closedZUSMonths(probs) {
+	for _, m := range closedZUSMonths(probs) {
 		if !l.writesZUSDRA(m) {
 			continue
 		}
@@ -1481,7 +1521,7 @@ func (l *Ledger) zusDRAKorekty(probs []Problem) []string {
 
 // closedZUSMonths returns the closed months whose ZUS figures changed
 // (closed_zus_changed), each once, in the problems' order
-func (l *Ledger) closedZUSMonths(probs []Problem) []Month {
+func closedZUSMonths(probs []Problem) []Month {
 	var out []Month
 	seen := map[Month]bool{}
 	for _, p := range probs {

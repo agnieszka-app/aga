@@ -780,6 +780,9 @@ type ZUSPayment struct {
 	LabourFund Money  `json:"labour_fund"`
 	Health     Money  `json:"health"`
 	Credit     bool   `json:"credit,omitempty"`
+	// Path is the file the record was loaded from, so a command can take
+	// that file out; never written
+	Path string `json:"-"`
 }
 
 func (ZUSPayment) schemaName() string { return SchemaZUSPayment }

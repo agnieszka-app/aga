@@ -147,7 +147,7 @@ func TestBooksPay_NoFXDifference(t *testing.T) {
 	assert.EqualError(t, runPay(t, r, "FV/2026/09/001", "--date", "2026-10-06", "--amount", "1", "--no-fx-difference", "--reason", "x"),
 		"invoice FV/2026/09/001 is paid in full: the payment has no exchange difference")
 	assert.EqualError(t, runPay(t, r, "FV/2026/09/001", "--date", "2026-10-06", "--amount", "1", "--currency", "USD", "--no-fx-difference", "--reason", "x"),
-		"--no-fx-difference is only for a sale invoice in a foreign currency")
+		"invoice FV/2026/09/001 is in EUR: record the payment in EUR")
 
 	_, err = runImport(t, r, "", writeInvoice(t, strings.Replace(invoiceJSON("FV/2026/09/002", "2026-09-30", "100.00"), `"EUR"`, `"PLN"`, 1)), "--yes")
 	require.NoError(t, err)

@@ -678,7 +678,7 @@ func TestBooksInputCommands(t *testing.T) {
 	zus := &booksZUSPaidOptions{}
 	parseOpts(t, zus, "--date", "2026-10-18", "--for", "2026-10", "--social", "1788.29", "--labour-fund", "138.47", "--health", "483.95")
 	require.NoError(t, zus.run(ctx, r, s))
-	assert.ErrorContains(t, zus.run(ctx, r, s), "a ZUS payment on 2026-10-18 is already recorded")
+	assert.ErrorContains(t, zus.run(ctx, r, s), "a ZUS payment for 2026-10 on 2026-10-18 is already recorded")
 
 	correct := &booksCorrectOptions{invoice: "FV/2026/09/001"}
 	parseOpts(t, correct, "--period", "2026-09", "--target", "original", "--reason", "x")
@@ -1306,8 +1306,12 @@ func TestBooksZUSPaid_AsExpected(t *testing.T) {
 	assert.EqualError(t, err, "--as-expected cannot be combined with --social, --labour-fund or --health")
 	_, err = run("--date", "2026-11-17", "--for", "2027-01", "--as-expected")
 	assert.ErrorContains(t, err, "cannot record 2027-01 as expected: no parameters for 2027")
+	_, err = run("--date", "2026-11-15", "--for", "2026-10", "--as-expected")
+	assert.ErrorContains(t, err, "a ZUS payment for 2026-10 on 2026-11-15 is already recorded; if you paid again that day")
+	// another month the same day: a record of its own
 	_, err = run("--date", "2026-11-15", "--for", "2026-11", "--as-expected")
-	assert.ErrorContains(t, err, "a ZUS payment on 2026-11-15 is already recorded")
+	require.NoError(t, err)
+	assert.True(t, r.Exists("inputs/zus/2026/2026-11-15_2026-11.json"))
 }
 
 func TestBooksPeriodClose_ZUSPaymentWarnings(t *testing.T) {

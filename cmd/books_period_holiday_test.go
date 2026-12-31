@@ -133,8 +133,8 @@ func TestBooksZUSPaid_Credit(t *testing.T) {
 	assert.Contains(t, out, "recorded for 2026-09: social 1188.29, Fundusz Pracy 138.47, health "+health+"\n")
 	assert.True(t, r.Exists(books.ZUSPath(books.NewDate(2026, 10, 5))))
 
-	_, err = runZUSPaid(t, r, "--date", "2026-10-05", "--for", "2026-10", "--credit", "--social", "1.00")
-	assert.EqualError(t, err, "a ZUS credit on 2026-10-05 is already recorded (edit inputs/zus/2026/2026-10-05.credit.json and run books replay)")
+	_, err = runZUSPaid(t, r, "--date", "2026-10-05", "--for", "2026-09", "--credit", "--social", "1.00")
+	assert.EqualError(t, err, "a ZUS credit for 2026-09 on 2026-10-05 is already recorded; if ZUS settled more that day, take it out (aga books unpay --zus --credit --date 2026-10-05 --for 2026-09 --reason …) and record the sum")
 
 	// exactly the rest of the room, then nothing left
 	_, err = runZUSPaid(t, r, "--date", "2026-10-06", "--for", "2026-10", "--credit", "--social", "400.00")

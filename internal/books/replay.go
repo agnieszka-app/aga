@@ -374,6 +374,7 @@ func Replay(in Inputs, loadProblems []Problem, closed []Closed) *Ledger {
 	l.previousYearCheck()
 	l.healthDeclaredCheck()
 	l.checkClosedZUS()
+	l.checkClosedPPE()
 	l.rescopeProblems()
 	l.Problems = sortProblems(l.Problems)
 	return l
@@ -997,9 +998,20 @@ func sortedZUSStatuses(list []ZUSStatus) []ZUSStatus {
 	return out
 }
 
+// sortedZUS orders ZUS records by date; within a day a credit comes before a
+// payment, as their files are named, and then the month each is for
 func sortedZUS(list []ZUSPayment) []ZUSPayment {
 	out := append([]ZUSPayment(nil), list...)
-	sort.Slice(out, func(i, j int) bool { return out[i].Date.Before(out[j].Date) })
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		switch {
+		case a.Date != b.Date:
+			return a.Date.Before(b.Date)
+		case a.Credit != b.Credit:
+			return a.Credit
+		}
+		return a.ForMonth.Before(b.ForMonth)
+	})
 	return out
 }
 

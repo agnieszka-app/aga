@@ -125,6 +125,18 @@ func ZUSCreditPath(date Date) string {
 	return fmt.Sprintf("inputs/zus/%d/%s.credit.json", date.Time().Year(), date)
 }
 
+// ZUSPathFor returns the path of a further ZUS payment made on date, for
+// another month than the date's first record: the month is in its name
+func ZUSPathFor(date Date, forMonth Month) string {
+	return fmt.Sprintf("inputs/zus/%d/%s_%s.json", date.Time().Year(), date, forMonth)
+}
+
+// ZUSCreditPathFor returns the path of a further credit ZUS applied on date,
+// for another month than the date's first credit
+func ZUSCreditPathFor(date Date, forMonth Month) string {
+	return fmt.Sprintf("inputs/zus/%d/%s_%s.credit.json", date.Time().Year(), date, forMonth)
+}
+
 // ZUSStatusPath returns the path of the ZUS status record starting in from
 func ZUSStatusPath(from Month) string { return fmt.Sprintf("inputs/zus-status/%s.json", from) }
 
@@ -389,6 +401,7 @@ func (in *Inputs) add(p string, data []byte, metas map[string]ImportMeta, rates 
 			return err
 		}
 		collect(z.Validate())
+		z.Path = p
 		in.ZUS = append(in.ZUS, z)
 	case top == "zus-status":
 		z, err := Decode[ZUSStatus](data)

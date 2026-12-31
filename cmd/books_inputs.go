@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/agnieszka-app/aga/internal/books"
@@ -300,7 +301,10 @@ The number is looked up in sales and purchases. When both have it, add --sale
 or --purchase; when two suppliers used it, add --supplier. A purchase whose
 document lists its payments cannot be paid here. For a Polish invoice, a sale
 or a purchase, the amount is gross; for a purchase it matters under the cash
-method, when VAT is deducted as paid.`,
+method, when VAT is deducted as paid.
+
+A payment recorded wrong is taken out with aga books unpay, then recorded
+again.`,
 		Example: `  aga books pay FV/2026/09/001 --date 2026-10-14 --amount 5000
   aga books pay FV/2026/10/008 --date 2026-11-12 --vat-pln 979.04
   aga books pay IE-5501 --purchase --supplier "Cloud Ireland Ltd" --date 2026-10-05 --amount 20`,
@@ -377,13 +381,16 @@ func (o *booksPayOptions) run(ctx context.Context, r *repo.Repo, s ioStreams) er
 	case len(purchases) == 1 && o.vatPLN != "":
 		return i18n.Errorf("--vat-pln is for a Polish sale invoice in another currency than PLN")
 	case len(purchases) == 1:
-		return o.payPurchase(ctx, r, s, purchases[0], date, amount)
+		return o.payPurchase(ctx, r, s, state, purchases[0], date, amount)
 	case !isSale:
 		return i18n.Errorf("invoice %s is not in the books", o.invoice)
 	}
-	currency := o.currency
+	currency := strings.ToUpper(strings.TrimSpace(o.currency))
 	if currency == "" {
 		currency = sale.Invoice.Currency
+	}
+	if o.vatPLN == "" && currency != sale.Invoice.Currency {
+		return i18n.Errorf("invoice %s is in %s: record the payment in %s", o.invoice, sale.Invoice.Currency, sale.Invoice.Currency)
 	}
 	part := ""
 	if o.vatPLN != "" {
@@ -396,10 +403,8 @@ func (o *booksPayOptions) run(ctx context.Context, r *repo.Repo, s ioStreams) er
 		return err
 	}
 
-	seq := 1
-	for r.Exists(books.PaymentPath(date, o.invoice, seq)) {
-		seq++
-	}
+	seq := nextPaymentSeq(r, state.inputs, date, func(seq int) string { return books.PaymentPath(date, o.invoice, seq) },
+		func(p books.Payment) bool { return !p.ForPurchase() && p.Invoice == o.invoice })
 	doc := books.Payment{Schema: books.SchemaPayment, Invoice: o.invoice, Date: date,
 		Amount: books.NewMoney(amount), Currency: currency, Seq: seq, Part: part}
 	subject := commitf("pay %s %s %s on %s", o.invoice, doc.Amount.StringFixed(2), currency, date)
@@ -407,13 +412,13 @@ func (o *booksPayOptions) run(ctx context.Context, r *repo.Repo, s ioStreams) er
 		subject = commitf("pay %s %s PLN of its VAT on %s", o.invoice, doc.Amount.StringFixed(2), date)
 	}
 	if o.noFX {
-		if err := o.checkNoFX(state, sale, date, currency, amount); err != nil {
+		if err := o.checkNoFX(state, sale, date, amount); err != nil {
 			return err
 		}
 		doc.FXDifference = &books.PaymentFXDifference{SetBy: books.SetByUser, Reason: o.reason}
 	}
 
-	return recordBooksChange(ctx, r, s, booksChange{
+	err = recordBooksChange(ctx, r, s, booksChange{
 		subject: subject,
 		reason:  o.reason,
 		write: func() error {
@@ -424,6 +429,10 @@ func (o *booksPayOptions) run(ctx context.Context, r *repo.Repo, s ioStreams) er
 			return err
 		},
 	})
+	if err != nil {
+		return err
+	}
+	return printClosedWithoutRate(r, s, date, currency)
 }
 
 // checkVATPLN refuses --vat-pln on any sale but a Polish one in another
@@ -452,9 +461,9 @@ func kasowyNoFXError(invoice string) error {
 
 // checkNoFX refuses --no-fx-difference for a payment that would have no
 // exchange difference anyway
-func (o *booksPayOptions) checkNoFX(state *booksState, sale books.StoredSale, date books.Date, currency string, amount decimal.Decimal) error {
+func (o *booksPayOptions) checkNoFX(state *booksState, sale books.StoredSale, date books.Date, amount decimal.Decimal) error {
 	inv := sale.Invoice
-	if inv.Currency == "PLN" || currency != inv.Currency {
+	if inv.Currency == "PLN" {
 		return i18n.Errorf("--no-fx-difference is only for a sale invoice in a foreign currency")
 	}
 	if op := state.inputs.Opening; op != nil && date.Month().Before(op.Start) {
@@ -478,26 +487,69 @@ func (o *booksPayOptions) checkNoFX(state *booksState, sale books.StoredSale, da
 }
 
 // payPurchase records a payment for a purchase
-func (o *booksPayOptions) payPurchase(ctx context.Context, r *repo.Repo, s ioStreams, p storedPurchase, date books.Date, amount decimal.Decimal) error {
+func (o *booksPayOptions) payPurchase(ctx context.Context, r *repo.Repo, s ioStreams, state *booksState, p storedPurchase, date books.Date, amount decimal.Decimal) error {
 	if p.onDocument {
 		return i18n.Errorf("purchase %s from %s lists its payments on the document; re-import it with --replace to change them", p.number, p.supplier)
 	}
-	currency := o.currency
+	currency := strings.ToUpper(strings.TrimSpace(o.currency))
 	if currency == "" {
 		currency = p.currency
 	}
-	seq := 1
-	for r.Exists(books.PurchasePaymentPath(date, p.id, seq)) {
-		seq++
+	if currency != p.currency {
+		return i18n.Errorf("purchase %s from %s is in %s: record the payment in %s", p.number, p.supplier, p.currency, p.currency)
 	}
+	seq := nextPaymentSeq(r, state.inputs, date, func(seq int) string { return books.PurchasePaymentPath(date, p.id, seq) },
+		func(pay books.Payment) bool {
+			return pay.ForPurchase() && books.PurchaseID(pay.Supplier, pay.Invoice) == p.id
+		})
 	doc := books.Payment{Schema: books.SchemaPayment, Invoice: p.number, Date: date, Amount: books.NewMoney(amount),
 		Currency: currency, Seq: seq, Document: books.DocumentPurchase, Supplier: books.Slug(p.supplier)}
-	return recordBooksChange(ctx, r, s, booksChange{
+	err := recordBooksChange(ctx, r, s, booksChange{
 		subject: commitf("pay purchase %s %s %s on %s", p.id, doc.Amount.StringFixed(2), currency, date),
 		write: func() error {
 			return writeDocument(r, books.PurchasePaymentPath(date, p.id, seq), doc, doc.Validate())
 		},
 	})
+	if err != nil {
+		return err
+	}
+	return printClosedWithoutRate(r, s, date, currency)
+}
+
+// printClosedWithoutRate says when a payment lands in a closed month and needs
+// a rate the books do not have yet: until it is fetched, aga cannot say what
+// the payment changes there (the problems after the commit do, once it is)
+func printClosedWithoutRate(r *repo.Repo, s ioStreams, date books.Date, currency string) error {
+	if currency == "PLN" {
+		return nil
+	}
+	state, err := loadBooks(r)
+	if err != nil {
+		return err
+	}
+	if !state.ledger.IsClosed(date.Month()) || !slices.Contains(state.ledger.NeededFXDates()[currency], date) ||
+		books.RateSettled(state.inputs.FX, currency, date) {
+		return nil
+	}
+	i18n.Fprintf(s.out, "%s is closed: fetch the rate (aga books fx-fetch), then aga says what this payment changes there; a wrong date is taken back with aga books unpay.\n", date.Month())
+	return nil
+}
+
+// nextPaymentSeq is the seq of a new payment on date: after the highest the
+// day has, so a payment recorded again after an unpay sorts after the others
+// (the order within a day decides which part settles the invoice)
+func nextPaymentSeq(r *repo.Repo, in books.Inputs, date books.Date, path func(int) string, same func(books.Payment) bool) int {
+	seq := 0
+	for _, p := range in.Payments {
+		if p.Date == date && same(p) && p.Seq > seq {
+			seq = p.Seq
+		}
+	}
+	seq++
+	for r.Exists(path(seq)) {
+		seq++
+	}
+	return seq
 }
 
 // --- books zus-paid ---
@@ -530,7 +582,10 @@ With --credit you record a part ZUS settled from an overpayment, as your eZUS
 balance shows it: --date is the day ZUS applied it, the amounts per part as ZUS
 settled them. It counts towards the month's dues, but nothing was paid, so it
 lowers neither the PPE nor the revenue the health contribution follows. It
-cannot exceed the overpayments the books show, less the credits recorded.`,
+cannot exceed the overpayments the books show, less the credits recorded.
+
+A ZUS payment recorded wrong is taken out with aga books unpay --zus, then
+recorded again.`,
 		Example: `  aga books zus-paid --date 2026-10-18 --for 2026-10 --as-expected
   aga books zus-paid --date 2026-10-18 --for 2026-10 --social 1788.29 --labour-fund 138.47 --health 806.58
   aga books zus-paid --date 2026-11-20 --for 2026-11 --credit --social 1000.00 --labour-fund 0.00 --health 0.00`,
@@ -562,18 +617,12 @@ func (o *booksZUSPaidOptions) run(ctx context.Context, r *repo.Repo, s ioStreams
 	if err != nil {
 		return err
 	}
-	path := books.ZUSPath(date)
-	if o.credit {
-		path = books.ZUSCreditPath(date)
-		if o.asExpected {
-			return i18n.Errorf("--credit records what ZUS settled, as your eZUS balance shows it: give the amounts; --as-expected records the cash rest after it")
-		}
+	if o.credit && o.asExpected {
+		return i18n.Errorf("--credit records what ZUS settled, as your eZUS balance shows it: give the amounts; --as-expected records the cash rest after it")
 	}
-	if r.Exists(path) {
-		if o.credit {
-			return i18n.Errorf("a ZUS credit on %s is already recorded (edit %s and run books replay)", date, path)
-		}
-		return i18n.Errorf("a ZUS payment on %s is already recorded (edit %s and run books replay)", date, path)
+	path, err := o.path(r, date, forMonth)
+	if err != nil {
+		return err
 	}
 	doc := books.ZUSPayment{Schema: books.SchemaZUSPayment, Date: date, ForMonth: forMonth, Credit: o.credit}
 	if o.asExpected {
@@ -610,6 +659,35 @@ func (o *booksZUSPaidOptions) run(ctx context.Context, r *repo.Repo, s ioStreams
 		subject: subject,
 		write:   func() error { return writeDocument(r, path, doc, doc.Validate()) },
 	})
+}
+
+// path is where a new ZUS record of date for forMonth goes: the date's
+// first record keeps the date's name, a further one for another month has the
+// month in its name. One date, month and kind twice is refused: the records
+// loaded are the judge, whatever their files are named.
+func (o *booksZUSPaidOptions) path(r *repo.Repo, date books.Date, forMonth books.Month) (string, error) {
+	state, err := loadBooks(r)
+	if err != nil {
+		return "", err
+	}
+	for _, z := range state.inputs.ZUS {
+		if z.Date == date && z.ForMonth == forMonth && z.Credit == o.credit {
+			if o.credit {
+				return "", i18n.Errorf("a ZUS credit for %s on %s is already recorded; if ZUS settled more that day, take it out (aga books unpay --zus --credit --date %s --for %s --reason …) and record the sum", forMonth, date, date, forMonth)
+			}
+			return "", i18n.Errorf("a ZUS payment for %s on %s is already recorded; if you paid again that day, take it out (aga books unpay --zus --date %s --for %s --reason …) and record the sum", forMonth, date, date, forMonth)
+		}
+	}
+	first, further := books.ZUSPath(date), books.ZUSPathFor(date, forMonth)
+	if o.credit {
+		first, further = books.ZUSCreditPath(date), books.ZUSCreditPathFor(date, forMonth)
+	}
+	for _, p := range []string{first, further} {
+		if !r.Exists(p) {
+			return p, nil
+		}
+	}
+	return "", i18n.Errorf("%s already exists", further)
 }
 
 // restOfDRA fills doc with what is still to pay of the month's expected DRA
@@ -795,5 +873,5 @@ func (o *booksAdjustOptions) run(ctx context.Context, r *repo.Repo, s ioStreams)
 }
 
 func init() {
-	booksCmd.AddCommand(newBooksSetKSeFCmd(), newBooksSetEnteredCmd(), newBooksSetRateCmd(), newBooksPayCmd(), newBooksZUSPaidCmd(), newBooksCorrectCmd(), newBooksAdjustCmd(), newBooksSetFXCmd())
+	booksCmd.AddCommand(newBooksSetKSeFCmd(), newBooksSetEnteredCmd(), newBooksSetRateCmd(), newBooksPayCmd(), newBooksUnpayCmd(), newBooksZUSPaidCmd(), newBooksCorrectCmd(), newBooksAdjustCmd(), newBooksSetFXCmd())
 }

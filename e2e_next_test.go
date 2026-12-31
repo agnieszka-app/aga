@@ -1906,7 +1906,7 @@ Next steps:
      --health       health contribution paid (składka zdrowotna)
 
 3. Pay the rest of ZUS for 2026-09 and record it
-   recorded health 432.54 of 498.35 (65.81 short): pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for 2026-09 --as-expected) or fix the recorded payment
+   recorded health 432.54 of 498.35 (65.81 short): pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for 2026-09 --as-expected), or take a payment recorded wrong out (aga books unpay --zus --date YYYY-MM-DD --for 2026-09 --reason …) and record it again
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-09 --as-expected
    $ aga books zus-paid --date YYYY-MM-DD --for 2026-09 --social 0.00 --labour-fund 0.00 --health 65.81   # if you paid other amounts
    Arguments:

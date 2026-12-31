@@ -185,6 +185,12 @@ func (l *Ledger) Amend(m Month, reason string) (PeriodExport, error) {
 	if l.closedZUSChanged(*closed) {
 		changed = true
 	}
+	if _, ok := l.closedPPEDeductionsChanged(*closed); ok {
+		changed = true
+	}
+	if _, ok := l.closedPPECarryChanged(*closed); ok {
+		changed = true
+	}
 	purchaseKorekty := l.purchaseKorekty(m, reason)
 	kindKorekty := l.kindKorekty(m, reason)
 	if len(purchaseKorekty) > 0 || len(kindKorekty) > 0 {
@@ -207,6 +213,9 @@ func (l *Ledger) Amend(m Month, reason string) (PeriodExport, error) {
 	}
 	if earlier, ok := l.unresolvedVATBefore(m); ok {
 		return PeriodExport{}, i18n.Errorf("%s changed too, and VAT carries from month to month: amend %s first", earlier, earlier)
+	}
+	if earlier, ok := l.unresolvedPPEBefore(m); ok {
+		return PeriodExport{}, i18n.Errorf("%s changed too, and the deductions carry from month to month: amend %s first", earlier, earlier)
 	}
 	for _, p := range l.Problems {
 		if p.Kind == KindVATRefundExceeds && p.Period == m.String() {
@@ -257,7 +266,10 @@ func (l *Ledger) Amend(m Month, reason string) (PeriodExport, error) {
 		e.VAT9M = &zero
 	}
 	// the amend resolves them
-	e.Problems = blocking(withoutKind(withoutKind(withoutKind(e.Problems, KindClosedZUSChanged), KindClosedVATChanged), KindVATStatusSide))
+	for _, kind := range []string{KindClosedZUSChanged, KindClosedVATChanged, KindVATStatusSide, KindClosedPPEDeductions, KindClosedPPECarry} {
+		e.Problems = withoutKind(e.Problems, kind)
+	}
+	e.Problems = blocking(e.Problems)
 	e.Status = StatusClosed
 	e.Version = closed.Version + 1
 	e.AmendReason = reason

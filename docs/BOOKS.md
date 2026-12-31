@@ -54,6 +54,7 @@ inputs/                                   source of truth; the only thing you or
   payments/2026/2026-10-14_FV-2026-09-001_01.json   payment/v1, with its stored exchange difference
   payments/2026/purchases/2026-10-05_cloud-ireland-ltd--IE-5501_01.json   payment/v1 for a purchase
   zus/2026/2026-10-18.json                zus-payment/v1
+  zus/2026/2026-10-18_2026-09.json        zus-payment/v1, a further one of that day, for another month
   zus/2027/2027-03-08.credit.json         zus-payment/v1 with "credit": true (a part ZUS settled from an overpayment)
   fx/nbp/EUR/2026-09-29_2026-09-29.json   fx-rates/v1 (the rate used for a date, and the days after it without a table)
   corrections/2026-11-03_FV-2026-09-001_2026-09.json correction/v1
@@ -859,11 +860,12 @@ in the PPE of the month you paid it and in the health bracket of that year, so a
 recorded on the 20th would lower the wrong month.
 
 A recorded payment that falls short of the expected DRA in any part (`zus_underpaid`) blocks
-closing its month: pay and record the rest, or fix the recorded payment if it was mistyped. A
-month with nothing recorded is not paid yet: `period close` closes it and warns, as it warns
-about an overpaid part. Closed months are not checked, so arrears paid after a close are just
-payments. Existing books with a short open month get the problem on the next `books replay`,
-which also refreshes the derived files `books verify` compares.
+closing its month: pay and record the rest, or take a payment recorded wrong out with
+`aga books unpay --zus` and record it again. A month with nothing recorded is not paid yet:
+`period close` closes it and warns, as it warns about an overpaid part. Closed months are not
+checked, so arrears paid after a close are just payments. Existing books with a short open month
+get the problem on the next `books replay`, which also refreshes the derived files `books
+verify` compares.
 
 **A credit from an overpayment.** When ZUS settled part of a month's contributions from an
 overpayment (a holiday granted late, or any month paid beyond its DRA), record that part with
@@ -886,6 +888,28 @@ already recorded; it checks that once, when you record it, so a holiday cancelle
 credit as it is. `period show` names the month's credits, computed when shown like the
 overpayment, and `aga next`'s step to pay the rest of a month names `--credit` when another month
 shows an overpayment. An aga older than `credit` refuses books that carry one.
+
+**Two records on one day.** Arrears and the current month paid together are two records: the
+day's first keeps the date's name, a further one for another month has the month in its name,
+`inputs/zus/<year>/<date>_<YYYY-MM>.json` (a credit: `<date>_<YYYY-MM>.credit.json`). Both
+count for their months and both are deducted in the month you paid. One date, month and kind
+twice is refused, judged by the records loaded whatever their files are named: when you paid a
+month twice in one day, take the record out and record the sum. An older aga reads such a file
+and counts it the same way.
+
+**A ZUS payment recorded wrong.** `books unpay --zus` takes it out, after showing it and asking
+(`--yes` does not), with your reason in the git log; record it again with `zus-paid`:
+
+```bash
+aga books unpay --zus --date 2026-10-18 --reason "the health was mistyped"
+aga books unpay --zus --date 2026-10-18 --for 2026-09 --reason "for the wrong month"   # the day has several
+aga books unpay --zus --date 2027-03-08 --credit --reason "ZUS took it back"
+```
+
+`--for` is needed when the day has records for several months; aga lists them. A credit taken
+out leaves the month short, which `zus_underpaid` then says. When the month the payment was for
+is closed and the payment's own month is not, aga says that the closed month keeps what it was
+closed with. A payment dated in a closed month changes that month's PPE (below).
 
 ### Closed months
 
@@ -913,6 +937,40 @@ wykazanej w dokumentach miesięcznych i w rocznym rozliczeniu"). So:
 
 Revenue stays in its own year: a December invoice found in January counts in the year it
 belongs to and its settlement, never in the next year's bracket.
+
+**ZUS paid in a closed month.** The PPE deducts the ZUS paid in its month, so a payment dated in
+a closed month, recorded late, taken out or edited, changes what that PPE filed. That is a
+`closed_ppe_deductions_changed` problem, blocking like `closed_zus_changed`: it shows the old and
+new social and health deductions, the base, the tax and the carry. Take the change back (a
+payment recorded by mistake: `aga books unpay --zus`), or file the korekta of PPE and record it:
+
+```bash
+aga books period amend 2026-09 --reason "korekta of PPE filed"
+```
+
+The amend records the new deductions, and its snapshot has no such problem. A snapshot from an
+aga that kept only the deducted half of the health contribution compares that half. `books
+verify` lists the problem and still passes, as for `closed_zus_changed`; `aga next` gives the
+amend command. aga takes the payment into its own month's PPE, a korekta; whether a deduction
+missed there may be taken in a later month of the year instead is in [Open questions for your
+accountant](#open-questions-for-your-accountant).
+
+**The carry.** Deductions a month cannot use carry into the next month of the year, so an
+amended month can change what the closed months after it carried in. A closed month whose carry
+in differs from the month before's filed carry out is a `closed_ppe_carry_changed` problem, with
+the same remedy: file the korekta of PPE and amend it. January carries nothing in; the books'
+first month carries `opening.pit_carry`, and a changed `pit_carry` names it. The months along
+the carry are amended earliest first: an amend waits while an earlier month of the year has a
+deductions or carry change, or an invoice difference not yet amended, decided or not, and each
+amend brings the next month's problem. An invoice correction with `--target original` that
+moves the carry reaches the later months the same way.
+
+**The previous-year health mode.** There the health basis of the year is last year's revenue
+less the social contributions paid in it, so a social payment of last year recorded late or
+taken out moves this year's filed DRAs too: `closed_zus_changed` on those months, beside the
+PPE's problem in the month paid. Each amend clears its own: the month paid after the korekta of
+PPE, each DRA month after its DRA korekta. In the `current-year` mode a moved bracket is left to
+the next DRA, as above.
 
 ## Invoices
 
@@ -2716,6 +2774,33 @@ checks neither.
 - **Not supported:** revenue on the liquidation of the business (art. 14c ust. 2) and the
   bad-debt relief (art. 11 ust. 20–21 ustawy o zryczałtowanym podatku).
 
+## A payment recorded wrong
+
+`books pay` records a payment in the invoice's currency: another `--currency` is refused, for a
+sale and for a purchase (`--vat-pln` stays in PLN). A new payment of a day is numbered after the
+day's last, so one recorded again sorts last.
+
+A payment recorded with the wrong date or amount, or entered twice, is taken out with `books
+unpay`, then recorded again. aga shows the payment, with your own exchange difference and its
+reason when you set one, and asks (`--yes` does not); your reason goes into the git log:
+
+```bash
+aga books unpay FV/2026/10/001 --date 2026-11-02 --reason "the date of the invoice, not of the transfer"
+aga books pay FV/2026/10/001 --date 2026-11-10 --amount 5000
+aga books unpay FV/2026/10/001 --date 2026-11-10 --seq 2 --reason "entered twice"
+aga books unpay INV-9 --purchase --date 2026-09-20 --reason "paid in October"   # a purchase
+```
+
+With several payments on the date, aga lists them and asks for `--seq`; the others keep their
+numbers. The stored exchange differences are refreshed after it, and `aga revert` undoes it
+like any change. A purchase whose document lists its payments is refused, as `pay` refuses it.
+
+**Closed months.** A payment can land in a closed month, by `pay` or taken out by `unpay`. When
+it needs a rate the books do not have yet, `pay` says so: fetch it with `books fx-fetch`, and aga
+then shows what the payment changes there, as for any change of a closed month: decide it with
+`books correct` and amend (see [Corrections](#corrections)). A wrong date is taken back with
+`books unpay`.
+
 ## Corrections
 
 A correction invoice aga issued (`invoice correct`, see
@@ -2773,6 +2858,9 @@ aga revert                                    # what can be undone, and what sto
 aga revert 11fb324                            # undo it and everything above it; it asks first
 aga revert 11fb324 --yes --reason "booked the wrong payment"
 ```
+
+A payment recorded wrong under later changes needs no revert: `aga books unpay` (or `unpay --zus`)
+takes that one payment out (see [A payment recorded wrong](#a-payment-recorded-wrong)).
 
 It lists the changes it undoes and the ones it keeps, then asks (`--yes` does not). The books go back
 to how they were before that change: inputs, invoice records and fetched documents are removed or put
@@ -2907,6 +2995,10 @@ All other commands refuse to run while the books directory has uncommitted chang
   services ended and before the invoice was issued on its own day, before the invoice exists (its
   reading of art. 21 ust. 1); under kasowy PIT it is revenue on that day (art. 14c). Is that
   right?
+
+- **A ZUS deduction missed in a closed month:** aga takes ZUS paid in a closed month into that
+  month's PPE, as a korekta. An interpretation of 2007 (IBPB1-415-100/07) allowed a deduction
+  left out of one month to be taken in a later month of the same year instead. Which do you follow?
 
 - **The issue date of the rate:** KSeF takes an invoice as issued on the day it is sent (art. 106na
   ust. 1), while its `P_1` may be earlier; for the rate of a Polish invoice in another currency issued

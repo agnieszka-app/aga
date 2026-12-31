@@ -285,7 +285,7 @@ func TestNextSteps_PayTheRestOfZUS(t *testing.T) {
 
 	got := steps(paid("1788.29", "138.47", "432.54"))
 	rest := stepTitled(t, got, "Pay the rest of ZUS for 2026-09 and record it")
-	assert.Equal(t, []string{"recorded health 432.54 of 483.95 (51.41 short): pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for 2026-09 --as-expected) or fix the recorded payment"}, rest.Why)
+	assert.Equal(t, []string{"recorded health 432.54 of 483.95 (51.41 short): pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for 2026-09 --as-expected), or take a payment recorded wrong out (aga books unpay --zus --date YYYY-MM-DD --for 2026-09 --reason …) and record it again"}, rest.Why)
 	assert.Equal(t, []string{"aga books zus-paid --date YYYY-MM-DD --for 2026-09 --as-expected",
 		"aga books zus-paid --date YYYY-MM-DD --for 2026-09 --social 0.00 --labour-fund 0.00 --health 51.41   # if you paid other amounts"}, rest.Commands)
 	for _, s := range got {

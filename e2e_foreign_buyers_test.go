@@ -133,9 +133,21 @@ func TestE2E_ForeignBuyers_Accrual(t *testing.T) {
 	assert.NotContains(t, next, "file the korekta of PPE, JPK_V7M, VAT-UE")
 	assert.Contains(t, aga(t, `books verify`), "✓ books verify")
 
-	// a payment in another currency than its invoice's is a problem of the
-	// books, which no close gets past
-	out = aga(t, `books pay `+us+` --date 2026-11-20 --amount 10 --currency EUR`)
+	// a payment in another currency than its invoice's: books pay refuses it,
+	// and one written by hand is a problem of the books, which no close gets
+	// past
+	assert.Contains(t, agaFails(t, `books pay `+us+` --date 2026-11-20 --amount 10 --currency EUR`),
+		"invoice "+us+" is in USD: record the payment in USD")
+	writeBooksFile(t, "inputs/payments/2026/2026-11-20_"+strings.ReplaceAll(us, "/", "-")+"_01.json", `{
+  "schema": "payment/v1",
+  "invoice": "`+us+`",
+  "date": "2026-11-20",
+  "amount": "10.00",
+  "currency": "EUR",
+  "seq": 1
+}
+`)
+	out = aga(t, `books replay --reason "a payment written by hand"`)
 	assert.Contains(t, out, "payment of 2026-11-20 is in EUR, the invoice in USD")
 	agaFails(t, `books period close 2026-11`)
 }

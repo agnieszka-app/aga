@@ -485,7 +485,7 @@ func TestZUSUnderpaid(t *testing.T) {
 	l := Replay(inputs(pay("2026-06-10", "420.86", "432.54")), nil, nil)
 	probs := underpaid(l, may)
 	require.Len(t, probs, 1)
-	assert.Equal(t, "ZUS 2026-05: recorded health 432.54 of 483.95 (51.41 short): pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for 2026-05 --as-expected) or fix the recorded payment", probs[0].String())
+	assert.Equal(t, "ZUS 2026-05: recorded health 432.54 of 483.95 (51.41 short): pay and record the rest (aga books zus-paid --date YYYY-MM-DD --for 2026-05 --as-expected), or take a payment recorded wrong out (aga books unpay --zus --date YYYY-MM-DD --for 2026-05 --reason …) and record it again", probs[0].String())
 	_, err := l.Close(may)
 	assert.ErrorContains(t, err, "recorded health 432.54 of 483.95 (51.41 short)")
 

@@ -183,7 +183,8 @@ func verifyBooks(ctx context.Context, r *repo.Repo, s ioStreams) error {
 	}
 
 	for _, p := range state.ledger.Problems {
-		if p.Kind == books.KindClosedZUSChanged || p.Kind == books.KindClosedVATChanged {
+		switch p.Kind {
+		case books.KindClosedZUSChanged, books.KindClosedVATChanged, books.KindClosedPPEDeductions, books.KindClosedPPECarry:
 			fmt.Fprintf(s.out, "%s\n", books.ProblemText(p))
 		}
 	}
